@@ -1,0 +1,35 @@
+package com.exe.itsharing.entity.message;
+
+import java.time.LocalDateTime;
+
+import com.exe.itsharing.entity.user.User;
+
+import jakarta.persistence.Entity;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
+import lombok.Builder;
+import lombok.Data;
+
+@Entity
+@Data
+@Builder
+public class Message {
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+
+    @ManyToOne
+    @JoinColumn(name = "conversation_id")
+    private Conversation conversation;
+
+    @ManyToOne
+    @JoinColumn(name = "username")
+    private User user;
+
+    private String content;
+
+    private LocalDateTime createdAt;
+}
