@@ -33,4 +33,6 @@ build/
 .vscode/
 
 ### Private env properties
-src/main/resources/application.private.properties
+backend/src/main/resources/application.private.properties
+
+frontend/node_modules/**
