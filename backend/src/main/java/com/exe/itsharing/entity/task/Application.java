@@ -1,8 +1,8 @@
-package com.exe.itsharing.entity.application;
+package com.exe.itsharing.entity.task;
 
 import java.time.LocalDateTime;
 
-import com.exe.itsharing.entity.request.Request;
+import com.exe.itsharing.entity.trade.Request;
 import com.exe.itsharing.entity.user.User;
 import com.google.auto.value.AutoValue.Builder;
 

@@ -27,8 +27,6 @@ public class Project {
 
     private LocalDate createdAt;
 
-    private ProjectStatus status;
-
     @ManyToOne
     @JoinColumn(name = "stage_id")
     private Stage stage;

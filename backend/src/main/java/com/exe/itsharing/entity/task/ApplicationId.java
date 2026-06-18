@@ -1,4 +1,4 @@
-package com.exe.itsharing.entity.application;
+package com.exe.itsharing.entity.task;
 
 import jakarta.persistence.Embeddable;
 

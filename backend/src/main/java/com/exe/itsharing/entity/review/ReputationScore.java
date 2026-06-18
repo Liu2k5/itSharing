@@ -7,6 +7,7 @@ import com.exe.itsharing.entity.user.User;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
+import jakarta.persistence.MapsId;
 import jakarta.persistence.OneToOne;
 import lombok.Builder;
 import lombok.Data;
@@ -19,6 +20,7 @@ public class ReputationScore {
     private String username;
 
     @OneToOne
+    @MapsId
     @JoinColumn(name = "username")
     private User user;
 

@@ -1,8 +1,9 @@
-package com.exe.itsharing.entity.forum;
+package com.exe.itsharing.entity.trade;
 
 import java.time.LocalDateTime;
+import java.util.List;
 
-import com.exe.itsharing.entity.skill.Category;
+import com.exe.itsharing.entity.skill.Skill;
 import com.exe.itsharing.entity.user.User;
 
 import jakarta.persistence.Entity;
@@ -10,29 +11,39 @@ import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToMany;
 import jakarta.persistence.ManyToOne;
-import lombok.Builder;
 import lombok.Data;
+import lombok.experimental.SuperBuilder;
 
 @Entity
 @Data
-@Builder
-public class Post {
+@SuperBuilder
+public class TradePost {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
     @ManyToOne
-    @JoinColumn(name = "author_username")
-    private User author;
+    @JoinColumn(name = "post_type_id")
+    private TradePostType postType;
 
     @ManyToOne
-    @JoinColumn(name = "category_id")
-    private Category category;
+    @JoinColumn(name = "username")
+    private User user;
+        
+    @ManyToOne
+    @JoinColumn(name = "type_id")
+    private TradeType type;
 
+    @ManyToMany
+    private List<Skill> skill;
+    
     private String title;
 
     private String content;
+
+    private Long price;
 
     private LocalDateTime createdAt;
 }

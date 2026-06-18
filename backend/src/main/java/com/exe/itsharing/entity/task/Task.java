@@ -1,8 +1,8 @@
-package com.exe.itsharing.entity.application;
+package com.exe.itsharing.entity.task;
 
 import java.time.LocalDateTime;
 
-import com.exe.itsharing.entity.request.Request;
+import com.exe.itsharing.entity.trade.TradePost;
 import com.exe.itsharing.entity.user.User;
 
 import jakarta.persistence.Entity;
@@ -23,18 +23,20 @@ public class Task {
     private Long id;
 
     @ManyToOne
-    @JoinColumn(name = "request_id")
-    private Request request;
+    @JoinColumn(name = "post_id")
+    private TradePost post;
 
     @ManyToOne
-    @JoinColumn(name = "supporter_username")
-    private User supporter;
+    @JoinColumn(name = "applicant_username")
+    private User applicant;
 
     private Long price;
 
     private LocalDateTime deadline;
 
     private Boolean approved;
+
+    private String evidenceUrl;
 
     private LocalDateTime finishedAt;
 

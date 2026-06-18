@@ -22,5 +22,4 @@ public class Skill {
 
     @ManyToMany
     private List<Category> category;
-
 }

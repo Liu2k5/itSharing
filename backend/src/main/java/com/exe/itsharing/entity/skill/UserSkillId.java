@@ -6,5 +6,4 @@ import jakarta.persistence.Embeddable;
 public class UserSkillId {
     private String username;
     private Long skillId;
-
 }

@@ -27,8 +27,7 @@ public class Notification {
 
     private String content;
 
-    private LocalDateTime time;
-    
     private Boolean isRead;
-
+    
+    private LocalDateTime createdAt;
 }

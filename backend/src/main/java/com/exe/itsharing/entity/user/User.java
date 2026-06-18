@@ -1,7 +1,6 @@
 package com.exe.itsharing.entity.user;
 
 import java.util.Collection;
-import java.util.Collections;
 import java.util.List;
 
 import org.jspecify.annotations.Nullable;

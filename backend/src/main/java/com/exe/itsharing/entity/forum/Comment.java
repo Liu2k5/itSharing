@@ -23,7 +23,7 @@ public class Comment {
 
     @ManyToOne
     @JoinColumn(name = "post_id")
-    private Post post;
+    private ForumPost post;
 
     @ManyToOne
     @JoinColumn(name = "username")
