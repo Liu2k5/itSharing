@@ -1,0 +1,10 @@
+package com.exe.itsharing.repository.trade;
+
+import org.springframework.data.jpa.repository.JpaRepository;
+
+import com.exe.itsharing.entity.trade.TradeBusiness;
+import com.exe.itsharing.entity.trade.TradeBusinessId;
+
+public interface TradeBusinessRepository extends JpaRepository<TradeBusiness, TradeBusinessId> {
+
+}

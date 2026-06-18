@@ -38,11 +38,9 @@ public class User implements UserDetails {
     @ManyToMany
     private List<Role> role;
 
-
-
     @Override
     public Collection<? extends GrantedAuthority> getAuthorities() {
-        return role.stream().map(role -> new SimpleGrantedAuthority(role.getId())).toList();
+        return role.stream().map(role -> new SimpleGrantedAuthority(role.getCode())).toList();
     }
 
     @Override
@@ -54,5 +52,4 @@ public class User implements UserDetails {
     public String getUsername() {
         return username;
     }
-
 }
