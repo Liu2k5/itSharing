@@ -20,7 +20,7 @@ public class SecurityConfig {
     private final String[] ALL_ALLOWED = {"/", "/login/**", "/api/auth/**"};
     private final String[] ADMIN_ALLOWED = {"/admin/**", "/api/admin/**"};
     private final String[] MODERATOR_ALLOWED = {"/moderator/**", "/api/moderator/**"};
-    private final String[] MEMBER_ALLOWED = {"/customer/**", "/api/customer/**"};
+    private final String[] MEMBER_ALLOWED = {"/member/**", "/api/member/**"};
 
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http) {
@@ -83,9 +83,9 @@ public class SecurityConfig {
 
             if (exception instanceof BadCredentialsException
                     || exception instanceof UsernameNotFoundException) {
-                json.put("error", "incorrect_email_or_password");
+                json.put("error", "tên đăng nhập hoặc mật khẩu không đúng");
             } else if (exception instanceof DisabledException) {
-                json.put("error", "disabled");
+                json.put("error", "tài khoản đã bị vô hiệu hóa");
             } else {
                 json.put("error", exception.getMessage());
             }
@@ -104,7 +104,7 @@ public class SecurityConfig {
     //         if (exception instanceof OAuth2AuthenticationException authEx) {
     //             String error = authEx.getError().getErrorCode();
     //             if (error.equals("account_disabled")) {
-    //                 json.put("error", "account_disabled");
+    //                 json.put("error", "tài khoản đã bị vô hiệu hóa");
     //             } else {
     //                 json.put("error", error);
     //             }

@@ -45,5 +45,7 @@ public class TradePost {
 
     private Long price;
 
+    private boolean approved;
+
     private LocalDateTime createdAt;
 }

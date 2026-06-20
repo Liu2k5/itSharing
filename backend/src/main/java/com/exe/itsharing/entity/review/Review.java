@@ -1,12 +1,11 @@
 package com.exe.itsharing.entity.review;
 
-import com.exe.itsharing.entity.task.Task;
+import com.exe.itsharing.entity.trade.TradePost;
 
 import jakarta.persistence.Entity;
-import jakarta.persistence.GeneratedValue;
-import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
+import jakarta.persistence.MapsId;
 import jakarta.persistence.OneToOne;
 import lombok.Builder;
 import lombok.Data;
@@ -16,12 +15,12 @@ import lombok.Data;
 @Builder
 public class Review {
     @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
     @OneToOne
-    @JoinColumn(name = "task_id")
-    private Task task;
+    @MapsId
+    @JoinColumn(name = "id")
+    private TradePost post;
 
     private String content;
 

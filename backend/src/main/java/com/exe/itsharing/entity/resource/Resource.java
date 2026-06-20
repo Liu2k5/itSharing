@@ -29,4 +29,5 @@ public class Resource {
 
     private String url;
 
+    private boolean approved;
 }

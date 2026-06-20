@@ -36,8 +36,6 @@ public class Task {
 
     private Boolean approved;
 
-    private String evidenceUrl;
-
     private LocalDateTime finishedAt;
 
     private LocalDateTime createdAt;
