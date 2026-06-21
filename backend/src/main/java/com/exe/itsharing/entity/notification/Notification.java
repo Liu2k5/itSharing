@@ -32,6 +32,8 @@ public class Notification implements Serializable {
 
     private String content;
 
+    private String url;
+
     private Boolean isRead;
     
     private LocalDateTime createdAt;

@@ -1,6 +1,6 @@
 import React from 'react';
 
-function Dashboard({ db, setTab }) {
+function Dashboard({ auth, currentUser, db, setTab }) {
   // CẬP NHẬT: Thêm giá trị mặc định (default values) để tránh lỗi undefined
   // và fallback datasets về resourceProvisions nếu cần
   const {
@@ -8,7 +8,7 @@ function Dashboard({ db, setTab }) {
     datasets = db?.resourceProvisions || [],
     gigs = [],
     forumThreads = [],
-    currentUser = {}
+    // currentUser = {}
   } = db || {};
 
   // Compute metrics
@@ -85,7 +85,7 @@ function Dashboard({ db, setTab }) {
         <div style={{ position: 'relative', zIndex: 2, maxWidth: '650px' }}>
           <span className="badge badge-primary" style={{ marginBottom: '12px' }}>Tech Resource Center</span>
           <h1 style={{ fontSize: '2.5rem', marginBottom: '16px', lineHeight: '1.2' }}>
-            Chào mừng quay trở lại, <span className="gradient-text">{currentUser?.fullName || 'Guest'}</span>!
+            Chào mừng quay trở lại, <span className="gradient-text">{currentUser?.fullname || 'Guest'}</span>!
           </h1>
           <p style={{ color: 'var(--text-secondary)', fontSize: '1.1rem', marginBottom: '24px' }}>
             ITSharing là nơi kết nối và chia sẻ nguồn lực công nghệ. Điền khảo sát tích lũy điểm thưởng, xin và đóng góp dữ liệu mẫu, thuê ngoài thiết kế frontend hoặc trao đổi kinh nghiệm hữu ích.

@@ -7,6 +7,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.exe.itsharing.dto.user.UserDto;
 import com.exe.itsharing.entity.user.User;
 import com.exe.itsharing.service.user.UserService;
 
@@ -18,12 +19,12 @@ import lombok.RequiredArgsConstructor;
 public class AuthController {
     private final UserService userService;
 
-    @GetMapping("/me")
-    public ResponseEntity<User> getCurrentUser(Principal principal) {
+    @GetMapping
+    public UserDto getCurrentUser(Principal principal) {
         if (principal == null) {
-            return ResponseEntity.notFound().build(); // Trả về 404 nếu người dùng chưa đăng nhập
+            return null; // Trả về null nếu người dùng chưa đăng nhập
         }
         User user = userService.findById(principal.getName());
-        return ResponseEntity.ok(user);
+        return userService.toDto(user);
     }
 }

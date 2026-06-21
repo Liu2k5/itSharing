@@ -2,23 +2,27 @@ package com.exe.itsharing.service.user;
 
 import java.util.List;
 
+import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
+import com.exe.itsharing.dto.user.UserDto;
 import com.exe.itsharing.entity.user.User;
 import com.exe.itsharing.enums.RoleEnum;
+import com.exe.itsharing.interfaces.DtoMapping;
 import com.exe.itsharing.repository.user.UserRepository;
 
 import lombok.RequiredArgsConstructor;
 
 @Service
 @RequiredArgsConstructor
-public class UserService implements UserDetailsService {
+public class UserService implements UserDetailsService, DtoMapping<User, UserDto> {
     private final PasswordEncoder passwordEncoder;
     private final UserRepository userRepository;
     private final RoleService roleService;
+    private final RolePermissionService rolePermissionService;
 
     public void init() {
         if (userRepository.count() == 0) {
@@ -27,7 +31,10 @@ public class UserService implements UserDetailsService {
                     .password(passwordEncoder.encode("admin"))
                     .role(List.of(roleService.get(RoleEnum.ADMIN)))
                     .fullname("Nguyễn Thành Nam")
+                    .citizenId("123456789")
+                    .avatarUrl("https://upload.wikimedia.org/wikipedia/commons/thumb/4/46/Nguyen_Thanh_Nam_FPT.jpg/960px-Nguyen_Thanh_Nam_FPT.jpg")
                     .enabled(true)
+                    .bucket(1000000L)
                     .build();
             userRepository.save(admin);
             User member = User.builder()
@@ -35,7 +42,10 @@ public class UserService implements UserDetailsService {
                     .password(passwordEncoder.encode("member"))
                     .role(List.of(roleService.get(RoleEnum.MEMBER)))
                     .fullname("Lê Trung Khoa")
+                    .citizenId("987654321")
+                    .avatarUrl("https://upload.wikimedia.org/wikipedia/commons/thumb/7/7c/Le_trung_khoa_2025.jpg/960px-Le_trung_khoa_2025.jpg")
                     .enabled(true)
+                    .bucket(1000000L)
                     .build();
             userRepository.save(member);
             User moderator = User.builder()
@@ -43,21 +53,78 @@ public class UserService implements UserDetailsService {
                     .password(passwordEncoder.encode("moderator"))
                     .role(List.of(roleService.get(RoleEnum.MODERATOR)))
                     .fullname("Nguyễn Văn Đài")
+                    .citizenId("555555555")
+                    .avatarUrl("https://upload.wikimedia.org/wikipedia/commons/thumb/1/13/NguyenVanDai20180721.jpg/1280px-NguyenVanDai20180721.jpg")
                     .enabled(true)
+                    .bucket(1000000L)
                     .build();
             userRepository.save(moderator);
         }
     }
 
     @Override
-    public User loadUserByUsername(String username) throws UsernameNotFoundException {
-        return userRepository
+    public UserDetails loadUserByUsername(String username) throws UsernameNotFoundException {
+        User user = userRepository
         .findById(username)
         .orElseThrow(() -> new UsernameNotFoundException("Username not found: " + username));
+
+        List<String> permissions = user.getRole().stream()
+                .map(role -> rolePermissionService.findByRole_Code(role.getCode()))
+                .flatMap(List::stream)
+                .map(rolePermission -> rolePermission.getPermission().getCode())
+                .distinct()
+                .toList();
+
+        return org.springframework.security.core.userdetails.User.builder()
+                .username(user.getUsername())
+                .password(user.getPassword())
+                .authorities(permissions.toArray(new String[0]))
+                .accountExpired(false)
+                .accountLocked(!user.getEnabled())
+                .credentialsExpired(false)
+                .disabled(!user.getEnabled())
+                .build();
     }
 
     public User findById(String id) {
         return userRepository.findById(id).orElse(null);
     }
 
+    @Override
+    public UserDto toDto(User entity) {
+        if (entity == null) {
+            return null;
+        }
+        return UserDto.builder()
+                .username(entity.getUsername())
+                .fullname(entity.getFullname())
+                .citizenId(entity.getCitizenId())
+                .avatarUrl(entity.getAvatarUrl())
+                .enabled(entity.getEnabled())
+                .bucket(entity.getBucket())
+                .roles(entity.getRole().stream().map(role -> role.getCode()).toList())
+                .permissions(entity.getRole().stream()
+                        .map(role -> rolePermissionService.findByRole_Code(role.getCode()))
+                        .flatMap(List::stream)
+                        .map(rolePermission -> rolePermission.getPermission().getCode())
+                        .distinct()
+                        .toList())
+                .build();
+    }
+
+    @Override
+    public User toEntity(UserDto dto) {
+        if (dto == null) {
+            return null;
+        }
+        return User.builder()
+                .username(dto.getUsername())
+                .fullname(dto.getFullname())
+                .citizenId(dto.getCitizenId())
+                .avatarUrl(dto.getAvatarUrl())
+                .enabled(dto.getEnabled())
+                .bucket(dto.getBucket())
+                .role(dto.getRoles().stream().map(roleService::get).toList())
+                .build();
+    }
 }

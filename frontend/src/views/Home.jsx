@@ -16,25 +16,27 @@ import SupportView from './SupportView';
 import ConsultingView from './ConsultingView';
 import CollaborationView from './CollaborationView';
 
-
 function Home() {
   const [db, setDb] = useState(null);
   const [activeTab, setActiveTab] = useState('dashboard');
   const [showNotifications, setShowNotifications] = useState(false);
 
   const navigate = useNavigate();
-  const [user, setUser] = useState([]);
+  const [auth, setAuth] = useState(null);
+  const [currentUser, setCurrentUser] = useState([]);
   const [roles, setRoles] = useState([]);
-  const handleFetchRoles = () => {
-    axios.get("/api/auth/me").then((response) => {
-      setUser(response.data);
-      setRoles(response.data.authorities.map(auth => auth.authority));
-      window.alert(`Roles fetched: ${response.data.join(", ")}`);
+  const handleFetchCurrentUser = () => {
+    axios.get("/api/auth").then((response) => {
+      setCurrentUser(response.data);
+      setRoles(response.data.roles);
+      console.log("Current user data:", response.data);
     }).catch((error) => {
-      console.error("Error fetching user roles:", error);
+      console.error("Error fetching current user data:", error);
     });
-  };
-  useEffect(() => handleFetchRoles(), []);
+  }
+  useEffect(() => {
+    handleFetchCurrentUser();
+  }, []);
 
   // Load database on mount
   useEffect(() => {
@@ -42,15 +44,19 @@ function Home() {
     setDb(loadedDb);
   }, []);
 
-  if (!db) {
-    return (
-      <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: '100vh', background: '#060913', color: '#fff' }}>
-        <div className="gradient-text" style={{ fontSize: '1.5rem', fontWeight: 'bold' }}>Đang tải ITSharing...</div>
-      </div>
-    );
-  }
+  const [notifications, setNotifications] = useState([]);
+  const handleFetchNotifications = () => {
+    axios.get("/api/notification").then((response) => {
+      setNotifications(response.data);
+      console.log("Notifications fetched:", response.data);
+    }).catch((error) => {
+      console.error("Error fetching notifications:", error);
+    });
+  };
+  useEffect(() => {
+    handleFetchNotifications();
+  }, []);
 
-  const { currentUser, notifications } = db;
   const unreadCount = notifications.filter(n => !n.read).length;
 
   const updateDb = (newDb) => {
@@ -63,20 +69,27 @@ function Home() {
       id: Date.now(),
       ...notif
     };
-    const updatedNotifications = [newNotif, ...db.notifications];
-    updateDb({
-      ...db,
-      notifications: updatedNotifications
-    });
+    const updatedNotifications = [newNotif, ...notifications];
+    setNotifications(updatedNotifications);
   };
 
   const handleMarkAllNotificationsRead = () => {
-    const updatedNotifications = db.notifications.map(n => ({ ...n, read: true }));
-    updateDb({
-      ...db,
-      notifications: updatedNotifications
-    });
+    const updatedNotifications = notifications.map(n => ({ ...n, read: true }));
+    setNotifications(updatedNotifications);
   };
+  const handleMarkNotificationRead = (id) => {
+    const updatedNotifications = notifications.map(n => n.id === id ? { ...n, read: true } : n);
+    setNotifications(updatedNotifications);
+  }
+
+
+  if (!db) {
+    return (
+      <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: '100vh', background: '#060913', color: '#fff' }}>
+        <div className="gradient-text" style={{ fontSize: '1.5rem', fontWeight: 'bold' }}>Đang tải ITSharing...</div>
+      </div>
+    );
+  }
 
 
   return (
@@ -139,13 +152,13 @@ function Home() {
         {/* Active Content view layout wrapper */}
         <div className="view-content-wrapper">
           <Routes>
-              <Route path="/" element={<Dashboard db={db} setTab={setActiveTab} />} />
+              <Route path="/" element={<Dashboard auth={auth} currentUser={currentUser} db={db} setTab={setActiveTab} />} />
               <Route path="/survey" element={<SurveyView db={db} updateDb={updateDb} addNotification={addNotification} />} />
               <Route path="/resource" element={<ResourceView db={db} updateDb={updateDb} addNotification={addNotification} />} />
               <Route path="/support" element={<SupportView db={db} updateDb={updateDb} addNotification={addNotification} />}/>
               <Route path="/consulting" element={<ConsultingView db={db} updateDb={updateDb} addNotification={addNotification} />} />
               <Route path="/collaboration" element={<CollaborationView db={db} updateDb={updateDb} addNotification={addNotification} />} />
-              <Route path="/posts/:id" element={<Dashboard db={db} setTab={setActiveTab} />} />
+              {/* <Route path="/posts/:id" element={<Dashboard currentUser={currentUser} setTab={setActiveTab} />} /> */}
           </Routes>
           {/* <Outlet /> */}
         </div>
@@ -192,12 +205,11 @@ function Abcd(props) {
             </div>
             <div className="dropdown-content">
               {notifications.map((notif) => (
-                <div key={notif.id} className={`notif-item ${notif.read ? 'read' : 'unread'}`}>
+                <div key={notif.id} className={`notif-item ${notif.isRead ? 'read' : 'unread'}`}>
                   <div className="notif-title-row">
-                    <span className="notif-title">{notif.title}</span>
-                    <span className="notif-time">{notif.time}</span>
+                    <span className="notif-time">{notif.createdAt}</span>
                   </div>
-                  <p className="notif-text">{notif.text}</p>
+                  <p className="notif-title">{notif.content}</p>
                 </div>
               ))}
               {notifications.length === 0 && (

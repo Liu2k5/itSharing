@@ -1,13 +1,7 @@
 package com.exe.itsharing.entity.user;
 
 import java.io.Serializable;
-import java.util.Collection;
 import java.util.List;
-
-import org.jspecify.annotations.Nullable;
-import org.springframework.security.core.GrantedAuthority;
-import org.springframework.security.core.authority.SimpleGrantedAuthority;
-import org.springframework.security.core.userdetails.UserDetails;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -26,7 +20,7 @@ import lombok.NoArgsConstructor;
 @NoArgsConstructor
 @Builder
 @Table(name = "users")
-public class User implements UserDetails, Serializable {
+public class User implements Serializable {
     @Id
     private String username;
 
@@ -45,24 +39,4 @@ public class User implements UserDetails, Serializable {
 
     @ManyToMany(fetch = FetchType.EAGER)
     private List<Role> role;
-
-    @Override
-    public Collection<? extends GrantedAuthority> getAuthorities() {
-        return role.stream().map(role -> new SimpleGrantedAuthority("ROLE_" + role.getCode())).toList();
-    }
-
-    @Override
-    public @Nullable String getPassword() {
-        return password;
-    }
-
-    @Override
-    public String getUsername() {
-        return username;
-    }
-
-    @Override
-    public boolean isEnabled() {
-        return enabled != null && enabled;
-    }
 }

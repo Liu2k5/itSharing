@@ -3,6 +3,7 @@ package com.exe.itsharing.config;
 import org.json.JSONObject;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpMethod;
 import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.authentication.DisabledException;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
@@ -12,15 +13,18 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.AuthenticationFailureHandler;
 
+import com.exe.itsharing.enums.PermissionEnum;
+
 import jakarta.servlet.http.HttpServletResponse;
 
 @Configuration
 public class SecurityConfig {
     private final String HOME_URL = "/";
-    private final String[] ALL_ALLOWED = {"/", "/login", "/login/**", "/api/auth/**"};
-    private final String[] ADMIN_ALLOWED = {"/admin/**", "/api/admin/**"};
-    private final String[] MODERATOR_ALLOWED = {"/moderator/**", "/api/moderator/**"};
-    private final String[] MEMBER_ALLOWED = {"/member/**", "/api/member/**"};
+    private final String[] ALL_ALLOWED = {"/", "/login/**", "/api/auth/**"};
+    // private final String[] ADMIN_ALLOWED = {"/admin/**", "/api/admin/**"};
+    // private final String[] MODERATOR_ALLOWED = {"/moderator/**", "/api/moderator/**"};
+    // private final String[] MEMBER_ALLOWED = {"/member/**", "/api/member/**"};
+    private final String[] LOGGED_IN_ALLOWED = {"/api/auth/logout", "/api/auth/user", "/api/notification/**", "/api/dashboard/**"};
 
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http) {
@@ -46,11 +50,20 @@ public class SecurityConfig {
                     .deleteCookies("JSESSIONID") // Xóa Cookie trình duyệt
             )
             .authorizeHttpRequests(i -> i
-                    .requestMatchers("/api/auth/logout").authenticated()
+                    .requestMatchers(HOME_URL).permitAll()
                     .requestMatchers(ALL_ALLOWED).permitAll()
-                    .requestMatchers(ADMIN_ALLOWED).hasRole("ADMIN")
-                    .requestMatchers(MODERATOR_ALLOWED).hasRole("MODERATOR")
-                    .requestMatchers(MEMBER_ALLOWED).hasRole("MEMBER")
+                    .requestMatchers(LOGGED_IN_ALLOWED).authenticated()
+                    .requestMatchers("/role/**", "/api/role/**").hasAuthority(PermissionEnum.ROLE.name())
+                    .requestMatchers("/setting/**", "/api/setting/**").hasAuthority(PermissionEnum.SETTING.name())
+
+                    .requestMatchers(HttpMethod.POST, "/trade-post/approve/**", "/api/trade-post/approve/**").hasAuthority(PermissionEnum.TRADE_POST_APPROVE.name())
+
+                    .requestMatchers(HttpMethod.POST, "/trade-post/**", "/api/trade-post/**").hasAuthority(PermissionEnum.TRADE_POST_CREATE.name())
+                    .requestMatchers(HttpMethod.GET, "/trade-post/**", "/api/trade-post/**").permitAll()
+                    .requestMatchers(HttpMethod.PUT, "/trade-post/**", "/api/trade-post/**").hasAuthority(PermissionEnum.TRADE_POST_UPDATE.name())
+                    .requestMatchers(HttpMethod.DELETE, "/trade-post/**", "/api/trade-post/**").hasAuthority(PermissionEnum.TRADE_POST_DELETE.name())
+                    .requestMatchers("/task-manage/**", "/api/task-manage/**").hasAuthority(PermissionEnum.TASK.name())
+                    .requestMatchers("/resource/**", "/api/resource/**").hasAuthority(PermissionEnum.RESOURCE_DOWNLOAD.name())
                     .anyRequest().authenticated()
             )
             // cấu hình CSRF, bỏ qua kiểm tra CSRF cho endpoint "/webhook" để cho phép các yêu cầu từ bên ngoài mà không cần token CSRF.
