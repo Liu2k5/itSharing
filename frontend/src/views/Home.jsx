@@ -29,7 +29,7 @@ function Home() {
     axios.get("/api/auth/me").then((response) => {
       setUser(response.data);
       setRoles(response.data.authorities.map(auth => auth.authority));
-      // window.alert(`Roles fetched: ${response.data.join(", ")}`);
+      window.alert(`Roles fetched: ${response.data.join(", ")}`);
     }).catch((error) => {
       console.error("Error fetching user roles:", error);
     });

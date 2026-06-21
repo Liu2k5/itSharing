@@ -1,5 +1,6 @@
 package com.exe.itsharing.entity.membership;
 
+import java.io.Serializable;
 import java.time.LocalDateTime;
 
 import com.exe.itsharing.entity.user.User;
@@ -15,7 +16,7 @@ import lombok.Data;
 @Entity
 @Data
 @Generated
-public class UserMembership {
+public class UserMembership implements Serializable {
     @EmbeddedId
     private UserMembershipId id;
 

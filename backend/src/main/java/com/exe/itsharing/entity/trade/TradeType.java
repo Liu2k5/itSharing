@@ -1,15 +1,21 @@
 package com.exe.itsharing.entity.trade;
 
+import java.io.Serializable;
+
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
+import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
+import lombok.NoArgsConstructor;
 
 @Entity
 @Data
+@AllArgsConstructor
+@NoArgsConstructor
 @Builder
-public class TradeType {
+public class TradeType implements Serializable {
     @Id
     private Long id;
 

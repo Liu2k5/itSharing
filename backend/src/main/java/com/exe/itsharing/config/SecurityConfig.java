@@ -17,7 +17,7 @@ import jakarta.servlet.http.HttpServletResponse;
 @Configuration
 public class SecurityConfig {
     private final String HOME_URL = "/";
-    private final String[] ALL_ALLOWED = {"/", "/login/**", "/api/auth/**"};
+    private final String[] ALL_ALLOWED = {"/", "/login", "/login/**", "/api/auth/**"};
     private final String[] ADMIN_ALLOWED = {"/admin/**", "/api/admin/**"};
     private final String[] MODERATOR_ALLOWED = {"/moderator/**", "/api/moderator/**"};
     private final String[] MEMBER_ALLOWED = {"/member/**", "/api/member/**"};
@@ -26,41 +26,42 @@ public class SecurityConfig {
     public SecurityFilterChain securityFilterChain(HttpSecurity http) {
         http
             .formLogin(i -> i
-            .loginPage("/login")
-            .usernameParameter("username")
-            .failureHandler(loginFailureHandler())
-            .successHandler((request, response, authentication) -> {
-                response.setStatus(HttpServletResponse.SC_OK);
-                response.getWriter().write("{\"message\": \"Login successful\"}");
-            }))
-                // quy định địa chỉ api để thực hiện đăng xuất và các công việc cần làm để đăng xuất
-                .logout(logout -> logout
-                        .logoutUrl("/api/auth/logout") // Đường dẫn gọi logout
-                        .logoutSuccessHandler((request, response, authentication) -> {
-                            response.setStatus(HttpServletResponse.SC_OK);
-                            response.getWriter().write("{\"message\": \"Logged out successfully\"}");
-                        })
-                        .invalidateHttpSession(true) // Xóa Session
-                        .clearAuthentication(true)   // Xóa thông tin xác thực
-                        .deleteCookies("JSESSIONID") // Xóa Cookie trình duyệt
-                )
-                .authorizeHttpRequests(i -> i
-                        .requestMatchers("/api/auth/logout").authenticated()
-                        .requestMatchers(ALL_ALLOWED).permitAll()
-                        .requestMatchers(ADMIN_ALLOWED).hasRole("ADMIN")
-                        .requestMatchers(MODERATOR_ALLOWED).hasRole("MODERATOR")
-                        .requestMatchers(MEMBER_ALLOWED).hasRole("MEMBER")
-                        .anyRequest().authenticated()
-                )
-                // cấu hình CSRF, bỏ qua kiểm tra CSRF cho endpoint "/webhook" để cho phép các yêu cầu từ bên ngoài mà không cần token CSRF.
-                .csrf(csrf -> csrf.disable())
-                // xử lí các ngoại lệ còn lại
-                .exceptionHandling(i -> i
-                        // Thay vì redirect đến /login, trả về mã 401 Unauthorized
-                        .authenticationEntryPoint((request, response, authException) -> {
-                            response.sendError(HttpServletResponse.SC_UNAUTHORIZED, "Unauthorized");
-                        })
-                );
+                .loginPage("/login")
+                .usernameParameter("username")
+                .failureHandler(loginFailureHandler())
+                .successHandler((request, response, authentication) -> {
+                    response.setStatus(HttpServletResponse.SC_OK);
+                    response.getWriter().write("{\"message\": \"Login successful\"}");
+                })
+            )
+            // quy định địa chỉ api để thực hiện đăng xuất và các công việc cần làm để đăng xuất
+            .logout(logout -> logout
+                    .logoutUrl("/api/auth/logout") // Đường dẫn gọi logout
+                    .logoutSuccessHandler((request, response, authentication) -> {
+                        response.setStatus(HttpServletResponse.SC_OK);
+                        response.getWriter().write("{\"message\": \"Logged out successfully\"}");
+                    })
+                    .invalidateHttpSession(true) // Xóa Session
+                    .clearAuthentication(true)   // Xóa thông tin xác thực
+                    .deleteCookies("JSESSIONID") // Xóa Cookie trình duyệt
+            )
+            .authorizeHttpRequests(i -> i
+                    .requestMatchers("/api/auth/logout").authenticated()
+                    .requestMatchers(ALL_ALLOWED).permitAll()
+                    .requestMatchers(ADMIN_ALLOWED).hasRole("ADMIN")
+                    .requestMatchers(MODERATOR_ALLOWED).hasRole("MODERATOR")
+                    .requestMatchers(MEMBER_ALLOWED).hasRole("MEMBER")
+                    .anyRequest().authenticated()
+            )
+            // cấu hình CSRF, bỏ qua kiểm tra CSRF cho endpoint "/webhook" để cho phép các yêu cầu từ bên ngoài mà không cần token CSRF.
+            .csrf(csrf -> csrf.disable())
+            // xử lí các ngoại lệ còn lại
+            .exceptionHandling(i -> i
+                    // Thay vì redirect đến /login, trả về mã 401 Unauthorized
+                    .authenticationEntryPoint((request, response, authException) -> {
+                        response.sendError(HttpServletResponse.SC_UNAUTHORIZED, "Unauthorized");
+                    })
+            );
 
         return http.build();
     }

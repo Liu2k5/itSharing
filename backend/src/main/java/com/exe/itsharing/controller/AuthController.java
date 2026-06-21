@@ -23,7 +23,7 @@ public class AuthController {
         if (principal == null) {
             return ResponseEntity.notFound().build(); // Trả về 404 nếu người dùng chưa đăng nhập
         }
-        User user = userService.findByUsername(principal.getName());
+        User user = userService.findById(principal.getName());
         return ResponseEntity.ok(user);
     }
 }
