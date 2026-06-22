@@ -24,7 +24,7 @@ public class SecurityConfig {
     // private final String[] ADMIN_ALLOWED = {"/admin/**", "/api/admin/**"};
     // private final String[] MODERATOR_ALLOWED = {"/moderator/**", "/api/moderator/**"};
     // private final String[] MEMBER_ALLOWED = {"/member/**", "/api/member/**"};
-    private final String[] LOGGED_IN_ALLOWED = {"/api/auth/logout", "/api/auth/user", "/api/notification/**", "/api/dashboard/**"};
+    private final String[] LOGGED_IN_ALLOWED = {"/logout", "/api/auth/user", "/api/notification/**", "/api/dashboard/**"};
 
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http) {
@@ -40,7 +40,7 @@ public class SecurityConfig {
             )
             // quy định địa chỉ api để thực hiện đăng xuất và các công việc cần làm để đăng xuất
             .logout(logout -> logout
-                    .logoutUrl("/api/auth/logout") // Đường dẫn gọi logout
+                    .logoutUrl("/logout") // Đường dẫn gọi logout
                     .logoutSuccessHandler((request, response, authentication) -> {
                         response.setStatus(HttpServletResponse.SC_OK);
                         response.getWriter().write("{\"message\": \"Logged out successfully\"}");

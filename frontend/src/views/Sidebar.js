@@ -7,10 +7,12 @@ export default function Sidebar(props) {
             {/* Sidebar Navigation */}
             <aside className="sidebar-nav">
                 {/* App Title Logo */}
-                <div className="sidebar-logo" onClick={() => setActiveTab('dashboard')} style={{ cursor: 'pointer' }}>
-                <div className="logo-glow-dot"></div>
-                <span className="logo-text">IT<span className="gradient-text">Sharing</span></span>
-                </div>
+                <Link to={"/"}>
+                    <div className="sidebar-logo" onClick={() => setActiveTab('dashboard')} style={{ cursor: 'pointer' }}>
+                        <div className="logo-glow-dot"></div>
+                        <span className="logo-text">IT<span className="gradient-text">Sharing</span></span>
+                    </div>
+                </Link>
 
                 {/* Navigation list */}
                 <nav className="nav-menu">
@@ -77,15 +79,25 @@ export default function Sidebar(props) {
 
                 {/* Sidebar Footer Account */}
                 <div className="sidebar-footer">
-                <img 
-                    src={currentUser.avatarUrl} 
-                    alt="User Avatar" 
-                    className="user-profile-avatar"
-                />
-                <div className="user-profile-info">
-                    <div className="user-name">{currentUser.fullName}</div>
-                    <div className="user-username">@{currentUser.username}</div>
-                </div>
+                    {currentUser ? (
+                        <>
+                            <img 
+                                src={currentUser.avatarUrl} 
+                                alt="User Avatar" 
+                                className="user-profile-avatar"
+                            />
+                            <div className="user-profile-info">
+                                <div className="user-name">{currentUser.fullName}</div>
+                                <div className="user-username">@{currentUser.username}</div>
+                            </div>
+                        </>
+                    )
+                    : (
+                        <div className="user-profile-placeholder">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M20 21v-2a4 4 0 0 0-3-3.87"></path><path d="M4 21v-2a4 4 0 0 1 3-3.87"></path><circle cx="12" cy="7" r="4"></circle></svg>
+                            <div className="user-name">Guest</div>
+                        </div>
+                    )}
                 </div>
             </aside>
 

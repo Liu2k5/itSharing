@@ -12,6 +12,7 @@ import com.exe.itsharing.interfaces.DtoMapping;
 import com.exe.itsharing.repository.notification.NotificationRepository;
 import com.exe.itsharing.service.user.UserService;
 
+import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 
 @Service
@@ -134,5 +135,30 @@ public class NotificationService implements DtoMapping<Notification, Notificatio
 
     public List<Notification> findByUsername(String username) {
         return notificationRepository.findByUser_Username(username);
+    }
+
+    @Transactional
+    public void markAsRead(String username, Long id) throws RuntimeException {
+        if (userService.existsByUsername(username) == null) {
+            throw new RuntimeException("User not found");
+        }
+        Notification notification = notificationRepository.findById(id).orElse(null);
+        if (notification == null) {
+            throw new RuntimeException("Notification not found");
+        }
+        notification.setIsRead(true);
+        notificationRepository.save(notification);
+    }
+
+    @Transactional
+    public void markAllAsRead(String username) {
+        if (userService.existsByUsername(username) == null) {
+            throw new RuntimeException("User not found");
+        }
+        List<Notification> notifications = notificationRepository.findByUser_Username(username);
+        for (Notification notification : notifications) {
+            notification.setIsRead(true);
+        }
+        notificationRepository.saveAll(notifications);
     }
 }

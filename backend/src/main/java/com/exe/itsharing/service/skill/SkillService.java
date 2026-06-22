@@ -1,0 +1,80 @@
+package com.exe.itsharing.service.skill;
+
+import java.util.List;
+
+import org.springframework.stereotype.Service;
+
+import com.exe.itsharing.dto.skill.SkillDto;
+import com.exe.itsharing.entity.skill.Category;
+import com.exe.itsharing.entity.skill.Skill;
+import com.exe.itsharing.interfaces.DtoMapping;
+import com.exe.itsharing.repository.skill.SkillRepository;
+
+import lombok.RequiredArgsConstructor;
+
+@Service
+@RequiredArgsConstructor
+public class SkillService implements DtoMapping<Skill, SkillDto> {
+    private final SkillRepository skillRepository;
+    private final CategoryService categoryService;
+
+    @Override
+    public SkillDto toDto(Skill entity) {
+        // TODO Auto-generated method stub
+        throw new UnsupportedOperationException("Unimplemented method 'toDto'");
+    }
+
+    @Override
+    public Skill toEntity(SkillDto dto) {
+        // TODO Auto-generated method stub
+        throw new UnsupportedOperationException("Unimplemented method 'toEntity'");
+    }
+
+    public Skill findById(Long skillId) {
+        return skillRepository.findById(skillId).orElse(null);
+    }
+
+    public void init() {
+        if (skillRepository.count() == 0) {
+            Category softwareEngineering = categoryService.findByName("Kĩ thuật phần mềm");
+            skillRepository.save(Skill.builder().category(List.of(softwareEngineering)).name("Java").build());
+            skillRepository.save(Skill.builder().category(List.of(softwareEngineering)).name("Python").build());
+            skillRepository.save(Skill.builder().category(List.of(softwareEngineering)).name("JavaScript").build());
+            skillRepository.save(Skill.builder().category(List.of(softwareEngineering)).name("C++").build());
+            skillRepository.save(Skill.builder().category(List.of(softwareEngineering)).name("C#").build());
+
+            Category artificialIntelligence = categoryService.findByName("Trí tuệ nhân tạo");
+            skillRepository.save(Skill.builder().category(List.of(artificialIntelligence)).name("Machine Learning").build());
+            skillRepository.save(Skill.builder().category(List.of(artificialIntelligence)).name("Deep Learning").build());
+            skillRepository.save(Skill.builder().category(List.of(artificialIntelligence)).name("Natural Language Processing").build());
+            skillRepository.save(Skill.builder().category(List.of(artificialIntelligence)).name("Computer Vision").build());
+            skillRepository.save(Skill.builder().category(List.of(artificialIntelligence)).name("Reinforcement Learning").build());
+
+            Category informationSecurity = categoryService.findByName("An toàn thông tin");
+            skillRepository.save(Skill.builder().category(List.of(informationSecurity)).name("Network Security").build());
+            skillRepository.save(Skill.builder().category(List.of(informationSecurity)).name("Cryptography").build());
+            skillRepository.save(Skill.builder().category(List.of(informationSecurity)).name("Penetration Testing").build());
+            skillRepository.save(Skill.builder().category(List.of(informationSecurity)).name("Incident Response").build());
+            skillRepository.save(Skill.builder().category(List.of(informationSecurity)).name("Security Auditing").build());
+
+            Category graphicDesign = categoryService.findByName("Thiết kế đồ họa");
+            skillRepository.save(Skill.builder().category(List.of(graphicDesign)).name("Adobe Photoshop").build());
+            skillRepository.save(Skill.builder().category(List.of(graphicDesign)).name("Adobe Illustrator").build());
+            skillRepository.save(Skill.builder().category(List.of(graphicDesign)).name("Adobe InDesign").build());
+            skillRepository.save(Skill.builder().category(List.of(graphicDesign)).name("CorelDRAW").build());
+            skillRepository.save(Skill.builder().category(List.of(graphicDesign)).name("Sketch").build());
+
+            Category marketing = categoryService.findByName("Tiếp thị");
+            skillRepository.save(Skill.builder().category(List.of(marketing)).name("Digital Marketing").build());
+            skillRepository.save(Skill.builder().category(List.of(marketing)).name("Content Marketing").build());
+            skillRepository.save(Skill.builder().category(List.of(marketing)).name("Social Media Marketing").build());
+            skillRepository.save(Skill.builder().category(List.of(marketing)).name("Search Engine Optimization (SEO)").build());
+            skillRepository.save(Skill.builder().category(List.of(marketing)).name("Email Marketing").build());
+        }
+    }
+
+    public Skill findByName(String name) {
+        return skillRepository.findByName(name).orElse(null);
+    }
+    
+}

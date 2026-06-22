@@ -4,6 +4,11 @@ import org.springframework.boot.CommandLineRunner;
 import org.springframework.stereotype.Component;
 
 import com.exe.itsharing.service.notification.NotificationService;
+import com.exe.itsharing.service.skill.CategoryService;
+import com.exe.itsharing.service.skill.SkillService;
+import com.exe.itsharing.service.trade.TradePostService;
+import com.exe.itsharing.service.trade.TradePostTypeService;
+import com.exe.itsharing.service.trade.TradeTypeService;
 import com.exe.itsharing.service.user.PermissionService;
 import com.exe.itsharing.service.user.RolePermissionService;
 import com.exe.itsharing.service.user.RoleService;
@@ -19,6 +24,11 @@ public class Initialisation implements CommandLineRunner {
     private final NotificationService notificationService;
     private final PermissionService permissionService;
     private final RolePermissionService rolePermissionService;
+    private final TradePostTypeService tradePostTypeService;
+    private final TradeTypeService tradeTypeService;
+    private final TradePostService tradePostService;
+    private final CategoryService categoryService;
+    private final SkillService skillService;
 
     @Override
     public void run(String... args) throws Exception {
@@ -27,5 +37,10 @@ public class Initialisation implements CommandLineRunner {
         notificationService.init();
         permissionService.init();
         rolePermissionService.init();
+        tradePostTypeService.init();
+        tradeTypeService.init();
+        categoryService.init();
+        skillService.init();
+        tradePostService.init();
     }
 }

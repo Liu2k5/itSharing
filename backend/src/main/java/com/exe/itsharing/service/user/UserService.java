@@ -48,6 +48,17 @@ public class UserService implements UserDetailsService, DtoMapping<User, UserDto
                     .bucket(1000000L)
                     .build();
             userRepository.save(member);
+            User member2 = User.builder()
+            .username("member2")
+            .password(passwordEncoder.encode("member2"))
+            .role(List.of(roleService.get(RoleEnum.MEMBER)))
+            .fullname("Donald Trump")
+            .citizenId("361837210")
+            .avatarUrl("https://upload.wikimedia.org/wikipedia/commons/thumb/5/56/Donald_Trump_official_portrait.jpg/960px-Donald_Trump_official_portrait.jpg")
+            .enabled(true)
+            .bucket(1000000L)
+            .build();
+            userRepository.save(member2);
             User moderator = User.builder()
                     .username("moderator")
                     .password(passwordEncoder.encode("moderator"))
@@ -126,5 +137,9 @@ public class UserService implements UserDetailsService, DtoMapping<User, UserDto
                 .bucket(dto.getBucket())
                 .role(dto.getRoles().stream().map(roleService::get).toList())
                 .build();
+    }
+
+    public Boolean existsByUsername(String username) {
+        return userRepository.existsById(username);
     }
 }

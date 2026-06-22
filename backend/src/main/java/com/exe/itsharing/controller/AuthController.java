@@ -19,7 +19,7 @@ import lombok.RequiredArgsConstructor;
 public class AuthController {
     private final UserService userService;
 
-    @GetMapping
+    @GetMapping("/me")
     public UserDto getCurrentUser(Principal principal) {
         if (principal == null) {
             return null; // Trả về null nếu người dùng chưa đăng nhập

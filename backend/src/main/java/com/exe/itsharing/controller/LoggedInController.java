@@ -4,13 +4,17 @@ import org.springframework.web.bind.annotation.RestController;
 
 import com.exe.itsharing.dto.notification.NotificationDto;
 import com.exe.itsharing.service.notification.NotificationService;
+import com.google.gson.JsonObject;
 
 import lombok.RequiredArgsConstructor;
 
 import java.security.Principal;
 import java.util.List;
 
+import org.json.JSONObject;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
 
 @RestController
 @RequiredArgsConstructor
@@ -27,5 +31,31 @@ public class LoggedInController {
         .toList();
     }
     
+    @PostMapping("/api/notification/{id}/mark-read")
+    public JSONObject markNotificationRead(Principal principal, @PathVariable Long id) {
+        JSONObject response = new JSONObject();
+        try {
+            String username = principal.getName();
+            notificationService.markAsRead(username, id);
+            response.put("message", "Notification marked as read");
+            return response;
+        } catch (RuntimeException e) {
+            response.put("error", "Error marking notification as read: " + e.getMessage());
+            return response;
+        }
+    }
 
+    @PostMapping("/api/notification/mark-all-read")
+    public JSONObject markAllNotificationsRead(Principal principal) {
+        JSONObject response = new JSONObject();
+        try {
+            String username = principal.getName();
+            notificationService.markAllAsRead(username);
+            response.put("message", "All notifications marked as read");
+            return response;
+        } catch (RuntimeException e) {
+            response.put("error", "Error marking all notifications as read: " + e.getMessage());
+            return response;
+        }
+    }
 }
