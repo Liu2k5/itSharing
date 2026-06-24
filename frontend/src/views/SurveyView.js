@@ -1,11 +1,29 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
+import axios from 'axios';
 
-function SurveyView({ db, updateDb, addNotification }) {
-  const { surveys, surveyProvisions, currentUser } = db;
+function SurveyView({ currentUser, addNotification }) {
   const [activeSubTab, setActiveSubTab] = useState('requests'); // requests, provisions
   const [showRequestForm, setShowRequestForm] = useState(false);
   const [showProvisionForm, setShowProvisionForm] = useState(false);
   const [filter, setFilter] = useState('all'); // all, active, filled
+
+  const [surveyRequests, setSurveyRequests] = useState([]);
+  const handleFetchSurveyRequests = async () => {
+      axios.get('/api/trade-posts/survey/request')
+      .then(res => setSurveyRequests(res.data))
+      .catch(err => console.error('Lỗi khi tải dữ liệu khảo sát:', err));
+  };
+  const [surveyProvisions, setSurveyProvisions] = useState([]);
+  const handleFetchProvisions = async () => {
+    axios.get('/api/trade-posts/survey/offer')
+      .then(res => setSurveyProvisions(res.data))
+      .catch(err => console.error('Lỗi khi tải dữ liệu cung cấp khảo sát:', err));
+  };
+  
+  useEffect(() => {
+    handleFetchSurveyRequests();
+    handleFetchProvisions();
+  }, []);
 
   // New Request Form State
   const [title, setTitle] = useState('');
@@ -47,17 +65,11 @@ function SurveyView({ db, updateDb, addNotification }) {
       filledBy: []
     };
 
-    const updatedSurveys = [newSurvey, ...surveys];
+    const updatedSurveyRequests = [newSurvey, ...surveyRequests];
     const updatedUser = {
       ...currentUser,
       bucket: currentUser.bucket - cost
     };
-
-    updateDb({
-      ...db,
-      surveys: updatedSurveys,
-      currentUser: updatedUser
-    });
 
     addNotification({
       title: "Đã đăng yêu cầu khảo sát",
@@ -90,13 +102,6 @@ function SurveyView({ db, updateDb, addNotification }) {
       applicantsCount: 0
     };
 
-    const updatedProvisions = [newProvision, ...surveyProvisions];
-
-    updateDb({
-      ...db,
-      surveyProvisions: updatedProvisions
-    });
-
     addNotification({
       title: "Đăng tin cung cấp khảo sát",
       text: `Bạn đã đăng tin cung cấp dịch vụ khảo sát "${provTitle}" thành công.`,
@@ -119,7 +124,7 @@ function SurveyView({ db, updateDb, addNotification }) {
   const handleClaimReward = () => {
     if (!completingSurvey) return;
 
-    const updatedSurveys = surveys.map(s => {
+    const updatedSurveyRequests = surveyRequests.map(s => {
       if (s.id === completingSurvey.id) {
         return {
           ...s,
@@ -134,12 +139,6 @@ function SurveyView({ db, updateDb, addNotification }) {
       ...currentUser,
       bucket: currentUser.bucket + completingSurvey.reward
     };
-
-    updateDb({
-      ...db,
-      surveys: updatedSurveys,
-      currentUser: updatedUser
-    });
 
     addNotification({
       title: "Nhận điểm thưởng thành công",
@@ -171,19 +170,6 @@ function SurveyView({ db, updateDb, addNotification }) {
       bucket: currentUser.bucket - prov.pointsCost
     };
 
-    const updatedProvisions = surveyProvisions.map(p => {
-      if (p.id === prov.id) {
-        return { ...p, applicantsCount: p.applicantsCount + 1 };
-      }
-      return p;
-    });
-
-    updateDb({
-      ...db,
-      currentUser: updatedUser,
-      surveyProvisions: updatedProvisions
-    });
-
     addNotification({
       title: "Đã thuê dịch vụ khảo sát",
       text: `Bạn đã gửi lời đề nghị thuê dịch vụ của @${prov.author} với chi phí ${prov.pointsCost} Pts.`,
@@ -193,13 +179,6 @@ function SurveyView({ db, updateDb, addNotification }) {
 
     alert("Thuê thành công! Nhà cung cấp sẽ liên hệ với bạn để thu thập thông tin khảo sát.");
   };
-
-  const filteredSurveys = surveys.filter(s => {
-    const isFilled = s.filledBy.includes(currentUser.username);
-    if (filter === 'active') return !isFilled && s.responsesCount < s.responsesNeeded;
-    if (filter === 'filled') return isFilled;
-    return true;
-  });
 
   return (
     <div className="surveys-view fade-in" style={{ padding: '30px' }}>
@@ -426,7 +405,7 @@ function SurveyView({ db, updateDb, addNotification }) {
             transition: 'var(--transition-fast)'
           }}
         >
-          Yêu cầu Khảo sát ({surveys.length})
+          Yêu cầu Khảo sát ({surveyRequests.length})
         </button>
         <button 
           onClick={() => { setActiveSubTab('provisions'); }}
@@ -442,7 +421,9 @@ function SurveyView({ db, updateDb, addNotification }) {
             transition: 'var(--transition-fast)'
           }}
         >
-          Cung cấp Khảo sát ({surveyProvisions.length})
+          Cung cấp Khảo sát ({
+          // surveyProvisions.length
+          3618})
         </button>
       </div>
 
@@ -455,24 +436,24 @@ function SurveyView({ db, updateDb, addNotification }) {
               className={`btn btn-sm ${filter === 'all' ? 'btn-primary' : 'btn-outline'}`}
               onClick={() => setFilter('all')}
             >
-              Tất cả ({surveys.length})
+              Tất cả ({surveyRequests.length})
             </button>
             <button 
               className={`btn btn-sm ${filter === 'active' ? 'btn-primary' : 'btn-outline'}`}
               onClick={() => setFilter('active')}
             >
-              Cần thực hiện ({surveys.filter(s => !s.filledBy.includes(currentUser.username) && s.responsesCount < s.responsesNeeded).length})
+              Cần thực hiện ({surveyRequests.filter(s => !s.filledBy.includes(currentUser.username) && s.responsesCount < s.responsesNeeded).length})
             </button>
             <button 
               className={`btn btn-sm ${filter === 'filled' ? 'btn-primary' : 'btn-outline'}`}
               onClick={() => setFilter('filled')}
             >
-              Đã điền ({surveys.filter(s => s.filledBy.includes(currentUser.username)).length})
+              Đã điền ({surveyRequests.filter(s => s.filledBy.includes(currentUser.username)).length})
             </button>
           </div>
 
           <div className="grid-3">
-            {filteredSurveys.map((survey) => {
+            {surveyRequests.map((survey) => {
               const isOwner = survey.author === currentUser.username;
               const isFilled = survey.filledBy.includes(currentUser.username);
               const isCompleted = survey.responsesCount >= survey.responsesNeeded;

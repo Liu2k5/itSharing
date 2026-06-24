@@ -19,4 +19,8 @@ public class StageService implements EnumFit<Stage, StageEnum> {
         return stageRepository.findByCode(stageEnum.name()).orElse(null);
     }
 
+    public Stage findById(Long stageId) {
+        return stageRepository.findById(stageId).orElse(null);
+    }
+
 }

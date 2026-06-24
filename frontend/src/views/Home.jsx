@@ -140,7 +140,7 @@ function Home() {
         <div className="view-content-wrapper">
           <Routes>
               <Route path="/" element={<Dashboard auth={auth} currentUser={currentUser} db={db} setTab={setActiveTab} />} />
-              <Route path="/survey" element={<SurveyView db={db} updateDb={updateDb} addNotification={addNotification} />} />
+              <Route path="/survey" element={<SurveyView currentUser={currentUser} addNotification={addNotification} />} />
               <Route path="/resource" element={<ResourceView db={db} updateDb={updateDb} addNotification={addNotification} />} />
               <Route path="/support" element={<SupportView db={db} updateDb={updateDb} addNotification={addNotification} />}/>
               <Route path="/consulting" element={<ConsultingView db={db} updateDb={updateDb} addNotification={addNotification} />} />

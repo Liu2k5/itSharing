@@ -4,6 +4,7 @@ import java.io.Serializable;
 import java.time.LocalDateTime;
 import java.util.List;
 
+import com.exe.itsharing.entity.project.Project;
 import com.exe.itsharing.entity.skill.Skill;
 import com.exe.itsharing.entity.user.User;
 
@@ -43,6 +44,16 @@ public class TradePost implements Serializable {
     private String title;
 
     private String content;
+
+    private String resourceUrl;
+
+    @ManyToOne
+    @JoinColumn(name = "project_id")
+    private Project project;
+    
+    private LocalDateTime deadline;
+
+    private Integer applicationLimit;
 
     private Long price;
 

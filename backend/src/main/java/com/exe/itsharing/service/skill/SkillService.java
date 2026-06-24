@@ -1,6 +1,8 @@
 package com.exe.itsharing.service.skill;
 
 import java.util.List;
+import java.util.Objects;
+import java.util.stream.Collectors;
 
 import org.springframework.stereotype.Service;
 
@@ -20,14 +22,37 @@ public class SkillService implements DtoMapping<Skill, SkillDto> {
 
     @Override
     public SkillDto toDto(Skill entity) {
-        // TODO Auto-generated method stub
-        throw new UnsupportedOperationException("Unimplemented method 'toDto'");
+        if (entity == null) {
+            return null;
+        }
+
+        List<Category> categories = entity.getCategory();
+
+        return SkillDto.builder()
+                .id(entity.getId())
+                .name(entity.getName())
+                .categoryId(categories != null && !categories.isEmpty() ? categories.stream().map(Category::getId).collect(Collectors.toList()) : null)
+                .category(categories != null && !categories.isEmpty() ? categories.stream().map(Category::getName).collect(Collectors.toList()) : null)
+                .build();
     }
 
     @Override
     public Skill toEntity(SkillDto dto) {
-        // TODO Auto-generated method stub
-        throw new UnsupportedOperationException("Unimplemented method 'toEntity'");
+        if (dto == null) {
+            return null;
+        }
+
+        List<Category> categories = dto.getCategoryId() != null ? dto.getCategoryId()
+        .stream()
+        .map(categoryService::findById)
+        // .filter(Objects::nonNull)
+        .collect(Collectors.toList()) : null;
+
+        return Skill.builder()
+                .id(dto.getId())
+                .name(dto.getName())
+                .category(categories)
+                .build();
     }
 
     public Skill findById(Long skillId) {

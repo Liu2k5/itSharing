@@ -30,5 +30,9 @@ public class CategoryService {
     public Category findByName(String name) {
         return categoryRepository.findByName(name).orElse(null);
     }
+
+    public Category findById(Long t) {
+        return categoryRepository.findById(t).orElse(null);
+    }
     
 }

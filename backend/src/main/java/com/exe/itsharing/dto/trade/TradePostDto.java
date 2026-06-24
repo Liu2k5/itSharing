@@ -10,12 +10,15 @@ import lombok.Getter;
 @Getter
 public class TradePostDto {
     private Long id;
-    private Long postTypeId;
     private String username;
+    private Long postTypeId;
     private Long typeId;
     private List<Long> skillId;
     private String title;
     private String content;
+    private Long projectId;
+    private LocalDateTime deadline;
+    private Integer applicationLimit;
     private Long price;
     private boolean approved;
     private LocalDateTime createdAt;

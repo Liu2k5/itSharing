@@ -1,13 +1,16 @@
-package com.exe.itsharing.entity.trade;
+package com.exe.itsharing.entity.task;
 
-import java.io.Serializable;
+import java.time.LocalDateTime;
+
+import com.exe.itsharing.entity.trade.TradePost;
+import com.exe.itsharing.entity.user.User;
 
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
-import jakarta.persistence.OneToOne;
+import jakarta.persistence.ManyToOne;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -18,12 +21,20 @@ import lombok.NoArgsConstructor;
 @AllArgsConstructor
 @NoArgsConstructor
 @Builder
-public class Offer implements Serializable {
+public class Evidence {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @OneToOne
-    @JoinColumn(name = "post_id", nullable = false, unique = true)
+    @ManyToOne
+    @JoinColumn(name = "post_id")
     private TradePost post;
+
+    @ManyToOne
+    @JoinColumn(name = "submitter_username")
+    private User submitter;
+
+    private String resourceUrl;
+
+    private LocalDateTime submittedAt;
 }
