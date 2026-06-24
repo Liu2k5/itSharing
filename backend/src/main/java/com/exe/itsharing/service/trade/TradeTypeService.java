@@ -39,4 +39,8 @@ public class TradeTypeService implements EnumFit<TradeType, TradeTypeEnum> {
         }
     }
 
+    public TradeType findByCode(String upperCase) {
+        return tradeTypeRepository.findByCode(upperCase).orElse(null);
+    }
+
 }

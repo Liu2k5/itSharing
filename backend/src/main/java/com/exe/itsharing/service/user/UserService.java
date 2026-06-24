@@ -35,6 +35,7 @@ public class UserService implements UserDetailsService, DtoMapping<User, UserDto
                     .avatarUrl("https://upload.wikimedia.org/wikipedia/commons/thumb/4/46/Nguyen_Thanh_Nam_FPT.jpg/960px-Nguyen_Thanh_Nam_FPT.jpg")
                     .enabled(true)
                     .bucket(1000000L)
+                    .keptBucket(0L)
                     .build();
             userRepository.save(admin);
             User member = User.builder()
@@ -46,6 +47,7 @@ public class UserService implements UserDetailsService, DtoMapping<User, UserDto
                     .avatarUrl("https://upload.wikimedia.org/wikipedia/commons/thumb/7/7c/Le_trung_khoa_2025.jpg/960px-Le_trung_khoa_2025.jpg")
                     .enabled(true)
                     .bucket(1000000L)
+                    .keptBucket(0L)
                     .build();
             userRepository.save(member);
             User member2 = User.builder()
@@ -57,6 +59,7 @@ public class UserService implements UserDetailsService, DtoMapping<User, UserDto
             .avatarUrl("https://upload.wikimedia.org/wikipedia/commons/thumb/5/56/Donald_Trump_official_portrait.jpg/960px-Donald_Trump_official_portrait.jpg")
             .enabled(true)
             .bucket(1000000L)
+            .keptBucket(0L)
             .build();
             userRepository.save(member2);
             User moderator = User.builder()
@@ -68,6 +71,7 @@ public class UserService implements UserDetailsService, DtoMapping<User, UserDto
                     .avatarUrl("https://upload.wikimedia.org/wikipedia/commons/thumb/1/13/NguyenVanDai20180721.jpg/1280px-NguyenVanDai20180721.jpg")
                     .enabled(true)
                     .bucket(1000000L)
+                    .keptBucket(0L)
                     .build();
             userRepository.save(moderator);
         }
@@ -113,6 +117,7 @@ public class UserService implements UserDetailsService, DtoMapping<User, UserDto
                 .avatarUrl(entity.getAvatarUrl())
                 .enabled(entity.getEnabled())
                 .bucket(entity.getBucket())
+                .keptBucket(entity.getKeptBucket())
                 .roles(entity.getRole().stream().map(role -> role.getCode()).toList())
                 .permissions(entity.getRole().stream()
                         .map(role -> rolePermissionService.findByRole_Code(role.getCode()))
@@ -135,6 +140,7 @@ public class UserService implements UserDetailsService, DtoMapping<User, UserDto
                 .avatarUrl(dto.getAvatarUrl())
                 .enabled(dto.getEnabled())
                 .bucket(dto.getBucket())
+                .keptBucket(dto.getKeptBucket())
                 .role(dto.getRoles().stream().map(roleService::get).toList())
                 .build();
     }

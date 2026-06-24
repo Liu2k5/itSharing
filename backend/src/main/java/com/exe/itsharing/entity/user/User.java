@@ -37,6 +37,8 @@ public class User implements Serializable {
 
     private Long bucket;
 
+    private Long keptBucket;
+
     @ManyToMany(fetch = FetchType.EAGER)
     private List<Role> role;
 }

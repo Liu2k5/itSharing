@@ -1,11 +1,9 @@
 package com.exe.itsharing.service.trade;
 
 import java.security.Principal;
-import java.util.Collection;
 import java.util.List;
 
 import org.springframework.stereotype.Service;
-
 import com.exe.itsharing.dto.trade.TradePostDto;
 import com.exe.itsharing.entity.project.Project;
 import com.exe.itsharing.entity.skill.Skill;
@@ -22,10 +20,13 @@ import com.exe.itsharing.service.skill.SkillService;
 import com.exe.itsharing.service.user.UserService;
 import com.exe.itsharing.util.Utils;
 
+import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 
 @Service
 @RequiredArgsConstructor
+@Slf4j
 public class TradePostService implements DtoMapping<TradePost, TradePostDto> {
     private final TradePostRepository tradePostRepository;
     private final TradePostTypeService tradePostTypeService;
@@ -51,6 +52,7 @@ public class TradePostService implements DtoMapping<TradePost, TradePostDto> {
                 .projectId(utils.safe(() -> entity.getProject().getId()))
                 .deadline(entity.getDeadline())
                 .applicationLimit(entity.getApplicationLimit())
+                .applicationCount(entity.getApplicationCount())
                 .price(entity.getPrice())
                 .approved(entity.isApproved())
                 .createdAt(entity.getCreatedAt())
@@ -86,6 +88,7 @@ public class TradePostService implements DtoMapping<TradePost, TradePostDto> {
                 .project(project)
                 .deadline(dto.getDeadline())
                 .applicationLimit(dto.getApplicationLimit())
+                .applicationCount(dto.getApplicationCount())
                 .price(dto.getPrice())
                 .approved(dto.isApproved())
                 .createdAt(dto.getCreatedAt())
@@ -108,6 +111,7 @@ public class TradePostService implements DtoMapping<TradePost, TradePostDto> {
                     .project(project1)
                     .deadline(null)
                     .applicationLimit(null)
+                    .applicationCount(0)
                     .build();
 
             Skill skill2 = skillService.findByName("Python");
@@ -124,6 +128,7 @@ public class TradePostService implements DtoMapping<TradePost, TradePostDto> {
                     .project(project2)
                     .deadline(null)
                     .applicationLimit(null)
+                    .applicationCount(0)
                     .build();
 
             tradePostRepository.saveAll(List.of(post1, post2));
@@ -136,25 +141,53 @@ public class TradePostService implements DtoMapping<TradePost, TradePostDto> {
                 .toList();
     }
 
+    @Transactional
     public TradePostDto create(TradePostDto tradePostDto, Principal principal) {
         if (principal == null) {
             throw new RuntimeException("Unauthorized");
         }
-        // User user = userService.findById(principal.getName());
-        TradePost tradePost = toEntity(tradePostDto);
-        tradePostRepository.save(tradePost);
-        return tradePostDto;
-    }
-
-    public TradePostDto update(Long id, TradePostDto tradePostDto, Principal principal) {
-        if (principal == null) {
-            throw new RuntimeException("Unauthorized");
+        if (tradePostDto.getPrice() == null) {
+            throw new RuntimeException("Chi phi khong duoc de trong");
         }
-        TradePost tradePost = toEntity(tradePostDto);
-        tradePostRepository.save(tradePost);
+        if (tradePostDto.getPrice() <= 0) {
+            throw new RuntimeException("Chi phi la so nguyen duong");
+        }
+        if (tradePostDto.getApplicationLimit() == null) {
+            throw new RuntimeException("Gioi han tham gia khong duoc de trong");
+        }
+        if (tradePostDto.getApplicationLimit() <= 0) {
+            throw new RuntimeException("Gioi han tham gia la so nguyen duong");
+        }
+        User user = userService.findById(principal.getName());
+        Long bucket = user.getBucket();
+        Long keptBucket = user.getKeptBucket();
+        Long requiredBucket = tradePostDto.getPrice() * tradePostDto.getApplicationLimit();
+
+        if ((bucket - keptBucket) < requiredBucket) {
+            throw new RuntimeException("Ngan sach con lai khong du, kha dung: " + (bucket - keptBucket) + ", yeu cau: " + requiredBucket);
+        }
+
+        try {
+            user.setKeptBucket(keptBucket + requiredBucket);
+    
+            TradePost tradePost = toEntity(tradePostDto);
+            tradePostRepository.save(tradePost);
+        } catch (Exception e) {
+            throw new RuntimeException("Loi khi tao bai dang: " + e.getMessage());
+        }
         return tradePostDto;
     }
 
+    // public TradePostDto update(Long id, TradePostDto tradePostDto, Principal principal) {
+    //     if (principal == null) {
+    //         throw new RuntimeException("Unauthorized");
+    //     }
+    //     TradePost tradePost = toEntity(tradePostDto);
+    //     tradePostRepository.save(tradePost);
+    //     return tradePostDto;
+    // }
+
+    @Transactional
     public void delete(Long id, Principal principal) {
         if (principal == null) {
             throw new RuntimeException("Unauthorized");
@@ -162,12 +195,22 @@ public class TradePostService implements DtoMapping<TradePost, TradePostDto> {
         tradePostRepository.deleteById(id);
     }
 
-    public List<TradePost> findByType_Name(String typeName) {
-        return tradePostRepository.findByType_Name(typeName);
+    public List<TradePostDto> findByPostType_CodeAndType_Code(String postTypeCode, String typeCode) {
+        TradePostType postType = tradePostTypeService.findByCode(postTypeCode.toUpperCase());
+        TradeType type = tradeTypeService.findByCode(typeCode.toUpperCase());
+        log.info("Find by postTypeCode: " + postTypeCode + " and typeCode: " + typeCode);
+
+        List<TradePost> tradePosts = tradePostRepository.findByPostType_CodeAndType_Code(postType.getCode(), type.getCode());
+        log.info("Found {} trade posts", tradePosts.size());
+        return tradePosts.stream().map(this::toDto).toList();
     }
 
-    public List<TradePost> findByPostType_NameAndType_Name(String postTypeName, String typeName) {
-        return tradePostRepository.findByPostType_NameAndType_Name(postTypeName, typeName);
+    public TradePost findById(Long postId) {
+        return tradePostRepository.findById(postId).orElse(null);
+    }
+
+    public void save(TradePost tradePost) {
+        tradePostRepository.save(tradePost);
     }
 
 }

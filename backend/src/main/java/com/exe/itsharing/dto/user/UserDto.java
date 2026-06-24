@@ -14,6 +14,7 @@ public class UserDto {
     private String avatarUrl;
     private Boolean enabled;
     private Long bucket;
+    private Long keptBucket;
     private List<String> roles;
     private List<String> permissions;
 }

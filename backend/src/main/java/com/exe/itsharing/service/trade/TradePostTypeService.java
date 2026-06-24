@@ -25,6 +25,10 @@ public class TradePostTypeService implements EnumFit<TradePostType, TradePostTyp
         return tradePostTypeRepository.findById(postTypeId).orElse(null);
     }
 
+    public TradePostType findByCode(String postTypeCode) {
+        return tradePostTypeRepository.findByCode(postTypeCode).orElse(null);
+    }
+
     public void init() {
         if (tradePostTypeRepository.count() == 0) {
             List<TradePostType> types = List.of(

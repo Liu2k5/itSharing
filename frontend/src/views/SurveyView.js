@@ -9,13 +9,13 @@ function SurveyView({ currentUser, addNotification }) {
 
   const [surveyRequests, setSurveyRequests] = useState([]);
   const handleFetchSurveyRequests = async () => {
-      axios.get('/api/trade-posts/survey/request')
+      axios.get('/api/trade-posts/request/survey')
       .then(res => setSurveyRequests(res.data))
       .catch(err => console.error('Lỗi khi tải dữ liệu khảo sát:', err));
   };
   const [surveyProvisions, setSurveyProvisions] = useState([]);
   const handleFetchProvisions = async () => {
-    axios.get('/api/trade-posts/survey/offer')
+    axios.get('/api/trade-posts/offer/survey')
       .then(res => setSurveyProvisions(res.data))
       .catch(err => console.error('Lỗi khi tải dữ liệu cung cấp khảo sát:', err));
   };
@@ -442,20 +442,21 @@ function SurveyView({ currentUser, addNotification }) {
               className={`btn btn-sm ${filter === 'active' ? 'btn-primary' : 'btn-outline'}`}
               onClick={() => setFilter('active')}
             >
-              Cần thực hiện ({surveyRequests.filter(s => !s.filledBy.includes(currentUser.username) && s.responsesCount < s.responsesNeeded).length})
+              {/* Cần thực hiện ({surveyRequests.filter(s => !s.filledBy.includes(currentUser.username) && s.responsesCount < s.responsesNeeded).length}) */}
             </button>
             <button 
               className={`btn btn-sm ${filter === 'filled' ? 'btn-primary' : 'btn-outline'}`}
               onClick={() => setFilter('filled')}
             >
-              Đã điền ({surveyRequests.filter(s => s.filledBy.includes(currentUser.username)).length})
+              {/* Đã điền ({surveyRequests.filter(s => s.filledBy.includes(currentUser.username)).length}) */}
             </button>
           </div>
 
           <div className="grid-3">
             {surveyRequests.map((survey) => {
               const isOwner = survey.author === currentUser.username;
-              const isFilled = survey.filledBy.includes(currentUser.username);
+              // const isFilled = survey.filledBy.includes(currentUser.username);
+              const isFilled = 1;
               const isCompleted = survey.responsesCount >= survey.responsesNeeded;
               const progressPercent = Math.min(100, Math.round((survey.responsesCount / survey.responsesNeeded) * 100));
 

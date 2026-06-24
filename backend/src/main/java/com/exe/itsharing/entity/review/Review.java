@@ -1,6 +1,7 @@
 package com.exe.itsharing.entity.review;
 
 import java.io.Serializable;
+import java.time.LocalDateTime;
 
 import com.exe.itsharing.entity.trade.TradePost;
 
@@ -31,4 +32,6 @@ public class Review implements Serializable {
     private String content;
 
     private Integer rating;
+
+    private LocalDateTime createdAt;
 }

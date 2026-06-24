@@ -19,6 +19,7 @@ public class TradePostDto {
     private Long projectId;
     private LocalDateTime deadline;
     private Integer applicationLimit;
+    private Integer applicationCount;
     private Long price;
     private boolean approved;
     private LocalDateTime createdAt;

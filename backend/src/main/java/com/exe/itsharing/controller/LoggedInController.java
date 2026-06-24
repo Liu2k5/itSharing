@@ -4,7 +4,6 @@ import org.springframework.web.bind.annotation.RestController;
 
 import com.exe.itsharing.dto.notification.NotificationDto;
 import com.exe.itsharing.service.notification.NotificationService;
-import com.google.gson.JsonObject;
 
 import lombok.RequiredArgsConstructor;
 

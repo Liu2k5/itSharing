@@ -1,0 +1,33 @@
+package com.exe.itsharing.config;
+
+import java.security.Principal;
+import java.util.List;
+
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+
+import com.exe.itsharing.dto.review.ReviewDto;
+import com.exe.itsharing.service.review.ReviewService;
+
+import lombok.RequiredArgsConstructor;
+
+@RestController
+@RequiredArgsConstructor
+@RequestMapping("/api/reviews")
+public class ReviewController {
+    private final ReviewService reviewService;
+
+    @GetMapping("/{postId}")
+    public List<ReviewDto> getReviewsByPostId(@PathVariable Long postId) {
+        return reviewService.findByPostId(postId);
+    }
+
+    @PostMapping("/{postId}")
+    public ReviewDto createReview(@PathVariable Long postId, @RequestBody ReviewDto reviewDto, Principal principal) {
+        return reviewService.create(postId, reviewDto, principal);
+    }
+}

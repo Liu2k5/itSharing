@@ -16,10 +16,12 @@ import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToMany;
 import jakarta.persistence.ManyToOne;
 import lombok.Data;
+import lombok.NoArgsConstructor;
 import lombok.experimental.SuperBuilder;
 
 @Entity
 @Data
+@NoArgsConstructor
 @SuperBuilder
 public class TradePost implements Serializable {
     @Id
@@ -54,6 +56,8 @@ public class TradePost implements Serializable {
     private LocalDateTime deadline;
 
     private Integer applicationLimit;
+
+    private Integer applicationCount;
 
     private Long price;
 
