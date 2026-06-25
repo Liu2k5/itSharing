@@ -1,4 +1,4 @@
-package com.exe.itsharing.config;
+package com.exe.itsharing.controller;
 
 import java.security.Principal;
 import java.util.List;
@@ -17,7 +17,7 @@ import lombok.RequiredArgsConstructor;
 
 @RestController
 @RequiredArgsConstructor
-@RequestMapping("/api/reviews")
+@RequestMapping("/api/review")
 public class ReviewController {
     private final ReviewService reviewService;
 

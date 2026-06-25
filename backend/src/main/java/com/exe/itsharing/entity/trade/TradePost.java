@@ -47,6 +47,8 @@ public class TradePost implements Serializable {
 
     private String content;
 
+    private Integer minutes;
+
     private String resourceUrl;
 
     @ManyToOne

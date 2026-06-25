@@ -47,6 +47,8 @@ public class TradePostService implements DtoMapping<TradePost, TradePostDto> {
                 .username(entity.getUser().getUsername())
                 .typeId(utils.safe(() -> entity.getType().getId()))
                 .skillId(entity.getSkill().stream().map(skill -> utils.safe(() -> skill.getId())).toList())
+                .minutes(entity.getMinutes())
+                .resourceUrl(entity.getResourceUrl())
                 .title(entity.getTitle())
                 .content(entity.getContent())
                 .projectId(utils.safe(() -> entity.getProject().getId()))
@@ -85,6 +87,8 @@ public class TradePostService implements DtoMapping<TradePost, TradePostDto> {
                 .skill(skills)
                 .title(dto.getTitle())
                 .content(dto.getContent())
+                .minutes(dto.getMinutes())
+                .resourceUrl(dto.getResourceUrl())
                 .project(project)
                 .deadline(dto.getDeadline())
                 .applicationLimit(dto.getApplicationLimit())
@@ -106,6 +110,8 @@ public class TradePostService implements DtoMapping<TradePost, TradePostDto> {
                     .skill(List.of(skill1))
                     .title("Khảo sát thị trường cho việc thuê dịch vụ viết phần mềm Java")
                     .content("Tôi cần khảo sát thị trường để thuê dịch vụ viết phần mềm Java. Ai có kinh nghiệm trong lĩnh vực này và có thể cung cấp dịch vụ chất lượng, vui lòng liên hệ với tôi.")
+                    .minutes(60)
+                    .resourceUrl("https://example.com/resource1")
                     .price(50L)
                     .approved(true)
                     .project(project1)
@@ -123,6 +129,8 @@ public class TradePostService implements DtoMapping<TradePost, TradePostDto> {
                     .skill(List.of(skill2))
                     .title("Cung cấp dịch vụ viết phần mềm Python")
                     .content("Tôi có kinh nghiệm trong việc viết phần mềm Python và sẵn sàng cung cấp dịch vụ này. Nếu bạn đang cần thuê dịch vụ viết phần mềm Python, hãy liên hệ với tôi để thảo luận chi tiết về yêu cầu và giá cả.")
+                    .minutes(60)
+                    .resourceUrl("https://example.com/resource2")
                     .price(100L)
                     .approved(true)
                     .project(project2)
@@ -178,14 +186,14 @@ public class TradePostService implements DtoMapping<TradePost, TradePostDto> {
         return tradePostDto;
     }
 
-    // public TradePostDto update(Long id, TradePostDto tradePostDto, Principal principal) {
-    //     if (principal == null) {
-    //         throw new RuntimeException("Unauthorized");
-    //     }
-    //     TradePost tradePost = toEntity(tradePostDto);
-    //     tradePostRepository.save(tradePost);
-    //     return tradePostDto;
-    // }
+    public TradePostDto update(Long id, TradePostDto tradePostDto, Principal principal) {
+        if (principal == null) {
+            throw new RuntimeException("Unauthorized");
+        }
+        TradePost tradePost = toEntity(tradePostDto);
+        tradePostRepository.save(tradePost);
+        return tradePostDto;
+    }
 
     @Transactional
     public void delete(Long id, Principal principal) {
@@ -212,5 +220,6 @@ public class TradePostService implements DtoMapping<TradePost, TradePostDto> {
     public void save(TradePost tradePost) {
         tradePostRepository.save(tradePost);
     }
+
 
 }

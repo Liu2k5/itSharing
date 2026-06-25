@@ -27,8 +27,8 @@ public class Application implements Serializable {
 
     @ManyToOne
     @MapsId("username")
-    @JoinColumn(name = "supporter")
-    private User supporter;
+    @JoinColumn(name = "applicant_username")
+    private User applicant;
 
     @ManyToOne
     @MapsId("postId")

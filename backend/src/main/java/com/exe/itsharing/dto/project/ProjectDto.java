@@ -9,11 +9,13 @@ import lombok.Getter;
 @Getter
 public class ProjectDto {
     private Long id;
+    private Long typeId;
     private String name;
     private String description;
     private String website;
     private LocalDate createdAt;
     private Long stageId;
 
+    private String type;
     private String stage;
 }

@@ -14,13 +14,15 @@ import org.json.JSONObject;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestMapping;
 
 @RestController
 @RequiredArgsConstructor
+@RequestMapping("/api/notification")
 public class LoggedInController {
     private final NotificationService notificationService;
 
-    @GetMapping("/api/notification")
+    @GetMapping
     public List<NotificationDto> getNotifications(Principal principal) {
         String username = principal.getName();
         return notificationService
@@ -30,29 +32,31 @@ public class LoggedInController {
         .toList();
     }
     
-    @PostMapping("/api/notification/{id}/mark-read")
+    @PostMapping("/{id}/mark-read")
     public JSONObject markNotificationRead(Principal principal, @PathVariable Long id) {
         JSONObject response = new JSONObject();
         try {
             String username = principal.getName();
             notificationService.markAsRead(username, id);
-            response.put("message", "Notification marked as read");
+            response.put("success", true);
             return response;
         } catch (RuntimeException e) {
+            response.put("success", false);
             response.put("error", "Error marking notification as read: " + e.getMessage());
             return response;
         }
     }
 
-    @PostMapping("/api/notification/mark-all-read")
+    @PostMapping("/mark-all-read")
     public JSONObject markAllNotificationsRead(Principal principal) {
         JSONObject response = new JSONObject();
         try {
             String username = principal.getName();
             notificationService.markAllAsRead(username);
-            response.put("message", "All notifications marked as read");
+            response.put("success", true);
             return response;
         } catch (RuntimeException e) {
+            response.put("success", false);
             response.put("error", "Error marking all notifications as read: " + e.getMessage());
             return response;
         }

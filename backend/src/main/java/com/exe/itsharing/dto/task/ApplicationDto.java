@@ -8,7 +8,7 @@ import lombok.Getter;
 @Builder
 @Getter
 public class ApplicationDto {
-    private String supporterUsername;
+    private String applicantUsername;
     private Long postId;
     private String message;
     private Long price;
@@ -16,6 +16,6 @@ public class ApplicationDto {
     private Boolean approved;
     private LocalDateTime createdAt;
 
-    private String supporterFullname;
+    private String applicantFullname;
     private String postTitle;
 }

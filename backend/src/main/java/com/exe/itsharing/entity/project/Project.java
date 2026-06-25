@@ -24,6 +24,10 @@ public class Project implements Serializable {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
+    @ManyToOne
+    @JoinColumn(name = "type_id")
+    private ProjectType type;
+
     private String name;
 
     private String description;

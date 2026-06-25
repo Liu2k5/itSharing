@@ -16,6 +16,8 @@ public class TradePostDto {
     private List<Long> skillId;
     private String title;
     private String content;
+    private Integer minutes;
+    private String resourceUrl;
     private Long projectId;
     private LocalDateTime deadline;
     private Integer applicationLimit;

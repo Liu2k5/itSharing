@@ -4,16 +4,15 @@ import {
   Route,
   Link,
   useNavigate,
-  Outlet
 } from "react-router-dom";
 import { loadDatabase, saveDatabase } from '../mockData';
 import axios from 'axios';
 import Sidebar from './Sidebar';
-import Dashboard from './Dashboard';
+import Dashboard from './startpage/Dashboard';
 import SurveyView from './SurveyView';
 import ResourceView from './ResourceView';
 import SupportView from './SupportView';
-import ConsultingView from './ConsultingView';
+import ConsultationView from './ConsultationView';
 import CollaborationView from './CollaborationView';
 
 function Home() {
@@ -34,9 +33,9 @@ function Home() {
     }).catch((error) => {
       console.error("Error fetching current user data:", error);
     })
-    .finally(() => {
-      setLoadingUser(false);
-    });
+      .finally(() => {
+        setLoadingUser(false);
+      });
   }
   useEffect(() => {
     handleFetchCurrentUser();
@@ -59,8 +58,6 @@ function Home() {
       id: Date.now(),
       ...notif
     };
-    // const updatedNotifications = [newNotif, ...notifications];
-    // setNotifications(updatedNotifications);
   };
 
   if (!db) {
@@ -81,78 +78,80 @@ function Home() {
 
   return (
     <>
-    <div className="app-container">
-      
-      <Sidebar activeTab={activeTab} setActiveTab={setActiveTab} roles={roles} currentUser={currentUser} />
-      {/* Main Panel View Wrapper */}
-      <main className="main-content">
-        
-        {/* Top Header Bar */}
-        <header className="main-header glass-panel">
-          
-          {/* Active Navigation Context */}
-          <div className="header-title-wrapper">
-            <h2 className="header-title">
-              {activeTab === 'dashboard' && 'Bảng điều khiển tổng quan'}
-              {activeTab === 'survey' && 'Khảo sát cộng đồng (SURVEY)'}
-              {activeTab === 'resource' && 'Chia sẻ & Yêu cầu tài nguyên (RESOURCE)'}
-              {activeTab === 'support' && 'Hỗ trợ kỹ thuật & Sửa lỗi (SUPPORT)'}
-              {activeTab === 'consulting' && 'Tư vấn chuyên môn & Review Code (CONSULTING)'}
-              {activeTab === 'collaboration' && 'Hợp tác xây dựng dự án (COLLABORATION)'}
-            </h2>
-          </div>
+      <div className="app-container">
 
-          {/* Account Metrics and Notifications */}
-          <div className="header-actions">
-            {
-              (currentUser) ? (
-                <Abcd 
-                  currentUser={currentUser}
-                  setCurrentUser={setCurrentUser}
-                  loadingUser={loadingUser}
-                  setLoadingUser={setLoadingUser}
-                  showNotifications={showNotifications}
-                  setShowNotifications={setShowNotifications}
-                />
-              ) : (
-                <>
-                  <div className="login">
-                    {/* <Link to="/login"> */}
+        <Sidebar activeTab={activeTab} setActiveTab={setActiveTab} roles={roles} currentUser={currentUser} />
+        {/* Main Panel View Wrapper */}
+        <main className="main-content">
+
+          {/* Top Header Bar */}
+          <header className="main-header glass-panel">
+
+            {/* Active Navigation Context */}
+            <div className="header-title-wrapper">
+              <h2 className="header-title">
+                {activeTab === 'introduction' && 'Chào mừng đến với ITSharing'}
+                {activeTab === 'dashboard' && 'Tổng quan'}
+                {activeTab === 'survey' && 'Khảo sát cộng đồng (SURVEY)'}
+                {activeTab === 'resource' && 'Chia sẻ & Yêu cầu tài nguyên (RESOURCE)'}
+                {activeTab === 'support' && 'Hỗ trợ kỹ thuật & Sửa lỗi (SUPPORT)'}
+                {activeTab === 'consultation' && 'Tư vấn chuyên môn & Review Code (CONSULTATION)'}
+                {activeTab === 'testing' && 'Kiểm thử phần mềm & Đánh giá (TESTING)'}
+                {activeTab === 'collaboration' && 'Hợp tác xây dựng dự án (COLLABORATION)'}
+
+              </h2>
+            </div>
+
+            {/* Account Metrics and Notifications */}
+            <div className="header-actions">
+              {
+                (currentUser) ? (
+                  <Abcd
+                    currentUser={currentUser}
+                    setCurrentUser={setCurrentUser}
+                    loadingUser={loadingUser}
+                    setLoadingUser={setLoadingUser}
+                    showNotifications={showNotifications}
+                    setShowNotifications={setShowNotifications}
+                  />
+                ) : (
+                  <>
+                    <div className="login">
+                      {/* <Link to="/login"> */}
                       <button className="login-btn" onClick={() => navigate('/login')}>
                         Đăng nhập
                       </button>
-                    {/* </Link> */}
-                  </div>
-                  <div className="register">
-                    {/* <Link to="/register"> */}
+                      {/* </Link> */}
+                    </div>
+                    <div className="register">
+                      {/* <Link to="/register"> */}
                       <button className="register-btn" onClick={() => navigate('/register')}>
                         Đăng ký
                       </button>
-                    {/* </Link> */}
-                  </div>
-                </>
-              )
-            }
-          </div>
-        </header>
+                      {/* </Link> */}
+                    </div>
+                  </>
+                )
+              }
+            </div>
+          </header>
 
-        {/* Active Content view layout wrapper */}
-        <div className="view-content-wrapper">
-          <Routes>
+          {/* Active Content view layout wrapper */}
+          <div className="view-content-wrapper">
+            <Routes>
               <Route path="/" element={<Dashboard auth={auth} currentUser={currentUser} db={db} setTab={setActiveTab} />} />
               <Route path="/survey" element={<SurveyView currentUser={currentUser} addNotification={addNotification} />} />
               <Route path="/resource" element={<ResourceView db={db} updateDb={updateDb} addNotification={addNotification} />} />
-              <Route path="/support" element={<SupportView db={db} updateDb={updateDb} addNotification={addNotification} />}/>
-              <Route path="/consulting" element={<ConsultingView db={db} updateDb={updateDb} addNotification={addNotification} />} />
+              <Route path="/support" element={<SupportView db={db} updateDb={updateDb} addNotification={addNotification} />} />
+              <Route path="/consultation" element={<ConsultationView db={db} updateDb={updateDb} addNotification={addNotification} />} />
               <Route path="/collaboration" element={<CollaborationView db={db} updateDb={updateDb} addNotification={addNotification} />} />
-              {/* <Route path="/posts/:id" element={<Dashboard currentUser={currentUser} setTab={setActiveTab} />} /> */}
-          </Routes>
-          {/* <Outlet /> */}
-        </div>
 
-      </main>
+            </Routes>
+          </div>
 
-    </div>
+        </main>
+
+      </div>
     </>
   );
 }
@@ -212,7 +211,7 @@ function Abcd(props) {
     }).catch((error) => {
       console.error("Error logging out:", error);
     })
-    ;
+      ;
   };
 
   if (!currentUser) {
@@ -236,7 +235,7 @@ function Abcd(props) {
 
       {/* Notification Center */}
       <div className="notification-bell-wrapper">
-        <button 
+        <button
           className={`header-bell-btn ${unreadCount > 0 ? 'has-unread' : ''}`}
           onClick={() => setShowNotifications(!showNotifications)}
         >
@@ -273,9 +272,9 @@ function Abcd(props) {
       </div>
 
       {/* User Profile Avatar */}
-      <img 
-        src={currentUser?.avatarUrl} 
-        alt="User profile" 
+      <img
+        src={currentUser?.avatarUrl}
+        alt="User profile"
         className="header-avatar"
       />
     </>

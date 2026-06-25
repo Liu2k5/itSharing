@@ -1,10 +1,30 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
+import axios from 'axios';
 
-function CollaborationView({ db, updateDb, addNotification }) {
-  const { collaborationRequests, collaborationProvisions, currentUser } = db;
+function CollaborationView({ currentUser, addNotification }) {
   const [activeSubTab, setActiveSubTab] = useState('requests'); // requests, provisions
   const [showRequestForm, setShowRequestForm] = useState(false);
   const [showProvisionForm, setShowProvisionForm] = useState(false);
+
+  const [collaborationRequests, setCollaborationRequests] = useState([]);
+  const [collaborationProvisions, setCollaborationProvisions] = useState([]);
+
+  const handleFetchRequests = () => {
+    axios.get('/api/trade-post/request/collaboration')
+      .then(res => setCollaborationRequests(res.data))
+      .catch(err => console.error('Lỗi khi tải yêu cầu hợp tác:', err));
+  };
+
+  const handleFetchProvisions = () => {
+    axios.get('/api/trade-post/offer/collaboration')
+      .then(res => setCollaborationProvisions(res.data))
+      .catch(err => console.error('Lỗi khi tải danh sách nhân sự hợp tác:', err));
+  };
+
+  useEffect(() => {
+    handleFetchRequests();
+    handleFetchProvisions();
+  }, []);
 
   // New Request Form States
   const [title, setTitle] = useState('');
@@ -26,146 +46,146 @@ function CollaborationView({ db, updateDb, addNotification }) {
       return;
     }
 
-    const newRequest = {
-      id: Date.now(),
+    axios.post('/api/trade-post', {
       title,
-      description,
-      pointsReward: cost,
-      author: currentUser.username,
-      status: "Open",
-      applicants: 0,
-      appliedUsers: []
-    };
+      content: description,
+      price: cost,
+      applicationLimit: 1,
+      postTypeId: 2, // REQUEST
+      typeId: 6, // COLLABORATION
+      username: currentUser.username,
+      skillId: []
+    })
+    .then(() => {
+      addNotification({
+        title: "Đăng tin tuyển đối tác hợp tác",
+        text: `Dự án tuyển đối tác "${title}" đã đăng tuyển. Ký quỹ: -${cost} Pts.`,
+        time: "Vừa xong",
+        read: false
+      });
+      handleFetchRequests();
 
-    const updatedRequests = [newRequest, ...collaborationRequests];
-    const updatedUser = {
-      ...currentUser,
-      bucket: currentUser.bucket - cost
-    };
-
-    updateDb({
-      ...db,
-      collaborationRequests: updatedRequests,
-      currentUser: updatedUser
+      setTitle('');
+      setDescription('');
+      setPointsReward(400);
+      setShowRequestForm(false);
+    })
+    .catch(err => {
+      alert("Lỗi khi tạo yêu cầu hợp tác: " + (err.response?.data?.message || err.message));
     });
-
-    addNotification({
-      title: "Đăng tin tuyển đối tác hợp tác",
-      text: `Dự án tuyển đối tác "${title}" đã đăng tuyển. Ký quỹ: -${cost} Pts.`,
-      time: "Vừa xong",
-      read: false
-    });
-
-    setTitle('');
-    setDescription('');
-    setPointsReward(400);
-    setShowRequestForm(false);
   };
 
   const handlePostProvision = (e) => {
     e.preventDefault();
-    const skillsArray = provSkills.split(',').map(s => s.trim()).filter(s => s !== '');
 
-    const newProvision = {
-      id: Date.now(),
-      name: currentUser.fullName,
-      role: provRole,
-      skills: skillsArray.length > 0 ? skillsArray : ["React", "Collaboration"],
-      bio: provBio,
-      avatar: currentUser.avatarUrl,
-      rating: 5.0,
-      pointsCost: parseInt(provCost),
-      gigsCompleted: 0
-    };
+    axios.post('/api/trade-post', {
+      title: provRole,
+      content: `Skills: ${provSkills} | Bio: ${provBio}`,
+      price: parseInt(provCost),
+      applicationLimit: 1,
+      postTypeId: 1, // OFFER
+      typeId: 6, // COLLABORATION
+      username: currentUser.username,
+      skillId: []
+    })
+    .then(() => {
+      addNotification({
+        title: "Đăng hồ sơ cộng tác thành công",
+        text: `Hồ sơ cộng tác "${provRole}" đã được đăng thành công.`,
+        time: "Vừa xong",
+        read: false
+      });
+      handleFetchProvisions();
 
-    const updatedProvisions = [newProvision, ...collaborationProvisions];
-
-    updateDb({
-      ...db,
-      collaborationProvisions: updatedProvisions
+      setProvRole('Fullstack Developer');
+      setProvSkills('');
+      setProvBio('');
+      setProvCost(200);
+      setShowProvisionForm(false);
+    })
+    .catch(err => {
+      alert("Lỗi khi đăng hồ sơ cộng tác: " + (err.response?.data?.message || err.message));
     });
-
-    addNotification({
-      title: "Đăng hồ sơ cộng tác thành công",
-      text: `Hồ sơ cộng tác "${provRole}" đã được đăng thành công.`,
-      time: "Vừa xong",
-      read: false
-    });
-
-    setProvRole('Fullstack Developer');
-    setProvSkills('');
-    setProvBio('');
-    setProvCost(200);
-    setShowProvisionForm(false);
   };
 
   const handleApplyRequest = (req) => {
-    if (req.appliedUsers?.includes(currentUser.username)) {
-      alert("Bạn đã đăng ký tham gia dự án này rồi!");
-      return;
-    }
-
     const confirmApply = window.confirm(`Bạn muốn nộp đơn xin cộng tác vào dự án "${req.title}"?`);
     if (!confirmApply) return;
 
-    const updatedRequests = collaborationRequests.map(r => {
-      if (r.id === req.id) {
-        return {
-          ...r,
-          applicants: r.applicants + 1,
-          appliedUsers: [...(r.appliedUsers || []), currentUser.username]
-        };
-      }
-      return r;
+    axios.post(`/api/trade-post/apply/${req.id}`, {
+      supporterUsername: currentUser.username,
+      postId: req.id,
+      message: "Nộp đơn xin cộng tác vào dự án"
+    })
+    .then(() => {
+      addNotification({
+        title: "Đã nộp đơn cộng tác",
+        text: `Bạn đã ứng tuyển tham gia dự án "${req.title}".`,
+        time: "Vừa xong",
+        read: false
+      });
+      handleFetchRequests();
+      alert("Ứng tuyển thành công! Tác giả dự án sẽ liên hệ lại với bạn.");
+    })
+    .catch(err => {
+      alert("Lỗi khi nộp đơn cộng tác: " + (err.response?.data?.message || err.message));
     });
-
-    updateDb({
-      ...db,
-      collaborationRequests: updatedRequests
-    });
-
-    addNotification({
-      title: "Đã nộp đơn cộng tác",
-      text: `Bạn đã ứng tuyển tham gia dự án "${req.title}".`,
-      time: "Vừa xong",
-      read: false
-    });
-
-    alert("Ứng tuyển thành công! Tác giả dự án sẽ liên hệ lại với bạn.");
   };
 
   const handleHireProvider = (prov) => {
-    if (prov.name === currentUser.fullName) {
+    if (prov.username === currentUser.username) {
       alert("Bạn không thể tự gửi yêu cầu cho chính mình!");
       return;
     }
 
-    const confirmHire = window.confirm(`Bạn muốn gửi lời mời cộng tác tới ${prov.name}? Bạn sẽ ký quỹ cam kết ${prov.pointsCost} Pts.`);
+    const confirmHire = window.confirm(`Bạn muốn gửi lời mời cộng tác tới @${prov.username}? Bạn sẽ ký quỹ cam kết ${prov.price} Pts.`);
     if (!confirmHire) return;
 
-    if (currentUser.bucket < prov.pointsCost) {
-      alert(`Số dư điểm không đủ! Bạn cần cam kết ký quỹ ${prov.pointsCost} điểm nhưng chỉ có ${currentUser.bucket} điểm.`);
+    if (currentUser.bucket < prov.price) {
+      alert(`Số dư điểm không đủ! Bạn cần cam kết ký quỹ ${prov.price} điểm nhưng chỉ có ${currentUser.bucket} điểm.`);
       return;
     }
 
-    const updatedUser = {
-      ...currentUser,
-      bucket: currentUser.bucket - prov.pointsCost
-    };
-
-    updateDb({
-      ...db,
-      currentUser: updatedUser
+    axios.post(`/api/trade-post/apply/${prov.id}`, {
+      supporterUsername: currentUser.username,
+      postId: prov.id,
+      message: "Gửi lời mời cộng tác"
+    })
+    .then(() => {
+      addNotification({
+        title: "Gửi lời mời cộng tác",
+        text: `Bạn đã đề xuất cộng tác với @${prov.username}. Ký quỹ: -${prov.price} Pts.`,
+        time: "Vừa xong",
+        read: false
+      });
+      handleFetchProvisions();
+      alert(`Gửi lời đề nghị cộng tác thành công! Hệ thống tạm giữ ${prov.price} Pts cam kết.`);
+    })
+    .catch(err => {
+      alert("Lỗi khi đề xuất cộng tác: " + (err.response?.data?.message || err.message));
     });
+  };
 
-    addNotification({
-      title: "Gửi lời mời cộng tác",
-      text: `Bạn đã đề xuất cộng tác với ${prov.name}. Ký quỹ: -${prov.pointsCost} Pts.`,
-      time: "Vừa xong",
-      read: false
-    });
+  // Helper to parse support provisions (offers)
+  const parseCollaborationProvision = (content) => {
+    let parsedSkills = ["React", "Collaboration"];
+    let bio = content || "";
 
-    alert(`Gửi lời đề nghị cộng tác thành công! Hệ thống tạm giữ ${prov.pointsCost} Pts cam kết.`);
+    if (content && content.includes("Skills:") && content.includes("Bio:")) {
+      try {
+        const parts = content.split(" | ");
+        for (const part of parts) {
+          if (part.startsWith("Skills: ")) {
+            const skillsStr = part.replace("Skills: ", "");
+            parsedSkills = skillsStr.split(",").map(s => s.trim()).filter(s => s !== "");
+          }
+          else if (part.startsWith("Bio: ")) bio = part.replace("Bio: ", "");
+        }
+      } catch (e) {
+        console.error(e);
+      }
+    }
+    return { skills: parsedSkills, bio };
   };
 
   return (
@@ -297,7 +317,7 @@ function CollaborationView({ db, updateDb, addNotification }) {
         </div>
       )}
 
-      {/* Navigation Sub-Tabs */}
+      {/* Navigation Sub-Tabs: Requests first, provisions second */}
       <div style={{ display: 'flex', borderBottom: '1px solid var(--border-subtle)', marginBottom: '30px', gap: '20px' }}>
         <button 
           onClick={() => setActiveSubTab('requests')}
@@ -337,24 +357,25 @@ function CollaborationView({ db, updateDb, addNotification }) {
       {activeSubTab === 'requests' ? (
         <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
           {collaborationRequests.map((req) => {
-            const isOwner = req.author === currentUser.username;
-            const hasApplied = req.appliedUsers?.includes(currentUser.username);
+            const isOwner = req.username === currentUser.username;
+            const hasApplied = req.applicationCount > 0;
+
             return (
               <div key={req.id} className="glass-panel" style={{ padding: '24px' }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: '12px', marginBottom: '16px' }}>
                   <div>
                     <h3 style={{ fontSize: '1.3rem', marginBottom: '8px' }}>{req.title}</h3>
-                    <span className="badge badge-primary">Trạng thái: {req.status}</span>
+                    <span className="badge badge-primary">Trạng thái: Open</span>
                   </div>
                   
                   <div style={{ textAlign: 'right' }}>
-                    <div style={{ color: 'var(--primary)', fontWeight: 'bold', fontSize: '1.4rem' }}>{req.pointsReward} Pts</div>
-                    <span style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>Yêu cầu bởi: @{req.author}</span>
+                    <div style={{ color: 'var(--primary)', fontWeight: 'bold', fontSize: '1.4rem' }}>{req.price} Pts</div>
+                    <span style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>Yêu cầu bởi: @{req.username}</span>
                   </div>
                 </div>
 
                 <p style={{ color: 'var(--text-secondary)', fontSize: '0.95rem', marginBottom: '20px', lineHeight: '1.5' }}>
-                  {req.description}
+                  {req.content}
                 </p>
 
                 <div style={{ 
@@ -365,7 +386,7 @@ function CollaborationView({ db, updateDb, addNotification }) {
                   paddingTop: '16px' 
                 }}>
                   <div style={{ fontSize: '0.85rem', color: 'var(--text-muted)' }}>
-                    <span>Số người xin collab: <strong>{req.applicants}</strong></span>
+                    <span>Số người xin collab: <strong>{req.applicationCount}</strong></span>
                   </div>
                   
                   {isOwner ? (
@@ -388,53 +409,64 @@ function CollaborationView({ db, updateDb, addNotification }) {
         </div>
       ) : (
         <div className="grid-3">
-          {collaborationProvisions.map((dev) => (
-            <div key={dev.id} className="glass-panel" style={{
-              padding: '24px',
-              display: 'flex',
-              flexDirection: 'column',
-              justifyContent: 'space-between',
-              minHeight: '340px'
-            }}>
-              <div>
-                <div style={{ display: 'flex', gap: '14px', alignItems: 'center', marginBottom: '16px' }}>
-                  <img 
-                    src={dev.avatar} 
-                    alt={dev.name} 
-                    style={{ width: '50px', height: '50px', borderRadius: '50%', border: '2px solid var(--primary)', objectFit: 'cover' }} 
-                  />
-                  <div>
-                    <h3 style={{ fontSize: '1.1rem', fontWeight: 600 }}>{dev.name}</h3>
-                    <span style={{ fontSize: '0.8rem', color: 'var(--primary)' }}>{dev.role}</span>
+          {collaborationProvisions.map((dev) => {
+            const { skills: sk, bio: b } = parseCollaborationProvision(dev.content);
+            return (
+              <div key={dev.id} className="glass-panel" style={{
+                padding: '24px',
+                display: 'flex',
+                flexDirection: 'column',
+                justifyContent: 'space-between',
+                minHeight: '340px'
+              }}>
+                <div>
+                  <div style={{ display: 'flex', gap: '14px', alignItems: 'center', marginBottom: '16px' }}>
+                    <div style={{ 
+                      width: '50px', 
+                      height: '50px', 
+                      borderRadius: '50%', 
+                      background: 'linear-gradient(135deg, var(--primary) 0%, var(--secondary) 100%)', 
+                      display: 'flex', 
+                      alignItems: 'center', 
+                      justifyContent: 'center', 
+                      fontWeight: 'bold', 
+                      color: '#000' 
+                    }}>
+                      {dev.username.substring(0, 2).toUpperCase()}
+                    </div>
+                    <div>
+                      <h3 style={{ fontSize: '1.1rem', fontWeight: 600 }}>@{dev.username}</h3>
+                      <span style={{ fontSize: '0.8rem', color: 'var(--primary)' }}>{dev.title}</span>
+                    </div>
                   </div>
+
+                  <div style={{ display: 'flex', gap: '12px', fontSize: '0.8rem', color: 'var(--text-secondary)', marginBottom: '12px' }}>
+                    <span style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
+                      <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="currentColor" stroke="none" style={{ color: 'var(--warning)' }}><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>
+                      4.9
+                    </span>
+                    <span>• {dev.applicationCount || 0} lần collab</span>
+                  </div>
+
+                  <p style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', marginBottom: '16px', display: '-webkit-box', WebkitLineClamp: 3, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>
+                    {b}
+                  </p>
                 </div>
 
-                <div style={{ display: 'flex', gap: '12px', fontSize: '0.8rem', color: 'var(--text-secondary)', marginBottom: '12px' }}>
-                  <span style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
-                    <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="currentColor" stroke="none" style={{ color: 'var(--warning)' }}><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>
-                    {dev.rating}
-                  </span>
-                  <span>• {dev.gigsCompleted || 0} lần collab</span>
-                </div>
+                <div>
+                  <div style={{ display: 'flex', gap: '4px', flexWrap: 'wrap', marginBottom: '16px' }}>
+                    {sk.map((skill, idx) => (
+                      <span key={idx} className="badge badge-secondary" style={{ fontSize: '0.65rem' }}>{skill}</span>
+                    ))}
+                  </div>
 
-                <p style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', marginBottom: '16px', display: '-webkit-box', WebkitLineClamp: 3, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>
-                  {dev.bio}
-                </p>
+                  <button className="btn btn-secondary btn-sm" style={{ width: '100%' }} onClick={() => handleHireProvider(dev)}>
+                    Liên hệ hợp tác ({dev.price} Pts)
+                  </button>
+                </div>
               </div>
-
-              <div>
-                <div style={{ display: 'flex', gap: '4px', flexWrap: 'wrap', marginBottom: '16px' }}>
-                  {dev.skills.map((skill, idx) => (
-                    <span key={idx} className="badge badge-secondary" style={{ fontSize: '0.65rem' }}>{skill}</span>
-                  ))}
-                </div>
-
-                <button className="btn btn-secondary btn-sm" style={{ width: '100%' }} onClick={() => handleHireProvider(dev)}>
-                  Liên hệ hợp tác ({dev.pointsCost} Pts)
-                </button>
-              </div>
-            </div>
-          ))}
+            );
+          })}
         </div>
       )}
 

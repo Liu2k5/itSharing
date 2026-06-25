@@ -62,8 +62,12 @@ public class SecurityConfig {
                     .requestMatchers(HttpMethod.GET, "/trade-post/**", "/api/trade-post/**").permitAll()
                     .requestMatchers(HttpMethod.PUT, "/trade-post/**", "/api/trade-post/**").hasAuthority(PermissionEnum.TRADE_POST_UPDATE.name())
                     .requestMatchers(HttpMethod.DELETE, "/trade-post/**", "/api/trade-post/**").hasAuthority(PermissionEnum.TRADE_POST_DELETE.name())
+                    .requestMatchers(HttpMethod.POST, "/trade-post/apply/**", "/api/trade-post/apply/**").hasAuthority(PermissionEnum.TRADE_POST_APPLY.name())
                     .requestMatchers("/task-manage/**", "/api/task-manage/**").hasAuthority(PermissionEnum.TASK.name())
                     .requestMatchers("/resource/**", "/api/resource/**").hasAuthority(PermissionEnum.RESOURCE_DOWNLOAD.name())
+
+                    .requestMatchers("/dashboard/**", "/api/dashboard/**").hasAuthority(PermissionEnum.DASHBOARD_VIEW.name())
+
                     .anyRequest().authenticated()
             )
             // cấu hình CSRF, bỏ qua kiểm tra CSRF cho endpoint "/webhook" để cho phép các yêu cầu từ bên ngoài mà không cần token CSRF.

@@ -1,6 +1,6 @@
 import React from 'react';
 
-function Dashboard({ auth, currentUser, db, setTab }) {
+function MemberDashboard({ auth, currentUser, db, setTab }) {
   // CẬP NHẬT: Thêm giá trị mặc định (default values) để tránh lỗi undefined
   // và fallback datasets về resourceProvisions nếu cần
   const {
@@ -295,4 +295,4 @@ const actionIconContainer = (color) => ({
   justifyContent: 'center'
 });
 
-export default Dashboard;
+export default MemberDashboard;

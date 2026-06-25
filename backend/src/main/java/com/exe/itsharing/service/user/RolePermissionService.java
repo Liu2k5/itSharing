@@ -41,6 +41,7 @@ public class RolePermissionService implements DtoMapping<RolePermission, RolePer
                 PermissionEnum.TRADE_POST_CREATE,
                 PermissionEnum.TRADE_POST_UPDATE,
                 PermissionEnum.TRADE_POST_DELETE,
+                PermissionEnum.TRADE_POST_APPLY,
                 PermissionEnum.RESOURCE_DOWNLOAD,
             };
             Role adminRole = roleService.get(RoleEnum.ADMIN);

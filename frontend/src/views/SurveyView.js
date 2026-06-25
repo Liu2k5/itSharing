@@ -8,18 +8,24 @@ function SurveyView({ currentUser, addNotification }) {
   const [filter, setFilter] = useState('all'); // all, active, filled
 
   const [surveyRequests, setSurveyRequests] = useState([]);
+  const [surveyProvisions, setSurveyProvisions] = useState([]);
+  const [completedSurveyIds, setCompletedSurveyIds] = useState(() => {
+    const saved = localStorage.getItem('completed_surveys');
+    return saved ? JSON.parse(saved) : [];
+  });
+
   const handleFetchSurveyRequests = async () => {
-      axios.get('/api/trade-posts/request/survey')
+    axios.get('/api/trade-post/request/survey')
       .then(res => setSurveyRequests(res.data))
       .catch(err => console.error('Lỗi khi tải dữ liệu khảo sát:', err));
   };
-  const [surveyProvisions, setSurveyProvisions] = useState([]);
+
   const handleFetchProvisions = async () => {
-    axios.get('/api/trade-posts/offer/survey')
+    axios.get('/api/trade-post/offer/survey')
       .then(res => setSurveyProvisions(res.data))
       .catch(err => console.error('Lỗi khi tải dữ liệu cung cấp khảo sát:', err));
   };
-  
+
   useEffect(() => {
     handleFetchSurveyRequests();
     handleFetchProvisions();
@@ -42,6 +48,28 @@ function SurveyView({ currentUser, addNotification }) {
   // Active survey processing
   const [completingSurvey, setCompletingSurvey] = useState(null);
 
+  // Helper to parse target/time/link from content
+  // const parseSurveyContent = (content) => {
+  //   let parsedTarget = "Tất cả mọi người";
+  //   let parsedTime = 5;
+  //   let parsedLink = "https://docs.google.com/forms";
+  //   let desc = content || "";
+
+  //   if (content && content.includes("Target:") && content.includes("Link:")) {
+  //     try {
+  //       const parts = content.split(" | ");
+  //       for (const part of parts) {
+  //         if (part.startsWith("Target: ")) parsedTarget = part.replace("Target: ", "");
+  //         else if (part.startsWith("Time: ")) parsedTime = parseInt(part.replace("Time: ", "").replace("m", "")) || 5;
+  //         else if (part.startsWith("Link: ")) parsedLink = part.replace("Link: ", "");
+  //       }
+  //     } catch (e) {
+  //       console.error(e);
+  //     }
+  //   }
+  //   return { target: parsedTarget, time: parsedTime, link: parsedLink, desc };
+  // };
+
   const handleCreateRequest = (e) => {
     e.preventDefault();
     const cost = reward * responsesNeeded;
@@ -51,134 +79,150 @@ function SurveyView({ currentUser, addNotification }) {
       return;
     }
 
-    const newSurvey = {
-      id: Date.now(),
+    const contentString = `Target: ${target} | Time: ${time}m | Link: ${link}`;
+
+    axios.post('/api/trade-post', {
       title,
-      target,
-      time: parseInt(time),
-      reward: parseInt(reward),
-      link,
-      author: currentUser.username,
-      responsesNeeded: parseInt(responsesNeeded),
-      responsesCount: 0,
-      createdAt: new Date().toISOString(),
-      filledBy: []
-    };
-
-    const updatedSurveyRequests = [newSurvey, ...surveyRequests];
-    const updatedUser = {
-      ...currentUser,
-      bucket: currentUser.bucket - cost
-    };
-
-    addNotification({
-      title: "Đã đăng yêu cầu khảo sát",
-      text: `Bạn đã tạo thành công yêu cầu khảo sát "${title}" và chi ${cost} điểm thưởng.`,
-      time: "Vừa xong",
-      read: false
+      content: contentString,
+      price: parseInt(reward),
+      applicationLimit: parseInt(responsesNeeded),
+      postTypeId: 2, // REQUEST
+      typeId: 1, // SURVEY
+      username: currentUser.username,
+      skillId: []
+    })
+    .then(() => {
+      addNotification({
+        title: "Đã đăng yêu cầu khảo sát",
+        text: `Bạn đã tạo thành công yêu cầu khảo sát "${title}" và chi ${cost} điểm thưởng.`,
+        time: "Vừa xong",
+        read: false
+      });
+      handleFetchSurveyRequests();
+      
+      // Reset form
+      setTitle('');
+      setTarget('');
+      setTime(5);
+      setReward(50);
+      setResponsesNeeded(50);
+      setLink('');
+      setShowRequestForm(false);
+    })
+    .catch(err => {
+      alert("Lỗi khi tạo yêu cầu khảo sát: " + (err.response?.data?.message || err.message));
     });
-
-    // Reset form
-    setTitle('');
-    setTarget('');
-    setTime(5);
-    setReward(50);
-    setResponsesNeeded(50);
-    setLink('');
-    setShowRequestForm(false);
   };
 
   const handleCreateProvision = (e) => {
     e.preventDefault();
 
-    const newProvision = {
-      id: Date.now(),
+    axios.post('/api/trade-post', {
       title: provTitle,
-      description: provDesc,
-      pointsCost: parseInt(provCost),
-      author: currentUser.username,
-      rating: 5.0,
-      responsesLimit: parseInt(provLimit),
-      applicantsCount: 0
-    };
+      content: provDesc,
+      price: parseInt(provCost),
+      applicationLimit: parseInt(provLimit),
+      postTypeId: 1, // OFFER
+      typeId: 1, // SURVEY
+      username: currentUser.username,
+      skillId: []
+    })
+    .then(() => {
+      addNotification({
+        title: "Đăng tin cung cấp khảo sát",
+        text: `Bạn đã đăng tin cung cấp dịch vụ khảo sát "${provTitle}" thành công.`,
+        time: "Vừa xong",
+        read: false
+      });
+      handleFetchProvisions();
 
-    addNotification({
-      title: "Đăng tin cung cấp khảo sát",
-      text: `Bạn đã đăng tin cung cấp dịch vụ khảo sát "${provTitle}" thành công.`,
-      time: "Vừa xong",
-      read: false
+      setProvTitle('');
+      setProvDesc('');
+      setProvCost(200);
+      setProvLimit(100);
+      setShowProvisionForm(false);
+    })
+    .catch(err => {
+      alert("Lỗi khi đăng tin cung cấp: " + (err.response?.data?.message || err.message));
     });
-
-    setProvTitle('');
-    setProvDesc('');
-    setProvCost(200);
-    setProvLimit(100);
-    setShowProvisionForm(false);
   };
 
   const handleStartSurvey = (survey) => {
-    window.open(survey.link, '_blank');
+    const { link: surveyLink } = survey.resrouceUrl;
+    window.open(surveyLink, '_blank');
     setCompletingSurvey(survey);
   };
 
   const handleClaimReward = () => {
     if (!completingSurvey) return;
 
-    const updatedSurveyRequests = surveyRequests.map(s => {
-      if (s.id === completingSurvey.id) {
-        return {
-          ...s,
-          responsesCount: s.responsesCount + 1,
-          filledBy: [...s.filledBy, currentUser.username]
-        };
-      }
-      return s;
+    axios.post(`/api/trade-post/evidence/${completingSurvey.id}`, {
+      supporterUsername: currentUser.username,
+      postId: completingSurvey.id,
+      message: "Hoàn thành khảo sát"
+    })
+    .then(() => {
+      const updatedCompleted = [...completedSurveyIds, completingSurvey.id];
+      setCompletedSurveyIds(updatedCompleted);
+      localStorage.setItem('completed_surveys', JSON.stringify(updatedCompleted));
+
+      addNotification({
+        title: "Nhận điểm thưởng thành công",
+        text: `Bạn nhận được +${completingSurvey.price} điểm khi hoàn thành khảo sát "${completingSurvey.title}".`,
+        time: "Vừa xong",
+        read: false
+      });
+
+      handleFetchSurveyRequests();
+      setCompletingSurvey(null);
+    })
+    .catch(err => {
+      alert("Lỗi khi nhận điểm thưởng: " + (err.response?.data?.message || err.message));
     });
-
-    const updatedUser = {
-      ...currentUser,
-      bucket: currentUser.bucket + completingSurvey.reward
-    };
-
-    addNotification({
-      title: "Nhận điểm thưởng thành công",
-      text: `Bạn nhận được +${completingSurvey.reward} điểm khi hoàn thành khảo sát "${completingSurvey.title}".`,
-      time: "Vừa xong",
-      read: false
-    });
-
-    setCompletingSurvey(null);
   };
 
   const handleHireProvider = (prov) => {
-    if (prov.author === currentUser.username) {
+    if (prov.username === currentUser.username) {
       alert("Bạn không thể thuê dịch vụ của chính mình!");
       return;
     }
 
-    const confirmHire = window.confirm(`Bạn muốn thuê dịch vụ "${prov.title}" của @${prov.author} với giá ${prov.pointsCost} Pts?`);
+    const confirmHire = window.confirm(`Bạn muốn thuê dịch vụ "${prov.title}" của @${prov.username} với giá ${prov.price} Pts?`);
     if (!confirmHire) return;
 
-    if (currentUser.bucket < prov.pointsCost) {
-      alert(`Số dư điểm không đủ! Bạn cần ${prov.pointsCost} điểm để thuê nhưng chỉ có ${currentUser.bucket} điểm.`);
+    if (currentUser.bucket < prov.price) {
+      alert(`Số dư điểm không đủ! Bạn cần ${prov.price} điểm để thuê nhưng chỉ có ${currentUser.bucket} điểm.`);
       return;
     }
 
-    // Process hire
-    const updatedUser = {
-      ...currentUser,
-      bucket: currentUser.bucket - prov.pointsCost
-    };
-
-    addNotification({
-      title: "Đã thuê dịch vụ khảo sát",
-      text: `Bạn đã gửi lời đề nghị thuê dịch vụ của @${prov.author} với chi phí ${prov.pointsCost} Pts.`,
-      time: "Vừa xong",
-      read: false
+    axios.post(`/api/trade-post/apply/${prov.id}`, {
+      supporterUsername: currentUser.username,
+      postId: prov.id,
+      message: "Thuê dịch vụ khảo sát"
+    })
+    .then(() => {
+      addNotification({
+        title: "Đã thuê dịch vụ khảo sát",
+        text: `Bạn đã gửi lời đề nghị thuê dịch vụ của @${prov.username} với chi phí ${prov.price} Pts.`,
+        time: "Vừa xong",
+        read: false
+      });
+      handleFetchProvisions();
+      alert("Thuê thành công! Nhà cung cấp sẽ liên hệ với bạn để thu thập thông tin khảo sát.");
+    })
+    .catch(err => {
+      alert("Lỗi khi thuê dịch vụ: " + (err.response?.data?.message || err.message));
     });
-
-    alert("Thuê thành công! Nhà cung cấp sẽ liên hệ với bạn để thu thập thông tin khảo sát.");
   };
+
+  // Filter requests
+  const filteredRequests = surveyRequests.filter(s => {
+    const isCompleted = s.applicationCount >= s.applicationLimit;
+    const isFilled = completedSurveyIds.includes(s.id);
+    if (filter === 'active') return !isFilled && !isCompleted;
+    if (filter === 'filled') return isFilled;
+    return true;
+  });
 
   return (
     <div className="surveys-view fade-in" style={{ padding: '30px' }}>
@@ -383,7 +427,7 @@ function SurveyView({ currentUser, addNotification }) {
           <div style={{ display: 'flex', gap: '10px', justifyContent: 'flex-end' }}>
             <button className="btn btn-ghost btn-sm" onClick={() => setCompletingSurvey(null)}>Đóng</button>
             <button className="btn btn-primary btn-sm" onClick={handleClaimReward}>
-              Xác nhận & Nhận +{completingSurvey.reward} Pts
+              Xác nhận & Nhận +{completingSurvey.price} Pts
             </button>
           </div>
         </div>
@@ -421,9 +465,7 @@ function SurveyView({ currentUser, addNotification }) {
             transition: 'var(--transition-fast)'
           }}
         >
-          Cung cấp Khảo sát ({
-          // surveyProvisions.length
-          3618})
+          Cung cấp Khảo sát ({surveyProvisions.length})
         </button>
       </div>
 
@@ -442,23 +484,25 @@ function SurveyView({ currentUser, addNotification }) {
               className={`btn btn-sm ${filter === 'active' ? 'btn-primary' : 'btn-outline'}`}
               onClick={() => setFilter('active')}
             >
-              {/* Cần thực hiện ({surveyRequests.filter(s => !s.filledBy.includes(currentUser.username) && s.responsesCount < s.responsesNeeded).length}) */}
+              Cần thực hiện ({surveyRequests.filter(s => !completedSurveyIds.includes(s.id) && s.applicationCount < s.applicationLimit).length})
             </button>
             <button 
               className={`btn btn-sm ${filter === 'filled' ? 'btn-primary' : 'btn-outline'}`}
               onClick={() => setFilter('filled')}
             >
-              {/* Đã điền ({surveyRequests.filter(s => s.filledBy.includes(currentUser.username)).length}) */}
+              Đã điền ({surveyRequests.filter(s => completedSurveyIds.includes(s.id)).length})
             </button>
           </div>
 
           <div className="grid-3">
-            {surveyRequests.map((survey) => {
-              const isOwner = survey.author === currentUser.username;
-              // const isFilled = survey.filledBy.includes(currentUser.username);
-              const isFilled = 1;
-              const isCompleted = survey.responsesCount >= survey.responsesNeeded;
-              const progressPercent = Math.min(100, Math.round((survey.responsesCount / survey.responsesNeeded) * 100));
+            {filteredRequests.map((survey) => {
+              const isOwner = survey.username === currentUser.username;
+              const isFilled = completedSurveyIds.includes(survey.id);
+              const isCompleted = survey.applicationCount >= survey.applicationLimit;
+              const progressPercent = Math.min(100, Math.round((survey.applicationCount / survey.applicationLimit) * 100));
+              // const { target: parsedTarget, time: parsedTime } = parseSurveyContent(survey.content);
+              const parsedTarget = survey.content;
+              const parsedTime = survey.minutes || 5; // Fallback to 5 minutes if not provided
 
               return (
                 <div key={survey.id} className="glass-panel" style={{
@@ -483,9 +527,9 @@ function SurveyView({ currentUser, addNotification }) {
                   <div>
                     <div style={{ display: 'flex', gap: '8px', alignItems: 'center', marginBottom: '12px' }}>
                       <span style={{ fontSize: '1.2rem', fontWeight: 'bold', color: 'var(--primary)' }}>
-                        +{survey.reward} Pts
+                        +{survey.price} Pts
                       </span>
-                      <span style={{ color: 'var(--text-muted)', fontSize: '0.8rem' }}>• {survey.time} phút</span>
+                      <span style={{ color: 'var(--text-muted)', fontSize: '0.8rem' }}>• {parsedTime} phút</span>
                     </div>
 
                     <h3 style={{ fontSize: '1.15rem', marginBottom: '8px', lineHeight: '1.3', paddingRight: '60px' }}>
@@ -493,7 +537,7 @@ function SurveyView({ currentUser, addNotification }) {
                     </h3>
 
                     <div style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', marginBottom: '16px' }}>
-                      <strong>Mục tiêu:</strong> {survey.target}
+                      <strong>Mục tiêu:</strong> {parsedTarget}
                     </div>
                   </div>
 
@@ -501,7 +545,7 @@ function SurveyView({ currentUser, addNotification }) {
                     <div style={{ marginBottom: '16px' }}>
                       <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.8rem', color: 'var(--text-muted)', marginBottom: '4px' }}>
                         <span>Đã thu thập</span>
-                        <span>{survey.responsesCount} / {survey.responsesNeeded}</span>
+                        <span>{survey.applicationCount} / {survey.applicationLimit}</span>
                       </div>
                       <div style={{ width: '100%', height: '6px', background: 'rgba(255,255,255,0.05)', borderRadius: '3px', overflow: 'hidden' }}>
                         <div style={{
@@ -543,17 +587,17 @@ function SurveyView({ currentUser, addNotification }) {
       ) : (
         <div className="grid-2">
           {surveyProvisions.map((prov) => {
-            const isOwner = prov.author === currentUser.username;
+            const isOwner = prov.username === currentUser.username;
             return (
               <div key={prov.id} className="glass-panel" style={{ padding: '24px', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', minHeight: '250px' }}>
                 <div>
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '12px' }}>
                     <span className="badge badge-secondary" style={{ fontSize: '0.7rem' }}>Dịch vụ Khảo sát</span>
-                    <span style={{ color: 'var(--secondary)', fontWeight: 'bold', fontSize: '1.2rem' }}>{prov.pointsCost} Pts</span>
+                    <span style={{ color: 'var(--secondary)', fontWeight: 'bold', fontSize: '1.2rem' }}>{prov.price} Pts</span>
                   </div>
 
                   <h3 style={{ fontSize: '1.2rem', marginBottom: '8px' }}>{prov.title}</h3>
-                  <p style={{ fontSize: '0.9rem', color: 'var(--text-secondary)', marginBottom: '16px' }}>{prov.description}</p>
+                  <p style={{ fontSize: '0.9rem', color: 'var(--text-secondary)', marginBottom: '16px' }}>{prov.content}</p>
                 </div>
 
                 <div style={{ 
@@ -565,8 +609,8 @@ function SurveyView({ currentUser, addNotification }) {
                   marginTop: '16px' 
                 }}>
                   <div style={{ fontSize: '0.85rem', color: 'var(--text-muted)' }}>
-                    Cung cấp bởi: <strong style={{ color: 'var(--text-primary)' }}>@{prov.author}</strong> •{' '}
-                    <span>Giới hạn: {prov.responsesLimit} phản hồi</span>
+                    Cung cấp bởi: <strong style={{ color: 'var(--text-primary)' }}>@{prov.username}</strong> •{' '}
+                    <span>Giới hạn: {prov.applicationLimit} phản hồi</span>
                   </div>
 
                   <button 

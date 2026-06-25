@@ -1,17 +1,22 @@
 package com.exe.itsharing.service.task;
 
 import java.security.Principal;
+import java.util.List;
 
 import org.springframework.stereotype.Service;
 
 import com.exe.itsharing.dto.task.ApplicationDto;
+import com.exe.itsharing.dto.task.TaskDto;
 import com.exe.itsharing.entity.task.Application;
 import com.exe.itsharing.entity.task.ApplicationId;
 import com.exe.itsharing.entity.trade.TradePost;
+import com.exe.itsharing.entity.user.Role;
 import com.exe.itsharing.entity.user.User;
+import com.exe.itsharing.enums.RoleEnum;
 import com.exe.itsharing.interfaces.DtoMapping;
 import com.exe.itsharing.repository.task.ApplicationRepository;
 import com.exe.itsharing.service.trade.TradePostService;
+import com.exe.itsharing.service.user.RoleService;
 import com.exe.itsharing.service.user.UserService;
 import com.exe.itsharing.util.Utils;
 
@@ -24,6 +29,7 @@ public class ApplicationService implements DtoMapping<Application, ApplicationDt
     private final ApplicationRepository applicationRepository;
     private final UserService userService;
     private final TradePostService tradePostService;
+    private final RoleService roleService;
     private final Utils utils;
 
     @Override
@@ -32,14 +38,14 @@ public class ApplicationService implements DtoMapping<Application, ApplicationDt
             return null;
         }
         return ApplicationDto.builder()
-                .supporterUsername(utils.safe(() -> entity.getSupporter().getUsername()))
+                .applicantUsername(utils.safe(() -> entity.getApplicant().getUsername()))
                 .postId(entity.getPost().getId())
                 .message(entity.getMessage())
                 .price(entity.getPrice())
                 .deadline(entity.getDeadline())
                 .approved(entity.getApproved())
                 .createdAt(entity.getCreatedAt())
-                .supporterFullname(utils.safe(() -> entity.getSupporter().getFullname()))
+                .applicantFullname(utils.safe(() -> entity.getApplicant().getFullname()))
                 .postTitle(utils.safe(() -> entity.getPost().getTitle()))
                 .build();
     }
@@ -51,15 +57,15 @@ public class ApplicationService implements DtoMapping<Application, ApplicationDt
         }
 
         ApplicationId id = ApplicationId.builder()
-                .username(dto.getSupporterUsername())
+                .username(dto.getApplicantUsername())
                 .postId(dto.getPostId())
                 .build();
-        User supporter = userService.findById(utils.safe(() -> dto.getSupporterUsername()));
+        User applicant = userService.findById(utils.safe(() -> dto.getApplicantUsername()));
         TradePost post = tradePostService.findById(utils.safe(() -> dto.getPostId()));
 
         return Application.builder()
                 .id(id)
-                .supporter(supporter)
+                .applicant(applicant)
                 .post(post)
                 .message(dto.getMessage())
                 .price(dto.getPrice())
@@ -75,11 +81,11 @@ public class ApplicationService implements DtoMapping<Application, ApplicationDt
             throw new RuntimeException("Unauthorized");
         }
 
-        String supporterUsername = principal.getName();
-        String supporterUsernameFromDto = applicationDto.getSupporterUsername();
+        String applicantUsername = principal.getName();
+        String applicantUsernameFromDto = applicationDto.getApplicantUsername();
 
-        if (!supporterUsername.equals(supporterUsernameFromDto)) {
-            throw new RuntimeException("Unauthorized: Principal username does not match ApplicationDto supporterUsername");
+        if (!applicantUsername.equals(applicantUsernameFromDto)) {
+            throw new RuntimeException("Unauthorized: Principal username does not match ApplicationDto applicantUsername");
         }
 
         Application application = toEntity(applicationDto);
@@ -114,5 +120,107 @@ public class ApplicationService implements DtoMapping<Application, ApplicationDt
         } catch (Exception e) {
             throw new RuntimeException("Loi khi ung tuyen: " + e.getMessage());
         }
+    }
+
+    public List<ApplicationDto> findByPost_Id(Long tradePostId, Principal principal) {
+        if (principal == null) {
+            throw new RuntimeException("Unauthorized");
+        }
+
+        TradePost post = tradePostService.findById(tradePostId);
+
+        if (post == null) {
+            throw new RuntimeException("Bai dang khong ton tai");
+        }
+
+        User user = userService.findById(principal.getName());
+
+        if (user == null) {
+            throw new RuntimeException("User khong ton tai");
+        }
+
+        Role admin = roleService.get(RoleEnum.ADMIN.name());
+        Role moderator = roleService.get(RoleEnum.MODERATOR.name());
+        Role member = roleService.get(RoleEnum.MEMBER.name());
+
+
+        if (post.getUser().getUsername().equals(user.getUsername()) ||
+            user.getRole().contains(admin) || 
+            user.getRole().contains(moderator)) {
+            return applicationRepository.findByPost_Id(tradePostId).stream()
+                    .map(this::toDto)
+                    .toList();
+        } else {
+            if (user.getRole().contains(member)) {
+                return applicationRepository.findByPost_IdAndApplicant_Username(tradePostId, user.getUsername()).stream()
+                        .map(this::toDto)
+                        .toList();
+            }
+        }
+        return List.of();
+    }
+
+    public List<ApplicationDto> findAll(Principal principal) {
+        if (principal == null) {
+            throw new RuntimeException("Unauthorized");
+        }
+        User user = userService.findById(principal.getName());
+        if (user == null) {
+            throw new RuntimeException("User not found");
+        }
+        Role admin = roleService.get(RoleEnum.ADMIN.name());
+        Role moderator = roleService.get(RoleEnum.MODERATOR.name());
+        Role member = roleService.get(RoleEnum.MEMBER.name());
+        if (user.getRole().contains(admin) || user.getRole().contains(moderator)) {
+            return applicationRepository.findAll().stream()
+                    .map(this::toDto)
+                    .toList();
+        } else if (user.getRole().contains(member)) {
+            return applicationRepository.findByApplicant_Username(user.getUsername()).stream()
+                    .filter(application -> 
+                        application.getPost().getUser().getUsername().equals(user.getUsername()) ||
+                        application.getApplicant().getUsername().equals(user.getUsername())
+                    )
+                    .map(this::toDto)
+                    .toList();
+        }
+        return List.of();
+    }
+
+    public void approve(Long applicationId, boolean approve, Principal principal) {
+        if (principal == null) {
+            throw new RuntimeException("Unauthorized");
+        }
+
+        Application application = findById(applicationId);
+
+        if (application == null) {
+            throw new RuntimeException("Application not found");
+        }
+
+        User user = userService.findById(principal.getName());
+
+        if (user == null) {
+            throw new RuntimeException("User not found");
+        }
+
+        if (!application.getPost().getUser().getUsername().equals(user.getUsername())) {
+            throw new RuntimeException("Unauthorized: Only the post owner can approve or reject applications");
+        }
+
+        if (application.getApproved()) {
+            throw new RuntimeException("Application has already been approved");
+        }
+
+        try {
+            application.setApproved(approve);
+            applicationRepository.save(application);
+        } catch (Exception e) {
+            throw new RuntimeException("Error occurred while approving/rejecting application: " + e.getMessage());
+        }
+    }
+
+    public Application findById(Long applicationId) {
+        return applicationRepository.findById(applicationId).orElse(null);
     }
 }
