@@ -10,6 +10,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.exe.itsharing.config.Urls;
 import com.exe.itsharing.dto.task.ApplicationDto;
 import com.exe.itsharing.service.task.ApplicationService;
 
@@ -17,14 +18,9 @@ import lombok.RequiredArgsConstructor;
 
 @RestController
 @RequiredArgsConstructor
-@RequestMapping("/api/application")
+@RequestMapping(Urls.API + Urls.APPLICATION)
 public class ApplicationController {
     private final ApplicationService applicationService;
-
-    @PostMapping("/apply/{tradePostId}")
-    public void applyToTradePost(@PathVariable Long tradePostId, @RequestBody ApplicationDto applicationDto, Principal principal) {
-        applicationService.apply(tradePostId, applicationDto, principal);
-    }
 
     @GetMapping
     public List<ApplicationDto> getApplications(Principal principal) {

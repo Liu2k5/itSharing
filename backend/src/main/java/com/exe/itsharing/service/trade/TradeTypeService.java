@@ -5,7 +5,7 @@ import java.util.List;
 import org.springframework.stereotype.Service;
 
 import com.exe.itsharing.entity.trade.TradeType;
-import com.exe.itsharing.enums.TradeTypeEnum;
+import com.exe.itsharing.enums.entity.TradeTypeEnum;
 import com.exe.itsharing.interfaces.EnumFit;
 import com.exe.itsharing.repository.trade.TradeTypeRepository;
 

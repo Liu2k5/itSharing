@@ -2,6 +2,7 @@ package com.exe.itsharing.controller;
 
 import org.springframework.web.bind.annotation.RestController;
 
+import com.exe.itsharing.config.Urls;
 import com.exe.itsharing.dto.notification.NotificationDto;
 import com.exe.itsharing.service.notification.NotificationService;
 
@@ -18,8 +19,8 @@ import org.springframework.web.bind.annotation.RequestMapping;
 
 @RestController
 @RequiredArgsConstructor
-@RequestMapping("/api/notification")
-public class LoggedInController {
+@RequestMapping(Urls.API + Urls.NOTIFICATION)
+public class NotificationController {
     private final NotificationService notificationService;
 
     @GetMapping

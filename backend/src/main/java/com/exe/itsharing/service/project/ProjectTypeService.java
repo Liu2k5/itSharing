@@ -3,7 +3,7 @@ package com.exe.itsharing.service.project;
 import org.springframework.stereotype.Service;
 
 import com.exe.itsharing.entity.project.ProjectType;
-import com.exe.itsharing.enums.ProjectTypeEnum;
+import com.exe.itsharing.enums.entity.ProjectTypeEnum;
 import com.exe.itsharing.repository.project.ProjectTypeRepository;
 
 import lombok.RequiredArgsConstructor;

@@ -4,7 +4,7 @@ import org.springframework.stereotype.Service;
 
 import com.exe.itsharing.dto.user.PermissionDto;
 import com.exe.itsharing.entity.user.Permission;
-import com.exe.itsharing.enums.PermissionEnum;
+import com.exe.itsharing.enums.entity.PermissionEnum;
 import com.exe.itsharing.interfaces.DtoMapping;
 import com.exe.itsharing.interfaces.EnumFit;
 import com.exe.itsharing.repository.user.PermissionRepository;

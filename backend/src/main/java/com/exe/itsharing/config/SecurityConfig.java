@@ -13,18 +13,17 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.AuthenticationFailureHandler;
 
-import com.exe.itsharing.enums.PermissionEnum;
+import com.exe.itsharing.enums.entity.PermissionEnum;
 
 import jakarta.servlet.http.HttpServletResponse;
 
 @Configuration
 public class SecurityConfig {
-    private final String HOME_URL = "/";
-    private final String[] ALL_ALLOWED = {"/", "/login/**", "/api/auth/**"};
+    private final String[] ALL_ALLOWED = {Urls.HOME, Urls.LOGIN + "/**", Urls.API + Urls.AUTH + "/**"};
     // private final String[] ADMIN_ALLOWED = {"/admin/**", "/api/admin/**"};
     // private final String[] MODERATOR_ALLOWED = {"/moderator/**", "/api/moderator/**"};
     // private final String[] MEMBER_ALLOWED = {"/member/**", "/api/member/**"};
-    private final String[] LOGGED_IN_ALLOWED = {"/logout", "/api/auth/user", "/api/notification/**", "/api/dashboard/**"};
+    private final String[] LOGGED_IN_ALLOWED = {Urls.LOGOUT, Urls.API + Urls.AUTH + "/user", Urls.API + Urls.NOTIFICATION + "/**", Urls.API + Urls.DASHBOARD + "/**"};
 
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http) {
@@ -50,23 +49,26 @@ public class SecurityConfig {
                     .deleteCookies("JSESSIONID") // Xóa Cookie trình duyệt
             )
             .authorizeHttpRequests(i -> i
-                    .requestMatchers(HOME_URL).permitAll()
+                    .requestMatchers(Urls.HOME).permitAll()
                     .requestMatchers(ALL_ALLOWED).permitAll()
                     .requestMatchers(LOGGED_IN_ALLOWED).authenticated()
-                    .requestMatchers("/role/**", "/api/role/**").hasAuthority(PermissionEnum.ROLE.name())
-                    .requestMatchers("/setting/**", "/api/setting/**").hasAuthority(PermissionEnum.SETTING.name())
+                    .requestMatchers(Urls.ROLE + "/**", Urls.API + Urls.ROLE + "**").hasAuthority(PermissionEnum.ROLE.name())
+                    .requestMatchers(Urls.SETTING + "/**", Urls.API + Urls.SETTING + "**").hasAuthority(PermissionEnum.SETTING.name())
 
-                    .requestMatchers(HttpMethod.POST, "/trade-post/approve/**", "/api/trade-post/approve/**").hasAuthority(PermissionEnum.TRADE_POST_APPROVE.name())
+                    .requestMatchers(HttpMethod.POST, Urls.TRADE_POST + "/approve/**", Urls.API + Urls.TRADE_POST + "/approve/**").hasAuthority(PermissionEnum.TRADE_POST_APPROVE.name())
 
-                    .requestMatchers(HttpMethod.POST, "/trade-post/**", "/api/trade-post/**").hasAuthority(PermissionEnum.TRADE_POST_CREATE.name())
-                    .requestMatchers(HttpMethod.GET, "/trade-post/**", "/api/trade-post/**").permitAll()
-                    .requestMatchers(HttpMethod.PUT, "/trade-post/**", "/api/trade-post/**").hasAuthority(PermissionEnum.TRADE_POST_UPDATE.name())
-                    .requestMatchers(HttpMethod.DELETE, "/trade-post/**", "/api/trade-post/**").hasAuthority(PermissionEnum.TRADE_POST_DELETE.name())
-                    .requestMatchers(HttpMethod.POST, "/trade-post/apply/**", "/api/trade-post/apply/**").hasAuthority(PermissionEnum.TRADE_POST_APPLY.name())
-                    .requestMatchers("/task-manage/**", "/api/task-manage/**").hasAuthority(PermissionEnum.TASK.name())
-                    .requestMatchers("/resource/**", "/api/resource/**").hasAuthority(PermissionEnum.RESOURCE_DOWNLOAD.name())
+                    .requestMatchers(HttpMethod.POST, Urls.TRADE_POST + "/apply/**", Urls.API + Urls.TRADE_POST + "/apply/**").hasAuthority(PermissionEnum.TRADE_POST_APPLY.name())
+                    .requestMatchers(HttpMethod.POST, Urls.TRADE_POST + "/**", Urls.API + Urls.TRADE_POST + "/**").hasAuthority(PermissionEnum.TRADE_POST_CREATE.name())
+                    .requestMatchers(HttpMethod.GET, Urls.TRADE_POST + "/**", Urls.API + Urls.TRADE_POST + "/**").permitAll()
+                    .requestMatchers(HttpMethod.PUT, Urls.TRADE_POST + "/**", Urls.API + Urls.TRADE_POST + "/**").hasAuthority(PermissionEnum.TRADE_POST_UPDATE.name())
+                    .requestMatchers(HttpMethod.DELETE, Urls.TRADE_POST + "/**", Urls.API + Urls.TRADE_POST + "/**").hasAuthority(PermissionEnum.TRADE_POST_DELETE.name())
 
-                    .requestMatchers("/dashboard/**", "/api/dashboard/**").hasAuthority(PermissionEnum.DASHBOARD_VIEW.name())
+                    .requestMatchers(Urls.APPLICATION + "/**", Urls.API + Urls.APPLICATION + "/**").hasAuthority(PermissionEnum.APPLICATION.name())
+                    .requestMatchers(Urls.TASK + "/**", Urls.API + Urls.TASK + "/**").hasAuthority(PermissionEnum.TASK.name())
+                    .requestMatchers(Urls.RESOURCE + "/**", Urls.API + Urls.RESOURCE + "/**").hasAuthority(PermissionEnum.RESOURCE_DOWNLOAD.name())
+                    .requestMatchers(Urls.EVIDENCE + "/**", Urls.API + Urls.EVIDENCE + "/**").hasAuthority(PermissionEnum.EVIDENCE.name())
+
+                    .requestMatchers(Urls.DASHBOARD + "/**", Urls.API + Urls.DASHBOARD + "/**").hasAuthority(PermissionEnum.DASHBOARD_VIEW.name())
 
                     .anyRequest().authenticated()
             )

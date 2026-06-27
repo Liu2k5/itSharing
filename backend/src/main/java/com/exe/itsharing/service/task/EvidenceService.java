@@ -10,7 +10,7 @@ import com.exe.itsharing.entity.task.Evidence;
 import com.exe.itsharing.entity.trade.TradePost;
 import com.exe.itsharing.entity.user.Role;
 import com.exe.itsharing.entity.user.User;
-import com.exe.itsharing.enums.RoleEnum;
+import com.exe.itsharing.enums.entity.RoleEnum;
 import com.exe.itsharing.interfaces.DtoMapping;
 import com.exe.itsharing.repository.task.EvidenceRepository;
 import com.exe.itsharing.service.trade.TradePostService;
@@ -18,6 +18,7 @@ import com.exe.itsharing.service.user.RoleService;
 import com.exe.itsharing.service.user.UserService;
 import com.exe.itsharing.util.Utils;
 
+import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 
 @Service
@@ -63,6 +64,7 @@ public class EvidenceService implements DtoMapping<Evidence, EvidenceDto> {
                 .build();
     }
 
+    @Transactional
     public void submit(Long tradePostId, EvidenceDto evidence, Principal principal) {
         if (principal == null) {
             throw new IllegalArgumentException("User must be authenticated to submit evidence.");
@@ -114,6 +116,21 @@ public class EvidenceService implements DtoMapping<Evidence, EvidenceDto> {
 
         List<Evidence> evidences = evidenceRepository.findByPost_Id(post.getId());
         return evidences.stream().map(this::toDto).toList();
+    }
+
+    @Transactional
+    public void deleteById(Long evidenceId, Principal principal) {
+        if (principal == null) {
+            throw new RuntimeException("Unauthorised");
+        }
+        if (!evidenceRepository.existsById(evidenceId)) {
+            throw new RuntimeException("Evidence not exist");
+        }
+        try {
+            evidenceRepository.deleteById(evidenceId);
+        } catch (Exception e) {
+            throw new RuntimeException("Error deleting evidence: " + e.getMessage());
+        }
     }
 
 }

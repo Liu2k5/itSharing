@@ -3,7 +3,7 @@ package com.exe.itsharing.service.project;
 import org.springframework.stereotype.Service;
 
 import com.exe.itsharing.entity.project.Stage;
-import com.exe.itsharing.enums.StageEnum;
+import com.exe.itsharing.enums.entity.StageEnum;
 import com.exe.itsharing.interfaces.EnumFit;
 import com.exe.itsharing.repository.project.StageRepository;
 

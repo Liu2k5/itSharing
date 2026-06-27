@@ -1,4 +1,4 @@
-package com.exe.itsharing.enums;
+package com.exe.itsharing.enums.entity;
 
 public enum PermissionEnum {
     DASHBOARD_VIEW,
@@ -14,4 +14,6 @@ public enum PermissionEnum {
     USER,
     ROLE,
     SETTING,
+    APPLICATION,
+    EVIDENCE,
 }

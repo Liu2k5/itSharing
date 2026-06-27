@@ -11,7 +11,7 @@ import com.exe.itsharing.entity.task.Task;
 import com.exe.itsharing.entity.trade.TradePost;
 import com.exe.itsharing.entity.user.Role;
 import com.exe.itsharing.entity.user.User;
-import com.exe.itsharing.enums.RoleEnum;
+import com.exe.itsharing.enums.entity.RoleEnum;
 import com.exe.itsharing.interfaces.DtoMapping;
 import com.exe.itsharing.repository.task.ApplicationRepository;
 import com.exe.itsharing.service.trade.TradePostService;

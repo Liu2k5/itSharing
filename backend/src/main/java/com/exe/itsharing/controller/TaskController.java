@@ -11,6 +11,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.exe.itsharing.config.Urls;
 import com.exe.itsharing.dto.task.TaskDto;
 import com.exe.itsharing.service.task.TaskService;
 
@@ -18,7 +19,7 @@ import lombok.RequiredArgsConstructor;
 
 @RestController
 @RequiredArgsConstructor
-@RequestMapping("/api/task")
+@RequestMapping(Urls.API + Urls.TASK)
 public class TaskController {
     private final TaskService taskService;
 

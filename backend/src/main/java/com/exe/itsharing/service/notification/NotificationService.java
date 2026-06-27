@@ -29,7 +29,7 @@ public class NotificationService implements DtoMapping<Notification, Notificatio
                     Notification.builder()
                     .user(admin)
                     .content("Chào mừng bạn đến với IT Sharing!")
-                    .url("/welcome")
+                    .url("/")
                     .isRead(false)
                     .createdAt(LocalDateTime.now().minusHours(2).minusMinutes(30))
                     .build(),

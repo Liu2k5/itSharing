@@ -10,6 +10,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.exe.itsharing.config.Urls;
 import com.exe.itsharing.dto.review.ReviewDto;
 import com.exe.itsharing.service.review.ReviewService;
 
@@ -17,7 +18,7 @@ import lombok.RequiredArgsConstructor;
 
 @RestController
 @RequiredArgsConstructor
-@RequestMapping("/api/review")
+@RequestMapping(Urls.API + Urls.REVIEW)
 public class ReviewController {
     private final ReviewService reviewService;
 

@@ -8,8 +8,8 @@ import com.exe.itsharing.dto.user.RolePermissionDto;
 import com.exe.itsharing.entity.user.Role;
 import com.exe.itsharing.entity.user.RolePermission;
 import com.exe.itsharing.entity.user.RolePermissionId;
-import com.exe.itsharing.enums.PermissionEnum;
-import com.exe.itsharing.enums.RoleEnum;
+import com.exe.itsharing.enums.entity.PermissionEnum;
+import com.exe.itsharing.enums.entity.RoleEnum;
 import com.exe.itsharing.interfaces.DtoMapping;
 import com.exe.itsharing.repository.user.RolePermissionRepository;
 
