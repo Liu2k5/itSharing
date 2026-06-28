@@ -3,6 +3,9 @@ package com.exe.itsharing.dto.trade;
 import java.time.LocalDateTime;
 import java.util.List;
 
+import com.exe.itsharing.enums.entity.TradePostType;
+import com.exe.itsharing.enums.entity.TradeType;
+
 import lombok.Builder;
 import lombok.Getter;
 
@@ -11,8 +14,8 @@ import lombok.Getter;
 public class TradePostDto {
     private Long id;
     private String username;
-    private Long postTypeId;
-    private Long typeId;
+    private TradePostType postType;
+    private TradeType tradeType;
     private List<Long> skillId;
     private String title;
     private String content;
@@ -27,8 +30,8 @@ public class TradePostDto {
     private LocalDateTime createdAt;
 
     private String userFullName;
-    private String postType;
-    private String tradeType;
+    private String postTypeString;
+    private String tradeTypeString;
     private List<String> skillName;
 
 }

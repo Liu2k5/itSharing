@@ -13,7 +13,7 @@ public class Urls {
     public static final String APPLICATION = "/application";
     public static final String TASK = "/task";
     public static final String RESOURCE = "/resource";
-    public static final String EVIDENCE = "/evidence";
+    public static final String TASK_RESOURCE = "/task-resource";
     public static final String DASHBOARD = "/dashboard";
     public static final String NOTIFICATION = "/notification";
     public static final String REVIEW = "/review";

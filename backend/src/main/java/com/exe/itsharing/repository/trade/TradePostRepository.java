@@ -6,25 +6,19 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 
 import com.exe.itsharing.entity.trade.TradePost;
+import com.exe.itsharing.enums.entity.TradePostType;
+import com.exe.itsharing.enums.entity.TradeType;
 
 public interface TradePostRepository extends JpaRepository<TradePost, Long> {
 
-    List<TradePost> findByType_Code(String typeCode);
+    List<TradePost> findByType(String typeCode);
 
     @Query("""
         SELECT tp 
         FROM TradePost tp 
         LEFT JOIN FETCH tp.skill s
-        WHERE tp.postType.code = :postTypeCode AND tp.type.code = :typeCode
+        WHERE tp.postType = :postTypeCode AND tp.type = :typeCode
     """)
-    List<TradePost> findByPostType_CodeAndType_Code(String postTypeCode, String typeCode);
-
-    @Query("""
-        SELECT tp 
-        FROM TradePost tp 
-        LEFT JOIN FETCH tp.skill s
-        WHERE tp.postType.id = :postTypeId AND tp.type.id = :typeId
-    """)
-    List<TradePost> findByPostType_IdAndType_Id(Long postTypeId, Long typeId);
+    List<TradePost> findByPostTypeAndType(TradePostType postTypeCode, TradeType typeCode);
 
 }

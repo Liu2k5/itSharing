@@ -1,6 +1,7 @@
 package com.exe.itsharing.dto.user;
 
-import com.exe.itsharing.entity.user.RolePermissionId;
+import com.exe.itsharing.enums.entity.Permission;
+import com.exe.itsharing.enums.entity.Role;
 
 import lombok.Builder;
 import lombok.Getter;
@@ -8,9 +9,7 @@ import lombok.Getter;
 @Builder
 @Getter
 public class RolePermissionDto {
-    private RolePermissionId id;
-    private Long roleId;
-    private Long permissionId;
-    private RoleDto role;
-    private PermissionDto permission;
+    private Long id;
+    private Role role;
+    private Permission permission;
 }

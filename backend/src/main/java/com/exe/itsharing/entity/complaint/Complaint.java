@@ -1,11 +1,12 @@
-package com.exe.itsharing.entity.task;
-
-import java.time.LocalDateTime;
+package com.exe.itsharing.entity.complaint;
 
 import com.exe.itsharing.entity.trade.TradePost;
 import com.exe.itsharing.entity.user.User;
+import com.exe.itsharing.enums.entity.ComplaintStatus;
 
 import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
@@ -21,7 +22,7 @@ import lombok.NoArgsConstructor;
 @AllArgsConstructor
 @NoArgsConstructor
 @Builder
-public class Evidence {
+public class Complaint {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
@@ -31,10 +32,15 @@ public class Evidence {
     private TradePost post;
 
     @ManyToOne
-    @JoinColumn(name = "submitter_username")
-    private User submitter;
+    @JoinColumn(name = "from_user_username")
+    private User fromUser;
 
-    private String resourceUrl;
+    @ManyToOne
+    @JoinColumn(name = "to_user_username")
+    private User toUser;
 
-    private LocalDateTime submittedAt;
+    private String content;
+
+    @Enumerated(EnumType.STRING)
+    private ComplaintStatus status;
 }

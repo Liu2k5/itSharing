@@ -7,8 +7,12 @@ import java.util.List;
 import com.exe.itsharing.entity.project.Project;
 import com.exe.itsharing.entity.skill.Skill;
 import com.exe.itsharing.entity.user.User;
+import com.exe.itsharing.enums.entity.TradePostType;
+import com.exe.itsharing.enums.entity.TradeType;
 
 import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
@@ -28,16 +32,14 @@ public class TradePost implements Serializable {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @ManyToOne
-    @JoinColumn(name = "post_type_id")
+    @Enumerated(EnumType.STRING)
     private TradePostType postType;
 
     @ManyToOne
     @JoinColumn(name = "username")
     private User user;
         
-    @ManyToOne
-    @JoinColumn(name = "type_id")
+    @Enumerated(EnumType.STRING)
     private TradeType type;
 
     @ManyToMany
@@ -48,8 +50,6 @@ public class TradePost implements Serializable {
     private String content;
 
     private Integer minutes;
-
-    private String resourceUrl;
 
     @ManyToOne
     @JoinColumn(name = "project_id")

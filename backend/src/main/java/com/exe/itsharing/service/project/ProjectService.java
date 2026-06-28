@@ -6,8 +6,7 @@ import org.springframework.stereotype.Service;
 
 import com.exe.itsharing.dto.project.ProjectDto;
 import com.exe.itsharing.entity.project.Project;
-import com.exe.itsharing.entity.project.ProjectType;
-import com.exe.itsharing.entity.project.Stage;
+import com.exe.itsharing.enums.entity.ProjectType;
 import com.exe.itsharing.interfaces.DtoMapping;
 import com.exe.itsharing.repository.project.ProjectRepository;
 import com.exe.itsharing.util.Utils;
@@ -18,8 +17,6 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 public class ProjectService implements DtoMapping<Project, ProjectDto> {
     private final ProjectRepository projectRepository;
-    private final StageService stageService;
-    private final ProjectTypeService projectTypeService;
     private final Utils utils;
 
     @Override
@@ -30,14 +27,14 @@ public class ProjectService implements DtoMapping<Project, ProjectDto> {
 
         return ProjectDto.builder()
                 .id(entity.getId())
-                .typeId(utils.safe(() -> entity.getType().getId()))
+                .type(entity.getType())
                 .name(entity.getName())
                 .description(entity.getDescription())
                 .website(entity.getWebsite())
                 .createdAt(entity.getCreatedAt())
-                .stageId(utils.safe(() -> entity.getStage().getId()))
-                .stage(utils.safe(() -> entity.getStage().getName()))
-                .type(utils.safe(() -> entity.getType().getName()))
+                .stage(entity.getStage())
+                .typeString(entity.getType().name())
+                .stageString(entity.getStage().name())
                 .build();
     }
 
@@ -47,17 +44,14 @@ public class ProjectService implements DtoMapping<Project, ProjectDto> {
             return null;
         }
 
-        Stage stage = stageService.findById(dto.getStageId());
-        ProjectType projectType = projectTypeService.findById(dto.getTypeId());
-
         return Project.builder()
                 .id(dto.getId())
                 .name(dto.getName())
                 .description(dto.getDescription())
                 .website(dto.getWebsite())
                 .createdAt(dto.getCreatedAt())
-                .stage(stage)
-                .type(projectType)
+                .stage(dto.getStage())
+                .type(dto.getType())
                 .build();
     }
 
@@ -72,9 +66,8 @@ public class ProjectService implements DtoMapping<Project, ProjectDto> {
     }
 
     public void init() {
-        ProjectType type1 = projectTypeService.findById(0L);
-        ProjectType type2 = projectTypeService.findById(1L);
-
+        ProjectType type1 = ProjectType.WEB;
+        ProjectType type2 = ProjectType.MOBILE;
 
         if (projectRepository.count() == 0) {
             Project project = Project.builder()

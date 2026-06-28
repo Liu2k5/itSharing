@@ -14,7 +14,7 @@ import java.util.List;
 import org.json.JSONObject;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 
 @RestController
@@ -33,12 +33,11 @@ public class NotificationController {
         .toList();
     }
     
-    @PostMapping("/{id}/mark-read")
+    @PutMapping("/mark-read/{id}")
     public JSONObject markNotificationRead(Principal principal, @PathVariable Long id) {
         JSONObject response = new JSONObject();
         try {
-            String username = principal.getName();
-            notificationService.markAsRead(username, id);
+            notificationService.markAsRead(principal, id);
             response.put("success", true);
             return response;
         } catch (RuntimeException e) {
@@ -48,12 +47,11 @@ public class NotificationController {
         }
     }
 
-    @PostMapping("/mark-all-read")
+    @PutMapping("/mark-all-read")
     public JSONObject markAllNotificationsRead(Principal principal) {
         JSONObject response = new JSONObject();
         try {
-            String username = principal.getName();
-            notificationService.markAllAsRead(username);
+            notificationService.markAllAsRead(principal);
             response.put("success", true);
             return response;
         } catch (RuntimeException e) {

@@ -1,5 +1,6 @@
 package com.exe.itsharing.service.notification;
 
+import java.security.Principal;
 import java.time.LocalDateTime;
 import java.util.List;
 
@@ -138,8 +139,11 @@ public class NotificationService implements DtoMapping<Notification, Notificatio
     }
 
     @Transactional
-    public void markAsRead(String username, Long id) throws RuntimeException {
-        if (userService.existsByUsername(username) == null) {
+    public void markAsRead(Principal principal, Long id) throws RuntimeException {
+        if (principal == null) {
+            throw new RuntimeException("User not authenticated");
+        }
+        if (userService.existsByUsername(principal.getName()) == null) {
             throw new RuntimeException("User not found");
         }
         Notification notification = notificationRepository.findById(id).orElse(null);
@@ -151,11 +155,14 @@ public class NotificationService implements DtoMapping<Notification, Notificatio
     }
 
     @Transactional
-    public void markAllAsRead(String username) {
-        if (userService.existsByUsername(username) == null) {
+    public void markAllAsRead(Principal principal) {
+        if (principal == null) {
+            throw new RuntimeException("User not authenticated");
+        }
+        if (userService.existsByUsername(principal.getName()) == null) {
             throw new RuntimeException("User not found");
         }
-        List<Notification> notifications = notificationRepository.findByUser_Username(username);
+        List<Notification> notifications = notificationRepository.findByUser_Username(principal.getName());
         for (Notification notification : notifications) {
             notification.setIsRead(true);
         }

@@ -6,17 +6,14 @@ import java.util.List;
 import org.springframework.stereotype.Service;
 
 import com.exe.itsharing.dto.task.ApplicationDto;
-import com.exe.itsharing.dto.task.TaskDto;
 import com.exe.itsharing.entity.task.Application;
 import com.exe.itsharing.entity.task.ApplicationId;
 import com.exe.itsharing.entity.trade.TradePost;
-import com.exe.itsharing.entity.user.Role;
 import com.exe.itsharing.entity.user.User;
-import com.exe.itsharing.enums.entity.RoleEnum;
+import com.exe.itsharing.enums.entity.Role;
 import com.exe.itsharing.interfaces.DtoMapping;
 import com.exe.itsharing.repository.task.ApplicationRepository;
 import com.exe.itsharing.service.trade.TradePostService;
-import com.exe.itsharing.service.user.RoleService;
 import com.exe.itsharing.service.user.UserService;
 import com.exe.itsharing.util.Utils;
 
@@ -29,7 +26,6 @@ public class ApplicationService implements DtoMapping<Application, ApplicationDt
     private final ApplicationRepository applicationRepository;
     private final UserService userService;
     private final TradePostService tradePostService;
-    private final RoleService roleService;
     private final Utils utils;
 
     @Override
@@ -139,9 +135,9 @@ public class ApplicationService implements DtoMapping<Application, ApplicationDt
             throw new RuntimeException("User khong ton tai");
         }
 
-        Role admin = roleService.get(RoleEnum.ADMIN.name());
-        Role moderator = roleService.get(RoleEnum.MODERATOR.name());
-        Role member = roleService.get(RoleEnum.MEMBER.name());
+        Role admin = Role.ADMIN;
+        Role moderator = Role.MODERATOR;
+        Role member = Role.MEMBER;
 
 
         if (post.getUser().getUsername().equals(user.getUsername()) ||
@@ -168,9 +164,9 @@ public class ApplicationService implements DtoMapping<Application, ApplicationDt
         if (user == null) {
             throw new RuntimeException("User not found");
         }
-        Role admin = roleService.get(RoleEnum.ADMIN.name());
-        Role moderator = roleService.get(RoleEnum.MODERATOR.name());
-        Role member = roleService.get(RoleEnum.MEMBER.name());
+        Role admin = Role.ADMIN;
+        Role moderator = Role.MODERATOR;
+        Role member = Role.MEMBER;
         if (user.getRole().contains(admin) || user.getRole().contains(moderator)) {
             return applicationRepository.findAll().stream()
                     .map(this::toDto)

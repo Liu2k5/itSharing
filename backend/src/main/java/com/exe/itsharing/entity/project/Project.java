@@ -3,12 +3,13 @@ package com.exe.itsharing.entity.project;
 import java.io.Serializable;
 import java.time.LocalDate;
 
+import com.exe.itsharing.enums.entity.ProjectType;
+import com.exe.itsharing.enums.entity.Stage;
+
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
-import jakarta.persistence.JoinColumn;
-import jakarta.persistence.ManyToOne;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -24,8 +25,6 @@ public class Project implements Serializable {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @ManyToOne
-    @JoinColumn(name = "type_id")
     private ProjectType type;
 
     private String name;
@@ -36,7 +35,5 @@ public class Project implements Serializable {
 
     private LocalDate createdAt;
 
-    @ManyToOne
-    @JoinColumn(name = "stage_id")
     private Stage stage;
 }

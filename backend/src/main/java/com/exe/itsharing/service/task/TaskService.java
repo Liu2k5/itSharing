@@ -9,13 +9,11 @@ import org.springframework.stereotype.Service;
 import com.exe.itsharing.dto.task.TaskDto;
 import com.exe.itsharing.entity.task.Task;
 import com.exe.itsharing.entity.trade.TradePost;
-import com.exe.itsharing.entity.user.Role;
 import com.exe.itsharing.entity.user.User;
-import com.exe.itsharing.enums.entity.RoleEnum;
+import com.exe.itsharing.enums.entity.Role;
 import com.exe.itsharing.interfaces.DtoMapping;
 import com.exe.itsharing.repository.task.ApplicationRepository;
 import com.exe.itsharing.service.trade.TradePostService;
-import com.exe.itsharing.service.user.RoleService;
 import com.exe.itsharing.service.user.UserService;
 import com.exe.itsharing.util.Utils;
 
@@ -28,7 +26,6 @@ public class TaskService implements DtoMapping<Task, TaskDto> {
     private final ApplicationRepository applicationRepository;
     private final TradePostService tradePostService;
     private final UserService userService;
-    private final RoleService roleService;
     private final Utils utils;
 
     @Override
@@ -135,9 +132,9 @@ public class TaskService implements DtoMapping<Task, TaskDto> {
             throw new RuntimeException("User not found");
         }
 
-        Role admin = roleService.get(RoleEnum.ADMIN.name());
-        Role moderator = roleService.get(RoleEnum.MODERATOR.name());
-        Role member = roleService.get(RoleEnum.MEMBER.name());
+        Role admin = Role.ADMIN;
+        Role moderator = Role.MODERATOR;
+        Role member = Role.MEMBER;
 
         if (user.getRole().contains(admin) || user.getRole().contains(moderator)) {
             return taskRepository.findByPost_Id(tradePostId).stream().map(this::toDto).toList();
@@ -163,9 +160,9 @@ public class TaskService implements DtoMapping<Task, TaskDto> {
             throw new RuntimeException("User not found");
         }
 
-        Role admin = roleService.get(RoleEnum.ADMIN.name());
-        Role moderator = roleService.get(RoleEnum.MODERATOR.name());
-        Role member = roleService.get(RoleEnum.MEMBER.name());
+        Role admin = Role.ADMIN;
+        Role moderator = Role.MODERATOR;
+        Role member = Role.MEMBER;
 
         if (user.getRole().contains(admin) || user.getRole().contains(moderator)) {
             return taskRepository.findAll().stream().map(this::toDto).toList();

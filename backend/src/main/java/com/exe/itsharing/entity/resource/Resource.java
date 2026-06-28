@@ -1,6 +1,7 @@
 package com.exe.itsharing.entity.resource;
 
 import java.io.Serializable;
+import java.time.LocalDateTime;
 
 import com.exe.itsharing.entity.user.User;
 
@@ -29,11 +30,13 @@ public class Resource implements Serializable {
     @JoinColumn(name = "username")
     private User user;
 
-    @ManyToOne
-    @JoinColumn(name = "type_id")
-    private ResourceType type;
+    private String mimeType;
 
     private String url;
 
-    private boolean approved;
+    private String name;
+
+    private Long size;
+
+    private LocalDateTime createdAt;
 }

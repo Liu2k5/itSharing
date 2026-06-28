@@ -10,7 +10,7 @@ import org.springframework.stereotype.Service;
 
 import com.exe.itsharing.dto.user.UserDto;
 import com.exe.itsharing.entity.user.User;
-import com.exe.itsharing.enums.entity.RoleEnum;
+import com.exe.itsharing.enums.entity.Role;
 import com.exe.itsharing.interfaces.DtoMapping;
 import com.exe.itsharing.repository.user.UserRepository;
 
@@ -21,7 +21,6 @@ import lombok.RequiredArgsConstructor;
 public class UserService implements UserDetailsService, DtoMapping<User, UserDto> {
     private final PasswordEncoder passwordEncoder;
     private final UserRepository userRepository;
-    private final RoleService roleService;
     private final RolePermissionService rolePermissionService;
 
     public void init() {
@@ -29,7 +28,7 @@ public class UserService implements UserDetailsService, DtoMapping<User, UserDto
             User admin = User.builder()
                     .username("admin")
                     .password(passwordEncoder.encode("admin"))
-                    .role(List.of(roleService.get(RoleEnum.ADMIN)))
+                    .role(List.of(Role.ADMIN))
                     .fullname("Nguyễn Thành Nam")
                     .citizenId("123456789")
                     .avatarUrl("https://upload.wikimedia.org/wikipedia/commons/thumb/4/46/Nguyen_Thanh_Nam_FPT.jpg/960px-Nguyen_Thanh_Nam_FPT.jpg")
@@ -41,7 +40,7 @@ public class UserService implements UserDetailsService, DtoMapping<User, UserDto
             User member = User.builder()
                     .username("member")
                     .password(passwordEncoder.encode("member"))
-                    .role(List.of(roleService.get(RoleEnum.MEMBER)))
+                    .role(List.of(Role.MEMBER))
                     .fullname("Lê Trung Khoa")
                     .citizenId("987654321")
                     .avatarUrl("https://upload.wikimedia.org/wikipedia/commons/thumb/7/7c/Le_trung_khoa_2025.jpg/960px-Le_trung_khoa_2025.jpg")
@@ -53,7 +52,7 @@ public class UserService implements UserDetailsService, DtoMapping<User, UserDto
             User member2 = User.builder()
             .username("member2")
             .password(passwordEncoder.encode("member2"))
-            .role(List.of(roleService.get(RoleEnum.MEMBER)))
+            .role(List.of(Role.MEMBER))
             .fullname("Donald Trump")
             .citizenId("361837210")
             .avatarUrl("https://upload.wikimedia.org/wikipedia/commons/thumb/5/56/Donald_Trump_official_portrait.jpg/960px-Donald_Trump_official_portrait.jpg")
@@ -65,7 +64,7 @@ public class UserService implements UserDetailsService, DtoMapping<User, UserDto
             User moderator = User.builder()
                     .username("moderator")
                     .password(passwordEncoder.encode("moderator"))
-                    .role(List.of(roleService.get(RoleEnum.MODERATOR)))
+                    .role(List.of(Role.MODERATOR))
                     .fullname("Nguyễn Văn Đài")
                     .citizenId("555555555")
                     .avatarUrl("https://upload.wikimedia.org/wikipedia/commons/thumb/1/13/NguyenVanDai20180721.jpg/1280px-NguyenVanDai20180721.jpg")
@@ -84,9 +83,9 @@ public class UserService implements UserDetailsService, DtoMapping<User, UserDto
         .orElseThrow(() -> new UsernameNotFoundException("Username not found: " + username));
 
         List<String> permissions = user.getRole().stream()
-                .map(role -> rolePermissionService.findByRole_Code(role.getCode()))
+                .map(role -> rolePermissionService.findByRole(role))
                 .flatMap(List::stream)
-                .map(rolePermission -> rolePermission.getPermission().getCode())
+                .map(rolePermission -> rolePermission.getPermission().name())
                 .distinct()
                 .toList();
 
@@ -118,11 +117,11 @@ public class UserService implements UserDetailsService, DtoMapping<User, UserDto
                 .enabled(entity.getEnabled())
                 .bucket(entity.getBucket())
                 .keptBucket(entity.getKeptBucket())
-                .roles(entity.getRole().stream().map(role -> role.getCode()).toList())
+                .roles(entity.getRole())
                 .permissions(entity.getRole().stream()
-                        .map(role -> rolePermissionService.findByRole_Code(role.getCode()))
+                        .map(role -> rolePermissionService.findByRole(role))
                         .flatMap(List::stream)
-                        .map(rolePermission -> rolePermission.getPermission().getCode())
+                        .map(rolePermission -> rolePermission.getPermission())
                         .distinct()
                         .toList())
                 .build();
@@ -141,7 +140,7 @@ public class UserService implements UserDetailsService, DtoMapping<User, UserDto
                 .enabled(dto.getEnabled())
                 .bucket(dto.getBucket())
                 .keptBucket(dto.getKeptBucket())
-                .role(dto.getRoles().stream().map(roleService::get).toList())
+                .role(dto.getRoles())
                 .build();
     }
 

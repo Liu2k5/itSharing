@@ -2,12 +2,14 @@ package com.exe.itsharing.entity.user;
 
 import java.io.Serializable;
 
+import com.exe.itsharing.enums.entity.Permission;
+import com.exe.itsharing.enums.entity.Role;
 
-import jakarta.persistence.EmbeddedId;
 import jakarta.persistence.Entity;
-import jakarta.persistence.JoinColumn;
-import jakarta.persistence.ManyToOne;
-import jakarta.persistence.MapsId;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.Id;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -19,16 +21,12 @@ import lombok.NoArgsConstructor;
 @NoArgsConstructor
 @Builder
 public class RolePermission implements Serializable {
-    @EmbeddedId
-    private RolePermissionId id;
+    @Id
+    @GeneratedValue(strategy = jakarta.persistence.GenerationType.IDENTITY)
+    private Long id;
 
-    @ManyToOne
-    @MapsId("roleId")
-    @JoinColumn(name = "role_id")
     private Role role;
 
-    @ManyToOne
-    @MapsId("permissionId")
-    @JoinColumn(name = "permission_id")
+    @Enumerated(EnumType.STRING)
     private Permission permission;
 }

@@ -5,10 +5,10 @@ import java.util.List;
 import org.springframework.data.jpa.repository.JpaRepository;
 
 import com.exe.itsharing.entity.user.RolePermission;
-import com.exe.itsharing.entity.user.RolePermissionId;
+import com.exe.itsharing.enums.entity.Role;
 
-public interface RolePermissionRepository extends JpaRepository<RolePermission, RolePermissionId> {
+public interface RolePermissionRepository extends JpaRepository<RolePermission, Long> {
 
-    List<RolePermission> findByRole_Code(String roleCode);
+    List<RolePermission> findByRole(Role role);
 
 }

@@ -2,6 +2,9 @@ package com.exe.itsharing.dto.user;
 
 import java.util.List;
 
+import com.exe.itsharing.enums.entity.Permission;
+import com.exe.itsharing.enums.entity.Role;
+
 import lombok.Builder;
 import lombok.Getter;
 
@@ -15,6 +18,6 @@ public class UserDto {
     private Boolean enabled;
     private Long bucket;
     private Long keptBucket;
-    private List<String> roles;
-    private List<String> permissions;
+    private List<Role> roles;
+    private List<Permission> permissions;
 }

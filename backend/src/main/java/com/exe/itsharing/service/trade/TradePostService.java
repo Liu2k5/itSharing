@@ -8,11 +8,9 @@ import com.exe.itsharing.dto.trade.TradePostDto;
 import com.exe.itsharing.entity.project.Project;
 import com.exe.itsharing.entity.skill.Skill;
 import com.exe.itsharing.entity.trade.TradePost;
-import com.exe.itsharing.entity.trade.TradePostType;
-import com.exe.itsharing.entity.trade.TradeType;
 import com.exe.itsharing.entity.user.User;
-import com.exe.itsharing.enums.entity.TradePostTypeEnum;
-import com.exe.itsharing.enums.entity.TradeTypeEnum;
+import com.exe.itsharing.enums.entity.TradePostType;
+import com.exe.itsharing.enums.entity.TradeType;
 import com.exe.itsharing.interfaces.DtoMapping;
 import com.exe.itsharing.repository.trade.TradePostRepository;
 import com.exe.itsharing.service.project.ProjectService;
@@ -29,8 +27,6 @@ import lombok.extern.slf4j.Slf4j;
 @Slf4j
 public class TradePostService implements DtoMapping<TradePost, TradePostDto> {
     private final TradePostRepository tradePostRepository;
-    private final TradePostTypeService tradePostTypeService;
-    private final TradeTypeService tradeTypeService;
     private final UserService userService;
     private final SkillService skillService;
     private final ProjectService projectService;
@@ -43,12 +39,11 @@ public class TradePostService implements DtoMapping<TradePost, TradePostDto> {
         }
         return TradePostDto.builder()
                 .id(entity.getId())
-                .postTypeId(utils.safe(() -> entity.getPostType().getId()))
+                .postType(utils.safe(() -> entity.getPostType()))
                 .username(entity.getUser().getUsername())
-                .typeId(utils.safe(() -> entity.getType().getId()))
+                .tradeType(utils.safe(() -> entity.getType()))
                 .skillId(entity.getSkill().stream().map(skill -> utils.safe(() -> skill.getId())).toList())
                 .minutes(entity.getMinutes())
-                .resourceUrl(entity.getResourceUrl())
                 .title(entity.getTitle())
                 .content(entity.getContent())
                 .projectId(utils.safe(() -> entity.getProject().getId()))
@@ -59,8 +54,8 @@ public class TradePostService implements DtoMapping<TradePost, TradePostDto> {
                 .approved(entity.isApproved())
                 .createdAt(entity.getCreatedAt())
                 .userFullName(utils.safe(() -> entity.getUser().getFullname()))
-                .postType(utils.safe(() -> entity.getPostType().getName()))
-                .tradeType(utils.safe(() -> entity.getType().getName()))
+                .postTypeString(utils.safe(() -> entity.getPostType().name()))
+                .tradeTypeString(utils.safe(() -> entity.getType().name()))
                 .skillName(entity.getSkill().stream().map(skill -> utils.safe(() -> skill.getName())).toList())
                 .build();
     }
@@ -70,9 +65,9 @@ public class TradePostService implements DtoMapping<TradePost, TradePostDto> {
         if (dto == null) {
             return null;
         }
-        TradePostType postType = tradePostTypeService.findById(dto.getPostTypeId());
+        TradePostType postType = dto.getPostType();
         User user = userService.findById(dto.getUsername());
-        TradeType type = tradeTypeService.findById(dto.getTypeId());
+        TradeType type = dto.getTradeType();
         List<Skill> skills = dto.getSkillId()
                                 .stream()
                                 .map(skillId -> skillService.findById(skillId))
@@ -88,7 +83,6 @@ public class TradePostService implements DtoMapping<TradePost, TradePostDto> {
                 .title(dto.getTitle())
                 .content(dto.getContent())
                 .minutes(dto.getMinutes())
-                .resourceUrl(dto.getResourceUrl())
                 .project(project)
                 .deadline(dto.getDeadline())
                 .applicationLimit(dto.getApplicationLimit())
@@ -104,14 +98,13 @@ public class TradePostService implements DtoMapping<TradePost, TradePostDto> {
             Skill skill1 = skillService.findByName("Java");
             Project project1 = projectService.findByName("Dự án quản lý bán hàng");
             TradePost post1 = TradePost.builder()
-                    .postType(tradePostTypeService.get(TradePostTypeEnum.REQUEST))
+                    .postType(TradePostType.REQUEST)
                     .user(userService.findById("member"))
-                    .type(tradeTypeService.get(TradeTypeEnum.SURVEY))
+                    .type(TradeType.SURVEY)
                     .skill(List.of(skill1))
                     .title("Khảo sát thị trường cho việc thuê dịch vụ viết phần mềm Java")
                     .content("Tôi cần khảo sát thị trường để thuê dịch vụ viết phần mềm Java. Ai có kinh nghiệm trong lĩnh vực này và có thể cung cấp dịch vụ chất lượng, vui lòng liên hệ với tôi.")
                     .minutes(60)
-                    .resourceUrl("https://example.com/resource1")
                     .price(50L)
                     .approved(true)
                     .project(project1)
@@ -123,14 +116,13 @@ public class TradePostService implements DtoMapping<TradePost, TradePostDto> {
             Skill skill2 = skillService.findByName("Python");
             Project project2 = projectService.findByName("Dự án phân tích dữ liệu");
             TradePost post2 = TradePost.builder()
-                    .postType(tradePostTypeService.get(TradePostTypeEnum.OFFER))
+                    .postType(TradePostType.OFFER)
                     .user(userService.findById("member"))
-                    .type(tradeTypeService.get(TradeTypeEnum.SURVEY))
+                    .type(TradeType.SURVEY)
                     .skill(List.of(skill2))
                     .title("Cung cấp dịch vụ viết phần mềm Python")
                     .content("Tôi có kinh nghiệm trong việc viết phần mềm Python và sẵn sàng cung cấp dịch vụ này. Nếu bạn đang cần thuê dịch vụ viết phần mềm Python, hãy liên hệ với tôi để thảo luận chi tiết về yêu cầu và giá cả.")
                     .minutes(60)
-                    .resourceUrl("https://example.com/resource2")
                     .price(100L)
                     .approved(true)
                     .project(project2)
@@ -204,11 +196,11 @@ public class TradePostService implements DtoMapping<TradePost, TradePostDto> {
     }
 
     public List<TradePostDto> findByPostType_CodeAndType_Code(String postTypeCode, String typeCode) {
-        TradePostType postType = tradePostTypeService.findByCode(postTypeCode.toUpperCase());
-        TradeType type = tradeTypeService.findByCode(typeCode.toUpperCase());
+        TradePostType postType = TradePostType.valueOf(postTypeCode.toUpperCase());
+        TradeType type = TradeType.valueOf(typeCode.toUpperCase());
         log.info("Find by postTypeCode: " + postTypeCode + " and typeCode: " + typeCode);
 
-        List<TradePost> tradePosts = tradePostRepository.findByPostType_CodeAndType_Code(postType.getCode(), type.getCode());
+        List<TradePost> tradePosts = tradePostRepository.findByPostTypeAndType(postType, type);
         log.info("Found {} trade posts", tradePosts.size());
         return tradePosts.stream().map(this::toDto).toList();
     }

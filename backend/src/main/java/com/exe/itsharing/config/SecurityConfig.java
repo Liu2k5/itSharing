@@ -13,7 +13,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.AuthenticationFailureHandler;
 
-import com.exe.itsharing.enums.entity.PermissionEnum;
+import com.exe.itsharing.enums.entity.Permission;
 
 import jakarta.servlet.http.HttpServletResponse;
 
@@ -52,23 +52,23 @@ public class SecurityConfig {
                     .requestMatchers(Urls.HOME).permitAll()
                     .requestMatchers(ALL_ALLOWED).permitAll()
                     .requestMatchers(LOGGED_IN_ALLOWED).authenticated()
-                    .requestMatchers(Urls.ROLE + "/**", Urls.API + Urls.ROLE + "**").hasAuthority(PermissionEnum.ROLE.name())
-                    .requestMatchers(Urls.SETTING + "/**", Urls.API + Urls.SETTING + "**").hasAuthority(PermissionEnum.SETTING.name())
+                    .requestMatchers(Urls.ROLE + "/**", Urls.API + Urls.ROLE + "**").hasAuthority(Permission.ROLE.name())
+                    .requestMatchers(Urls.SETTING + "/**", Urls.API + Urls.SETTING + "**").hasAuthority(Permission.SETTING.name())
 
-                    .requestMatchers(HttpMethod.POST, Urls.TRADE_POST + "/approve/**", Urls.API + Urls.TRADE_POST + "/approve/**").hasAuthority(PermissionEnum.TRADE_POST_APPROVE.name())
+                    .requestMatchers(HttpMethod.POST, Urls.TRADE_POST + "/approve/**", Urls.API + Urls.TRADE_POST + "/approve/**").hasAuthority(Permission.TRADE_POST_APPROVE.name())
 
-                    .requestMatchers(HttpMethod.POST, Urls.TRADE_POST + "/apply/**", Urls.API + Urls.TRADE_POST + "/apply/**").hasAuthority(PermissionEnum.TRADE_POST_APPLY.name())
-                    .requestMatchers(HttpMethod.POST, Urls.TRADE_POST + "/**", Urls.API + Urls.TRADE_POST + "/**").hasAuthority(PermissionEnum.TRADE_POST_CREATE.name())
+                    .requestMatchers(HttpMethod.POST, Urls.TRADE_POST + "/apply/**", Urls.API + Urls.TRADE_POST + "/apply/**").hasAuthority(Permission.TRADE_POST_APPLY.name())
+                    .requestMatchers(HttpMethod.POST, Urls.TRADE_POST + "/**", Urls.API + Urls.TRADE_POST + "/**").hasAuthority(Permission.TRADE_POST_CREATE.name())
                     .requestMatchers(HttpMethod.GET, Urls.TRADE_POST + "/**", Urls.API + Urls.TRADE_POST + "/**").permitAll()
-                    .requestMatchers(HttpMethod.PUT, Urls.TRADE_POST + "/**", Urls.API + Urls.TRADE_POST + "/**").hasAuthority(PermissionEnum.TRADE_POST_UPDATE.name())
-                    .requestMatchers(HttpMethod.DELETE, Urls.TRADE_POST + "/**", Urls.API + Urls.TRADE_POST + "/**").hasAuthority(PermissionEnum.TRADE_POST_DELETE.name())
+                    .requestMatchers(HttpMethod.PUT, Urls.TRADE_POST + "/**", Urls.API + Urls.TRADE_POST + "/**").hasAuthority(Permission.TRADE_POST_UPDATE.name())
+                    .requestMatchers(HttpMethod.DELETE, Urls.TRADE_POST + "/**", Urls.API + Urls.TRADE_POST + "/**").hasAuthority(Permission.TRADE_POST_DELETE.name())
 
-                    .requestMatchers(Urls.APPLICATION + "/**", Urls.API + Urls.APPLICATION + "/**").hasAuthority(PermissionEnum.APPLICATION.name())
-                    .requestMatchers(Urls.TASK + "/**", Urls.API + Urls.TASK + "/**").hasAuthority(PermissionEnum.TASK.name())
-                    .requestMatchers(Urls.RESOURCE + "/**", Urls.API + Urls.RESOURCE + "/**").hasAuthority(PermissionEnum.RESOURCE_DOWNLOAD.name())
-                    .requestMatchers(Urls.EVIDENCE + "/**", Urls.API + Urls.EVIDENCE + "/**").hasAuthority(PermissionEnum.EVIDENCE.name())
+                    .requestMatchers(Urls.APPLICATION + "/**", Urls.API + Urls.APPLICATION + "/**").hasAuthority(Permission.APPLICATION.name())
+                    .requestMatchers(Urls.TASK + "/**", Urls.API + Urls.TASK + "/**").hasAuthority(Permission.TASK.name())
+                    .requestMatchers(Urls.RESOURCE + "/**", Urls.API + Urls.RESOURCE + "/**").hasAuthority(Permission.RESOURCE_DOWNLOAD.name())
+                    .requestMatchers(Urls.TASK_RESOURCE + "/**", Urls.API + Urls.TASK_RESOURCE + "/**").hasAuthority(Permission.TASK_RESOURCE.name())
 
-                    .requestMatchers(Urls.DASHBOARD + "/**", Urls.API + Urls.DASHBOARD + "/**").hasAuthority(PermissionEnum.DASHBOARD_VIEW.name())
+                    .requestMatchers(Urls.DASHBOARD + "/**", Urls.API + Urls.DASHBOARD + "/**").hasAuthority(Permission.DASHBOARD_VIEW.name())
 
                     .anyRequest().authenticated()
             )
