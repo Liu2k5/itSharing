@@ -7,6 +7,8 @@ import com.exe.itsharing.enums.entity.ProjectType;
 import com.exe.itsharing.enums.entity.Stage;
 
 import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
@@ -25,6 +27,7 @@ public class Project implements Serializable {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
+    @Enumerated(EnumType.STRING)
     private ProjectType type;
 
     private String name;
@@ -35,5 +38,6 @@ public class Project implements Serializable {
 
     private LocalDate createdAt;
 
+    @Enumerated(EnumType.STRING)
     private Stage stage;
 }

@@ -23,6 +23,46 @@ public class UserService implements UserDetailsService, DtoMapping<User, UserDto
     private final UserRepository userRepository;
     private final RolePermissionService rolePermissionService;
 
+    @Override
+    public UserDto toDto(User entity) {
+        if (entity == null) {
+            return null;
+        }
+        return UserDto.builder()
+                .username(entity.getUsername())
+                .fullname(entity.getFullname())
+                .citizenId(entity.getCitizenId())
+                .avatarUrl(entity.getAvatarUrl())
+                .enabled(entity.getEnabled())
+                .bucket(entity.getBucket())
+                .keptBucket(entity.getKeptBucket())
+                .roles(entity.getRole())
+                .permissions(entity.getRole().stream()
+                        .map(role -> rolePermissionService.findByRole(role))
+                        .flatMap(List::stream)
+                        .map(rolePermission -> rolePermission.getPermission())
+                        .distinct()
+                        .toList())
+                .build();
+    }
+
+    @Override
+    public User toEntity(UserDto dto) {
+        if (dto == null) {
+            return null;
+        }
+        return User.builder()
+                .username(dto.getUsername())
+                .fullname(dto.getFullname())
+                .citizenId(dto.getCitizenId())
+                .avatarUrl(dto.getAvatarUrl())
+                .enabled(dto.getEnabled())
+                .bucket(dto.getBucket())
+                .keptBucket(dto.getKeptBucket())
+                .role(dto.getRoles())
+                .build();
+    }
+
     public void init() {
         if (userRepository.count() == 0) {
             User admin = User.builder()
@@ -104,45 +144,6 @@ public class UserService implements UserDetailsService, DtoMapping<User, UserDto
         return userRepository.findById(id).orElse(null);
     }
 
-    @Override
-    public UserDto toDto(User entity) {
-        if (entity == null) {
-            return null;
-        }
-        return UserDto.builder()
-                .username(entity.getUsername())
-                .fullname(entity.getFullname())
-                .citizenId(entity.getCitizenId())
-                .avatarUrl(entity.getAvatarUrl())
-                .enabled(entity.getEnabled())
-                .bucket(entity.getBucket())
-                .keptBucket(entity.getKeptBucket())
-                .roles(entity.getRole())
-                .permissions(entity.getRole().stream()
-                        .map(role -> rolePermissionService.findByRole(role))
-                        .flatMap(List::stream)
-                        .map(rolePermission -> rolePermission.getPermission())
-                        .distinct()
-                        .toList())
-                .build();
-    }
-
-    @Override
-    public User toEntity(UserDto dto) {
-        if (dto == null) {
-            return null;
-        }
-        return User.builder()
-                .username(dto.getUsername())
-                .fullname(dto.getFullname())
-                .citizenId(dto.getCitizenId())
-                .avatarUrl(dto.getAvatarUrl())
-                .enabled(dto.getEnabled())
-                .bucket(dto.getBucket())
-                .keptBucket(dto.getKeptBucket())
-                .role(dto.getRoles())
-                .build();
-    }
 
     public Boolean existsByUsername(String username) {
         return userRepository.existsById(username);

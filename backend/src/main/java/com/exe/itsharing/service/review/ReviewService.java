@@ -49,11 +49,8 @@ public class ReviewService implements DtoMapping<Review, ReviewDto> {
                 .build();
     }
 
-    public List<ReviewDto> findByPostId(Long postId) {
-        List<Review> reviews = reviewRepository.findByPost_Id(postId);
-        return reviews.stream()
-                .map(this::toDto)
-                .toList();
+    public List<Review> findByPostId(Long postId) {
+        return reviewRepository.findByPost_Id(postId);
     }
 
     public ReviewDto create(Long postId, ReviewDto reviewDto, Principal principal) {

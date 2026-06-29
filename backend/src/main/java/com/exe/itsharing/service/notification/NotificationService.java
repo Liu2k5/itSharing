@@ -22,6 +22,37 @@ public class NotificationService implements DtoMapping<Notification, Notificatio
     private final UserService userService;
     private final NotificationRepository notificationRepository;
 
+    @Override
+    public NotificationDto toDto(Notification entity) {
+        if (entity == null) {
+            return null;
+        }
+        return NotificationDto.builder()
+                .id(entity.getId())
+                .username(entity.getUser().getUsername())
+                .content(entity.getContent())
+                .url(entity.getUrl())
+                .isRead(entity.getIsRead())
+                .createdAt(entity.getCreatedAt())
+                .build();
+    }
+
+    @Override
+    public Notification toEntity(NotificationDto dto) {
+        if (dto == null) {
+            return null;
+        }
+        User user = userService.findById(dto.getUsername());
+        return Notification.builder()
+                .id(dto.getId())
+                .user(user)
+                .content(dto.getContent())
+                .url(dto.getUrl())
+                .isRead(dto.getIsRead())
+                .createdAt(dto.getCreatedAt())
+                .build();
+    }
+
     public void init() {
         if (notificationRepository.count() == 0) {
             User admin = userService.findById("admin");
@@ -101,37 +132,6 @@ public class NotificationService implements DtoMapping<Notification, Notificatio
                 )
             );
         }
-    }
-
-    @Override
-    public NotificationDto toDto(Notification entity) {
-        if (entity == null) {
-            return null;
-        }
-        return NotificationDto.builder()
-                .id(entity.getId())
-                .username(entity.getUser().getUsername())
-                .content(entity.getContent())
-                .url(entity.getUrl())
-                .isRead(entity.getIsRead())
-                .createdAt(entity.getCreatedAt())
-                .build();
-    }
-
-    @Override
-    public Notification toEntity(NotificationDto dto) {
-        if (dto == null) {
-            return null;
-        }
-        User user = userService.findById(dto.getUsername());
-        return Notification.builder()
-                .id(dto.getId())
-                .user(user)
-                .content(dto.getContent())
-                .url(dto.getUrl())
-                .isRead(dto.getIsRead())
-                .createdAt(dto.getCreatedAt())
-                .build();
     }
 
     public List<Notification> findByUsername(String username) {

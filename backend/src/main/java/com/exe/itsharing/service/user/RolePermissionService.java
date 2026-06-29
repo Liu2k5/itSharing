@@ -18,6 +18,31 @@ import lombok.RequiredArgsConstructor;
 public class RolePermissionService implements DtoMapping<RolePermission, RolePermissionDto> {
     private final RolePermissionRepository rolePermissionRepository;
 
+    @Override
+    public RolePermissionDto toDto(RolePermission entity) {
+        if (entity == null) {
+            return null;
+        }
+        return RolePermissionDto.builder()
+                .id(entity.getId())
+                .role(entity.getRole())
+                .permission(entity.getPermission())
+                .build();
+    }
+
+    @Override
+    public RolePermission toEntity(RolePermissionDto dto) {
+        if (dto == null) {
+            return null;
+        }
+
+        return RolePermission.builder()
+                .id(dto.getId())
+                .role(dto.getRole())
+                .permission(dto.getPermission())
+                .build();
+    }
+
     public void init() {
         if (rolePermissionRepository.count() == 0) {
             Permission[] adminPermissions = {
@@ -82,28 +107,4 @@ public class RolePermissionService implements DtoMapping<RolePermission, RolePer
         return rolePermissionRepository.findByRole(role);
     }
 
-    @Override
-    public RolePermissionDto toDto(RolePermission entity) {
-        if (entity == null) {
-            return null;
-        }
-        return RolePermissionDto.builder()
-                .id(entity.getId())
-                .role(entity.getRole())
-                .permission(entity.getPermission())
-                .build();
-    }
-
-    @Override
-    public RolePermission toEntity(RolePermissionDto dto) {
-        if (dto == null) {
-            return null;
-        }
-
-        return RolePermission.builder()
-                .id(dto.getId())
-                .role(dto.getRole())
-                .permission(dto.getPermission())
-                .build();
-    }
 }

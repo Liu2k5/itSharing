@@ -4,15 +4,33 @@ import java.util.List;
 
 import org.springframework.stereotype.Service;
 
+import com.exe.itsharing.dto.skill.CategoryDto;
 import com.exe.itsharing.entity.skill.Category;
+import com.exe.itsharing.interfaces.DtoMapping;
 import com.exe.itsharing.repository.skill.CategoryRepository;
 
 import lombok.RequiredArgsConstructor;
 
 @Service
 @RequiredArgsConstructor
-public class CategoryService {
+public class CategoryService implements DtoMapping<Category, CategoryDto> {
     private final CategoryRepository categoryRepository;
+
+    @Override
+    public CategoryDto toDto(Category entity) {
+        return CategoryDto.builder()
+                .id(entity.getId())
+                .name(entity.getName())
+                .build();
+    }
+
+    @Override
+    public Category toEntity(CategoryDto dto) {
+        return Category.builder()
+                .id(dto.getId())
+                .name(dto.getName())
+                .build();
+    }
 
     public void init() {
         if (categoryRepository.count() == 0) {
@@ -34,5 +52,6 @@ public class CategoryService {
     public Category findById(Long t) {
         return categoryRepository.findById(t).orElse(null);
     }
+
     
 }

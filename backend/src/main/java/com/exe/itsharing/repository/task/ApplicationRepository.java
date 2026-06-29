@@ -10,9 +10,9 @@ import com.exe.itsharing.entity.task.ApplicationId;
 
 public interface ApplicationRepository extends JpaRepository<Application, ApplicationId> {
 
-    Optional<Application> findByPost_Id(Long tradePostId);
+    List<Application> findByPost_Id(Long tradePostId);
 
-    Optional<Application> findByPost_IdAndApplicant_Username(Long tradePostId, String name);
+    List<Application> findByPost_IdAndApplicant_Username(Long tradePostId, String name);
 
     List<Application> findByApplicant_Username(String username);
 

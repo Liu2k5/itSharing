@@ -1,5 +1,6 @@
 package com.exe.itsharing.entity.complaint;
 
+import com.exe.itsharing.entity.trade.Trade;
 import com.exe.itsharing.entity.trade.TradePost;
 import com.exe.itsharing.entity.user.User;
 import com.exe.itsharing.enums.entity.ComplaintStatus;
@@ -28,18 +29,8 @@ public class Complaint {
     private Long id;
 
     @ManyToOne
-    @JoinColumn(name = "post_id")
-    private TradePost post;
-
-    @ManyToOne
-    @JoinColumn(name = "from_user_username")
-    private User fromUser;
-
-    @ManyToOne
-    @JoinColumn(name = "to_user_username")
-    private User toUser;
-
-    private String content;
+    @JoinColumn(name = "trade_id")
+    private Trade trade;
 
     @Enumerated(EnumType.STRING)
     private ComplaintStatus status;

@@ -7,7 +7,8 @@ import lombok.Getter;
 
 @Builder
 @Getter
-public class TaskResourceDto {
-    private Long taskId;
-    private Long resourceId;
+public class EvidenceDto {
+    private Long id;
+    private Long tradeId;
+    private LocalDateTime submittedAt;
 }

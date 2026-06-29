@@ -3,11 +3,8 @@ package com.exe.itsharing.entity.trade;
 import java.time.LocalDateTime;
 
 import com.exe.itsharing.entity.user.User;
-import com.exe.itsharing.enums.entity.TradeStatus;
 
 import jakarta.persistence.Entity;
-import jakarta.persistence.EnumType;
-import jakarta.persistence.Enumerated;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
@@ -39,13 +36,5 @@ public class Trade {
     @ManyToOne
     @JoinColumn(name = "trade_post_id")
     private TradePost tradePost;
-
-    private String paymentUrl;
-
-    private Long amount;
-
-    @Enumerated(EnumType.STRING)
-    private TradeStatus status;
-
-    private LocalDateTime createdAt;
+    
 }

@@ -32,4 +32,6 @@ public class TradeBusiness implements Serializable {
     private Boolean hasApplication;
 
     private Boolean hasTask;
+
+    private Boolean hasResource;
 }

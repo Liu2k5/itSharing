@@ -6,14 +6,18 @@ import java.util.List;
 
 import org.springframework.stereotype.Service;
 
+import com.exe.itsharing.dto.resource.ResourceDto;
 import com.exe.itsharing.dto.task.TaskDto;
 import com.exe.itsharing.entity.task.Task;
+import com.exe.itsharing.entity.trade.Trade;
 import com.exe.itsharing.entity.trade.TradePost;
 import com.exe.itsharing.entity.user.User;
 import com.exe.itsharing.enums.entity.Role;
 import com.exe.itsharing.interfaces.DtoMapping;
 import com.exe.itsharing.repository.task.ApplicationRepository;
+import com.exe.itsharing.service.resource.ResourceService;
 import com.exe.itsharing.service.trade.TradePostService;
+import com.exe.itsharing.service.trade.TradeService;
 import com.exe.itsharing.service.user.UserService;
 import com.exe.itsharing.util.Utils;
 
@@ -26,27 +30,42 @@ public class TaskService implements DtoMapping<Task, TaskDto> {
     private final ApplicationRepository applicationRepository;
     private final TradePostService tradePostService;
     private final UserService userService;
+    private final ResourceService resourceService;
+    private final TradeService tradeService;
     private final Utils utils;
 
     @Override
     public TaskDto toDto(Task entity) {
+        if (entity == null) {
+            return null;
+        }
+
+        List<ResourceDto> resourceDtos = entity.getResource().stream()
+                .map(resource -> resourceService.toDto(resource))
+                .toList();
+
         return TaskDto.builder()
                 .id(entity.getId())
-                .postId(utils.safe(() -> entity.getPost().getId()))
-                .applicantUsername(utils.safe(() -> entity.getApplicant().getUsername()))
+                .tradeId(utils.safe(() -> entity.getTrade().getId()))
                 .price(entity.getPrice())
                 .deadline(entity.getDeadline())
+                .resource(resourceDtos)
                 .approved(entity.getApproved())
                 .createdAt(entity.getCreatedAt())
-                .postTitle(utils.safe(() -> entity.getPost().getTitle()))
-                .applicantFullname(utils.safe(() -> entity.getApplicant().getFullname()))
                 .build();
     }
 
     @Override
     public Task toEntity(TaskDto dto) {
+        if (dto == null) {
+            return null;
+        }
+
+        Trade trade = tradeService.findById(dto.getTradeId());
+
         return Task.builder()
                 .id(dto.getId())
+                .trade(trade)
                 .price(dto.getPrice())
                 .deadline(dto.getDeadline())
                 .approved(dto.getApproved())
@@ -99,10 +118,6 @@ public class TaskService implements DtoMapping<Task, TaskDto> {
             throw new RuntimeException("User not found");
         }
 
-        if (!task.getApplicant().getUsername().equals(user.getUsername())) {
-            throw new RuntimeException("Unauthorized: User is not the applicant of the task");
-        }
-
         if (task.getApproved()) {
             throw new RuntimeException("Task has already been approved");
         }
@@ -115,7 +130,7 @@ public class TaskService implements DtoMapping<Task, TaskDto> {
         };
     }
 
-    public List<TaskDto> findByPost_Id(Long tradePostId, Principal principal) {
+    public List<Task> findByPost_Id(Long tradePostId, Principal principal) {
         if (principal == null) {
             throw new RuntimeException("Unauthorized");
         }
@@ -132,24 +147,18 @@ public class TaskService implements DtoMapping<Task, TaskDto> {
             throw new RuntimeException("User not found");
         }
 
-        Role admin = Role.ADMIN;
-        Role moderator = Role.MODERATOR;
-        Role member = Role.MEMBER;
-
-        if (user.getRole().contains(admin) || user.getRole().contains(moderator)) {
-            return taskRepository.findByPost_Id(tradePostId).stream().map(this::toDto).toList();
-        } else if (user.getRole().contains(member)) {
+        if (user.getRole().contains(Role.ADMIN) || user.getRole().contains(Role.MODERATOR)) {
+            return taskRepository.findByPost_Id(tradePostId);
+        } else if (user.getRole().contains(Role.MEMBER)) {
             return taskRepository.findByPost_Id(tradePostId).stream()
             .filter(task -> 
-                task.getPost().getUser().getUsername().equals(user.getUsername()) ||
-                task.getApplicant().getUsername().equals(user.getUsername())
-            )
-            .map(this::toDto).toList();
+                task.getTrade().getTradePost().getUser().getUsername().equals(user.getUsername())
+            ).toList();
         }
         return List.of();
     }
 
-    public List<TaskDto> findAll(Principal principal) {
+    public List<Task> findAll(Principal principal) {
         if (principal == null) {
             throw new RuntimeException("Unauthorized");
         }
@@ -160,19 +169,14 @@ public class TaskService implements DtoMapping<Task, TaskDto> {
             throw new RuntimeException("User not found");
         }
 
-        Role admin = Role.ADMIN;
-        Role moderator = Role.MODERATOR;
-        Role member = Role.MEMBER;
-
-        if (user.getRole().contains(admin) || user.getRole().contains(moderator)) {
-            return taskRepository.findAll().stream().map(this::toDto).toList();
-        } else if (user.getRole().contains(member)) {
+        if (user.getRole().contains(Role.ADMIN) || user.getRole().contains(Role.MODERATOR)) {
+            return taskRepository.findAll();
+        } else if (user.getRole().contains(Role.MEMBER)) {
             return taskRepository.findAll().stream()
             .filter(task -> 
-                task.getPost().getUser().getUsername().equals(user.getUsername()) ||
-                task.getApplicant().getUsername().equals(user.getUsername())
+                task.getTrade().getTradePost().getUser().getUsername().equals(user.getUsername())
             )
-            .map(this::toDto).toList();
+            .toList();
         }
         return List.of();
     }
@@ -194,7 +198,7 @@ public class TaskService implements DtoMapping<Task, TaskDto> {
             throw new RuntimeException("User not found");
         }
 
-        if (!task.getPost().getUser().getUsername().equals(user.getUsername())) {
+        if (!task.getTrade().getTradePost().getUser().getUsername().equals(user.getUsername())) {
             throw new RuntimeException("Unauthorized: User is not the owner of the task");
         }
 

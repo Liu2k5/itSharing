@@ -17,7 +17,6 @@ import com.exe.itsharing.config.Urls;
 import com.exe.itsharing.dto.task.ApplicationDto;
 import com.exe.itsharing.dto.trade.TradePostDto;
 import com.exe.itsharing.service.task.ApplicationService;
-import com.exe.itsharing.service.task.TaskResourceService;
 import com.exe.itsharing.service.trade.TradePostService;
 
 import lombok.RequiredArgsConstructor;
@@ -29,11 +28,12 @@ public class TradePostController {
     private final TaskService taskService;
     private final TradePostService tradePostService;
     private final ApplicationService applicationService;
-    private final TaskResourceService taskResourceService;
 
     @GetMapping("/{postTypeCode}/{typeCode}")
     public List<TradePostDto> getTradePosts(@PathVariable String typeCode, @PathVariable String postTypeCode) {
-        return tradePostService.findByPostType_CodeAndType_Code(postTypeCode, typeCode);
+        return tradePostService.findByPostType_CodeAndType_Code(postTypeCode, typeCode).stream()
+                                .map(tradePostService::toDto)
+                                .toList();
     }
 
     @PostMapping

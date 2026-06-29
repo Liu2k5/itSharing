@@ -195,14 +195,14 @@ public class TradePostService implements DtoMapping<TradePost, TradePostDto> {
         tradePostRepository.deleteById(id);
     }
 
-    public List<TradePostDto> findByPostType_CodeAndType_Code(String postTypeCode, String typeCode) {
+    public List<TradePost> findByPostType_CodeAndType_Code(String postTypeCode, String typeCode) {
         TradePostType postType = TradePostType.valueOf(postTypeCode.toUpperCase());
         TradeType type = TradeType.valueOf(typeCode.toUpperCase());
         log.info("Find by postTypeCode: " + postTypeCode + " and typeCode: " + typeCode);
 
         List<TradePost> tradePosts = tradePostRepository.findByPostTypeAndType(postType, type);
         log.info("Found {} trade posts", tradePosts.size());
-        return tradePosts.stream().map(this::toDto).toList();
+        return tradePosts;
     }
 
     public TradePost findById(Long postId) {

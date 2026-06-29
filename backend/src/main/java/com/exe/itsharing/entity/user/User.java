@@ -7,6 +7,8 @@ import com.exe.itsharing.enums.entity.Role;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 import lombok.AllArgsConstructor;
@@ -39,5 +41,6 @@ public class User implements Serializable {
 
     private Long keptBucket;
 
+    @Enumerated(EnumType.STRING)
     private List<Role> role;
 }

@@ -24,7 +24,9 @@ public class ReviewController {
 
     @GetMapping("/{postId}")
     public List<ReviewDto> getReviewsByPostId(@PathVariable Long postId) {
-        return reviewService.findByPostId(postId);
+        return reviewService.findByPostId(postId).stream()
+        .map(reviewService::toDto)
+                .toList();
     }
 
     @PostMapping("/{postId}")

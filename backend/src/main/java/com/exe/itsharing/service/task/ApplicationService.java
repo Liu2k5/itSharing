@@ -118,7 +118,7 @@ public class ApplicationService implements DtoMapping<Application, ApplicationDt
         }
     }
 
-    public List<ApplicationDto> findByPost_Id(Long tradePostId, Principal principal) {
+    public List<Application> findByPost_Id(Long tradePostId, Principal principal) {
         if (principal == null) {
             throw new RuntimeException("Unauthorized");
         }
@@ -135,28 +135,19 @@ public class ApplicationService implements DtoMapping<Application, ApplicationDt
             throw new RuntimeException("User khong ton tai");
         }
 
-        Role admin = Role.ADMIN;
-        Role moderator = Role.MODERATOR;
-        Role member = Role.MEMBER;
-
-
         if (post.getUser().getUsername().equals(user.getUsername()) ||
-            user.getRole().contains(admin) || 
-            user.getRole().contains(moderator)) {
-            return applicationRepository.findByPost_Id(tradePostId).stream()
-                    .map(this::toDto)
-                    .toList();
+            user.getRole().contains(Role.ADMIN) || 
+            user.getRole().contains(Role.MODERATOR)) {
+            return applicationRepository.findByPost_Id(tradePostId);
         } else {
-            if (user.getRole().contains(member)) {
-                return applicationRepository.findByPost_IdAndApplicant_Username(tradePostId, user.getUsername()).stream()
-                        .map(this::toDto)
-                        .toList();
+            if (user.getRole().contains(Role.MEMBER)) {
+                return applicationRepository.findByPost_IdAndApplicant_Username(tradePostId, user.getUsername());
             }
         }
         return List.of();
     }
 
-    public List<ApplicationDto> findAll(Principal principal) {
+    public List<Application> findAll(Principal principal) {
         if (principal == null) {
             throw new RuntimeException("Unauthorized");
         }
@@ -164,20 +155,15 @@ public class ApplicationService implements DtoMapping<Application, ApplicationDt
         if (user == null) {
             throw new RuntimeException("User not found");
         }
-        Role admin = Role.ADMIN;
-        Role moderator = Role.MODERATOR;
-        Role member = Role.MEMBER;
-        if (user.getRole().contains(admin) || user.getRole().contains(moderator)) {
-            return applicationRepository.findAll().stream()
-                    .map(this::toDto)
-                    .toList();
-        } else if (user.getRole().contains(member)) {
+
+        if (user.getRole().contains(Role.ADMIN) || user.getRole().contains(Role.MODERATOR)) {
+            return applicationRepository.findAll();
+        } else if (user.getRole().contains(Role.MEMBER)) {
             return applicationRepository.findByApplicant_Username(user.getUsername()).stream()
                     .filter(application -> 
                         application.getPost().getUser().getUsername().equals(user.getUsername()) ||
                         application.getApplicant().getUsername().equals(user.getUsername())
                     )
-                    .map(this::toDto)
                     .toList();
         }
         return List.of();

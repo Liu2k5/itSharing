@@ -24,12 +24,16 @@ public class ApplicationController {
 
     @GetMapping
     public List<ApplicationDto> getApplications(Principal principal) {
-        return applicationService.findAll(principal);
+        return applicationService.findAll(principal).stream()
+                .map(applicationService::toDto)
+                .toList();
     }
 
     @GetMapping("/{tradePostId}")
     public List<ApplicationDto> getApplicationsForTradePost(@PathVariable Long tradePostId, Principal principal) {
-        return applicationService.findByPost_Id(tradePostId, principal);
+        return applicationService.findByPost_Id(tradePostId, principal).stream()
+                .map(applicationService::toDto)
+                .toList();
     }
 
     @PostMapping("/approve/{applicationId}")

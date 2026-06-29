@@ -5,11 +5,13 @@ import java.time.LocalDateTime;
 import java.util.List;
 
 import com.exe.itsharing.entity.project.Project;
+import com.exe.itsharing.entity.resource.Resource;
 import com.exe.itsharing.entity.skill.Skill;
 import com.exe.itsharing.entity.user.User;
 import com.exe.itsharing.enums.entity.TradePostType;
 import com.exe.itsharing.enums.entity.TradeType;
 
+import jakarta.persistence.CascadeType;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
@@ -19,6 +21,7 @@ import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToMany;
 import jakarta.persistence.ManyToOne;
+import jakarta.persistence.OneToMany;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 import lombok.experimental.SuperBuilder;
@@ -62,6 +65,9 @@ public class TradePost implements Serializable {
     private Integer applicationCount;
 
     private Long price;
+
+    @OneToMany(cascade = CascadeType.ALL)
+    private List<Resource> resource;
 
     private boolean approved;
 

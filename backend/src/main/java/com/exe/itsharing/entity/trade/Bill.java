@@ -27,4 +27,6 @@ public class Bill {
 
     private Long amount;
 
+    private Long createdAt;
+
 }

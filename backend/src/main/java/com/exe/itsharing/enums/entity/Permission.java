@@ -15,5 +15,6 @@ public enum Permission {
     ROLE,
     SETTING,
     APPLICATION,
-    TASK_RESOURCE,
+    TASK_EVIDENCE,
+
 }
