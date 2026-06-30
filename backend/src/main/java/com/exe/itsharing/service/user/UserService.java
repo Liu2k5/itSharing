@@ -1,5 +1,6 @@
 package com.exe.itsharing.service.user;
 
+import java.util.Collection;
 import java.util.List;
 
 import org.springframework.security.core.userdetails.UserDetails;
@@ -147,5 +148,9 @@ public class UserService implements UserDetailsService, DtoMapping<User, UserDto
 
     public Boolean existsByUsername(String username) {
         return userRepository.existsById(username);
+    }
+
+    public List<User> findAll() {
+        return userRepository.findAll();
     }
 }

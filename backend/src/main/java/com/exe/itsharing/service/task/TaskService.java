@@ -10,7 +10,6 @@ import com.exe.itsharing.dto.resource.ResourceDto;
 import com.exe.itsharing.dto.task.TaskDto;
 import com.exe.itsharing.entity.task.Task;
 import com.exe.itsharing.entity.trade.Trade;
-import com.exe.itsharing.entity.trade.TradePost;
 import com.exe.itsharing.entity.user.User;
 import com.exe.itsharing.enums.entity.Role;
 import com.exe.itsharing.interfaces.DtoMapping;

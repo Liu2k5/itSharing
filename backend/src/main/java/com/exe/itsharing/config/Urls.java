@@ -18,6 +18,7 @@ public class Urls {
     public static final String NOTIFICATION = "/notification";
     public static final String REVIEW = "/review";
     public static final String COMPLAINT = "/complaint";
+    public static final String USER = "/user";
 
     public static final String LOGIN = "/login";
     public static final String LOGOUT = "/logout";

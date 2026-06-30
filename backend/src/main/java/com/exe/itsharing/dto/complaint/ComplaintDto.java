@@ -1,8 +1,5 @@
 package com.exe.itsharing.dto.complaint;
 
-import java.util.List;
-
-import com.exe.itsharing.dto.message.MessageDto;
 import com.exe.itsharing.enums.entity.ComplaintStatus;
 
 import lombok.Builder;
