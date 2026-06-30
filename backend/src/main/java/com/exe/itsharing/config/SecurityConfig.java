@@ -23,7 +23,7 @@ public class SecurityConfig {
     // private final String[] ADMIN_ALLOWED = {"/admin/**", "/api/admin/**"};
     // private final String[] MODERATOR_ALLOWED = {"/moderator/**", "/api/moderator/**"};
     // private final String[] MEMBER_ALLOWED = {"/member/**", "/api/member/**"};
-    private final String[] LOGGED_IN_ALLOWED = {Urls.LOGOUT, Urls.API + Urls.AUTH + "/user", Urls.API + Urls.NOTIFICATION + "/**", Urls.API + Urls.DASHBOARD + "/**"};
+    private final String[] LOGGED_IN_ALLOWED = {Urls.LOGOUT, Urls.API + Urls.AUTH + "/me", Urls.API + Urls.NOTIFICATION + "/**", Urls.API + Urls.DASHBOARD + "/**"};
 
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http) {

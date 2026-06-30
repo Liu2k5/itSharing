@@ -1,24 +1,26 @@
+'use client';
+
 import React, { useState, useEffect } from 'react';
 import axios from 'axios';
 
-function ConsultationView({ currentUser, addNotification }) {
+function SupportView({ currentUser, addNotification }) {
   const [activeSubTab, setActiveSubTab] = useState('requests'); // requests, provisions
   const [showRequestForm, setShowRequestForm] = useState(false);
   const [showProvisionForm, setShowProvisionForm] = useState(false);
 
-  const [consultationRequests, setConsultationRequests] = useState([]);
-  const [consultationProvisions, setConsultationProvisions] = useState([]);
+  const [supportRequests, setSupportRequests] = useState([]);
+  const [supportProvisions, setSupportProvisions] = useState([]);
 
   const handleFetchRequests = () => {
-    axios.get('/api/trade-post/request/consultation')
-      .then(res => setConsultationRequests(res.data))
-      .catch(err => console.error('Lỗi khi tải yêu cầu tư vấn:', err));
+    axios.get('/api/trade-post/request/support')
+      .then(res => setSupportRequests(res.data))
+      .catch(err => console.error('Lỗi khi tải yêu cầu hỗ trợ:', err));
   };
 
   const handleFetchProvisions = () => {
-    axios.get('/api/trade-post/offer/consultation')
-      .then(res => setConsultationProvisions(res.data))
-      .catch(err => console.error('Lỗi khi tải danh sách chuyên gia tư vấn:', err));
+    axios.get('/api/trade-post/offer/support')
+      .then(res => setSupportProvisions(res.data))
+      .catch(err => console.error('Lỗi khi tải dịch vụ hỗ trợ:', err));
   };
 
   useEffect(() => {
@@ -29,37 +31,39 @@ function ConsultationView({ currentUser, addNotification }) {
   // New Request Form States
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
-  const [reward, setReward] = useState(300);
+  const [budget, setBudget] = useState(300);
+  const [duration, setDuration] = useState('1 ngày');
+  const [techStack, setTechStack] = useState('');
 
   // New Provision Form States
-  const [provRole, setProvRole] = useState('Senior Advisor');
+  const [provRole, setProvRole] = useState('Frontend Engineer');
   const [provSkills, setProvSkills] = useState('');
   const [provBio, setProvBio] = useState('');
-  const [provCost, setProvCost] = useState(500);
+  const [provCost, setProvCost] = useState(300);
 
   const handlePostRequest = (e) => {
     e.preventDefault();
-    const cost = parseInt(reward);
+    const cost = parseInt(budget);
 
     if (currentUser.bucket < cost) {
-      alert(`Số dư điểm không đủ! Bạn cần ${cost} điểm để cam kết phần thưởng tư vấn nhưng chỉ có ${currentUser.bucket} điểm.`);
+      alert(`Số dư điểm không đủ! Bạn cần ${cost} điểm để đặt ngân sách nhưng chỉ có ${currentUser.bucket} điểm.`);
       return;
     }
 
     axios.post('/api/trade-post', {
       title,
-      content: description,
+      content: `Duration: ${duration} | TechStack: ${techStack} | Desc: ${description}`,
       price: cost,
       applicationLimit: 1,
       postTypeId: 2, // REQUEST
-      typeId: 4, // CONSULTATION
+      typeId: 3, // SUPPORT
       username: currentUser.username,
       skillId: []
     })
     .then(() => {
       addNotification({
-        title: "Đăng yêu cầu tư vấn thành công",
-        text: `Yêu cầu tư vấn "${title}" đã được đăng. Ký quỹ: -${cost} Pts.`,
+        title: "Đăng yêu cầu hỗ trợ thành công",
+        text: `Yêu cầu "${title}" đã được đăng tuyển. Ký quỹ: -${cost} Pts.`,
         time: "Vừa xong",
         read: false
       });
@@ -67,11 +71,13 @@ function ConsultationView({ currentUser, addNotification }) {
 
       setTitle('');
       setDescription('');
-      setReward(300);
+      setBudget(300);
+      setDuration('1 ngày');
+      setTechStack('');
       setShowRequestForm(false);
     })
     .catch(err => {
-      alert("Lỗi khi tạo yêu cầu tư vấn: " + (err.response?.data?.message || err.message));
+      alert("Lỗi khi tạo yêu cầu hỗ trợ: " + (err.response?.data?.message || err.message));
     });
   };
 
@@ -84,23 +90,23 @@ function ConsultationView({ currentUser, addNotification }) {
       price: parseInt(provCost),
       applicationLimit: 1,
       postTypeId: 1, // OFFER
-      typeId: 4, // CONSULTATION
+      typeId: 3, // SUPPORT
       username: currentUser.username,
       skillId: []
     })
     .then(() => {
       addNotification({
-        title: "Đăng tin cung cấp tư vấn",
-        text: `Gói tư vấn chuyên gia "${provRole}" của bạn đã được đăng với giá ${provCost} Pts.`,
+        title: "Đăng tin cung cấp dịch vụ hỗ trợ",
+        text: `Bạn đã đăng tin cung cấp dịch vụ "${provRole}" với mức phí ${provCost} Pts.`,
         time: "Vừa xong",
         read: false
       });
       handleFetchProvisions();
 
-      setProvRole('Senior Advisor');
+      setProvRole('Frontend Engineer');
       setProvSkills('');
       setProvBio('');
-      setProvCost(500);
+      setProvCost(300);
       setShowProvisionForm(false);
     })
     .catch(err => {
@@ -109,66 +115,90 @@ function ConsultationView({ currentUser, addNotification }) {
   };
 
   const handleApplyRequest = (req) => {
-    const confirmApply = window.confirm(`Bạn muốn ứng cử cung cấp tư vấn cho yêu cầu "${req.title}"?`);
+    const confirmApply = window.confirm(`Bạn muốn nhận giải quyết yêu cầu hỗ trợ "${req.title}"?`);
     if (!confirmApply) return;
 
     axios.post(`/api/trade-post/apply/${req.id}`, {
       supporterUsername: currentUser.username,
       postId: req.id,
-      message: "Ứng tuyển cung cấp tư vấn chuyên môn"
+      message: "Ứng tuyển hỗ trợ kỹ thuật"
     })
     .then(() => {
       addNotification({
-        title: "Đã ứng cử tư vấn",
-        text: `Bạn đã ứng cử giải quyết yêu cầu tư vấn "${req.title}".`,
+        title: "Đã ứng tuyển hỗ trợ",
+        text: `Bạn ứng tuyển giúp đỡ yêu cầu "${req.title}" thành công.`,
         time: "Vừa xong",
         read: false
       });
       handleFetchRequests();
-      alert("Ứng cử thành công! Tác giả sẽ xem xét profile và liên hệ với bạn để lên lịch tư vấn.");
+      alert("Ứng tuyển thành công! Tác giả yêu cầu sẽ liên hệ trao đổi chi tiết qua inbox.");
     })
     .catch(err => {
-      alert("Lỗi khi ứng cử: " + (err.response?.data?.message || err.message));
+      alert("Lỗi khi ứng tuyển: " + (err.response?.data?.message || err.message));
     });
   };
 
-  const handleHireConsultant = (prov) => {
+  const handleHireProvider = (prov) => {
     if (prov.username === currentUser.username) {
       alert("Bạn không thể tự thuê chính mình!");
       return;
     }
 
-    const confirmHire = window.confirm(`Bạn muốn đặt lịch tư vấn với chuyên gia @${prov.username} với chi phí ${prov.price} Pts?`);
+    const confirmHire = window.confirm(`Bạn muốn thuê @${prov.username} hỗ trợ kỹ thuật với chi phí đề xuất ${prov.price} Pts?`);
     if (!confirmHire) return;
 
     if (currentUser.bucket < prov.price) {
-      alert(`Số dư điểm không đủ! Bạn cần ${prov.price} điểm để đặt lịch nhưng chỉ có ${currentUser.bucket} điểm.`);
+      alert(`Số dư điểm không đủ! Bạn cần ${prov.price} điểm để thuê nhưng chỉ có ${currentUser.bucket} điểm.`);
       return;
     }
 
     axios.post(`/api/trade-post/apply/${prov.id}`, {
       supporterUsername: currentUser.username,
       postId: prov.id,
-      message: "Thuê chuyên gia tư vấn"
+      message: "Thuê hỗ trợ kỹ thuật"
     })
     .then(() => {
       addNotification({
-        title: "Đã đặt lịch tư vấn chuyên gia",
-        text: `Bạn đã đặt lịch tư vấn với ${prov.username}. Tạm giữ: -${prov.price} Pts.`,
+        title: "Gửi lời mời hỗ trợ kỹ thuật",
+        text: `Bạn đã thuê ${prov.username} hỗ trợ kỹ thuật. Tạm giữ: -${prov.price} Pts.`,
         time: "Vừa xong",
         read: false
       });
       handleFetchProvisions();
-      alert(`Đặt lịch thành công! Hệ thống tạm khóa ${prov.price} Pts. Chuyên gia sẽ liên hệ lên lịch họp online.`);
+      alert(`Đã gửi yêu cầu thuê ${prov.username} hỗ trợ thành công! Hệ thống tạm giữ ${prov.price} Pts ký quỹ.`);
     })
     .catch(err => {
-      alert("Lỗi khi đặt lịch: " + (err.response?.data?.message || err.message));
+      alert("Lỗi khi thuê: " + (err.response?.data?.message || err.message));
     });
   };
 
+  // Helper to parse support requests
+  const parseSupportRequest = (content) => {
+    let parsedDuration = "1 ngày";
+    let parsedTech = ["React"];
+    let desc = content || "";
+
+    if (content && content.includes("Duration:") && content.includes("TechStack:")) {
+      try {
+        const parts = content.split(" | ");
+        for (const part of parts) {
+          if (part.startsWith("Duration: ")) parsedDuration = part.replace("Duration: ", "");
+          else if (part.startsWith("TechStack: ")) {
+            const techStr = part.replace("TechStack: ", "");
+            parsedTech = techStr.split(",").map(t => t.trim()).filter(t => t !== "");
+          }
+          else if (part.startsWith("Desc: ")) desc = part.replace("Desc: ", "");
+        }
+      } catch (e) {
+        console.error(e);
+      }
+    }
+    return { duration: parsedDuration, techStack: parsedTech, desc };
+  };
+
   // Helper to parse support provisions (offers)
-  const parseConsultantProvision = (content) => {
-    let parsedSkills = ["System Design", "React Lead"];
+  const parseSupportProvision = (content) => {
+    let parsedSkills = ["React", "CSS"];
     let bio = content || "";
 
     if (content && content.includes("Skills:") && content.includes("Bio:")) {
@@ -189,18 +219,18 @@ function ConsultationView({ currentUser, addNotification }) {
   };
 
   return (
-    <div className="consultation-view fade-in" style={{ padding: '30px' }}>
+    <div className="support-view fade-in" style={{ padding: '30px' }}>
       
       {/* Page Header */}
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '30px' }}>
         <div>
-          <h1 style={{ fontSize: '2rem', marginBottom: '6px' }}>Tư Vấn Công Nghệ (Consultation)</h1>
-          <p style={{ color: 'var(--text-secondary)' }}>Nhận giải pháp thiết kế hệ thống, review code từ chuyên gia hoặc cung cấp dịch vụ tư vấn 1-1 tích lũy điểm thưởng.</p>
+          <h1 style={{ fontSize: '2rem', marginBottom: '6px' }}>Hỗ Trợ Kỹ Thuật (SUPPORT)</h1>
+          <p style={{ color: 'var(--text-secondary)' }}>Tìm người trợ giúp debug sửa lỗi gấp hoặc đăng tin cung cấp các gói sửa lỗi, setup server.</p>
         </div>
         <div style={{ display: 'flex', gap: '10px' }}>
           {activeSubTab === 'requests' ? (
             <button className="btn btn-primary" onClick={() => setShowRequestForm(!showRequestForm)}>
-              {showRequestForm ? 'Đóng Form' : 'Đăng yêu cầu Tư vấn'}
+              {showRequestForm ? 'Đóng Form' : 'Yêu cầu Hỗ trợ'}
             </button>
           ) : (
             <button className="btn btn-secondary" onClick={() => setShowProvisionForm(!showProvisionForm)}>
@@ -213,37 +243,60 @@ function ConsultationView({ currentUser, addNotification }) {
       {/* Form Đăng Yêu cầu */}
       {showRequestForm && activeSubTab === 'requests' && (
         <div className="glass-panel" style={{ padding: '24px', marginBottom: '30px', animation: 'slideUp 0.3s ease' }}>
-          <h2 style={{ fontSize: '1.3rem', marginBottom: '20px' }}>Đăng yêu cầu cần chuyên gia tư vấn (Chi trả điểm)</h2>
+          <h2 style={{ fontSize: '1.3rem', marginBottom: '20px' }}>Đăng yêu cầu cần hỗ trợ kỹ thuật (Chi trả điểm)</h2>
           <form onSubmit={handlePostRequest}>
             <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr', gap: '16px', marginBottom: '16px' }}>
               <div>
-                <label>Chủ đề cần tư vấn</label>
+                <label>Tên công việc / Lỗi cần debug</label>
                 <input 
                   type="text" 
-                  placeholder="Ví dụ: Thiết kế hệ thống chat real-time, tư vấn định hướng công việc..." 
+                  placeholder="Ví dụ: Sửa lỗi crash component trong React Native, cấu hình SSL..." 
                   value={title} 
                   onChange={(e) => setTitle(e.target.value)} 
                   required 
                 />
               </div>
               <div>
-                <label>Điểm thưởng giải ngân (Pts)</label>
+                <label>Thời hạn giải quyết</label>
+                <input 
+                  type="text" 
+                  placeholder="Ví dụ: 3 giờ, 1 ngày" 
+                  value={duration} 
+                  onChange={(e) => setDuration(e.target.value)} 
+                  required 
+                />
+              </div>
+            </div>
+
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px', marginBottom: '16px' }}>
+              <div>
+                <label>Ngân sách chi trả (Pts)</label>
                 <input 
                   type="number" 
-                  min="100" 
+                  min="50" 
                   step="50"
-                  value={reward} 
-                  onChange={(e) => setReward(e.target.value)} 
+                  value={budget} 
+                  onChange={(e) => setBudget(e.target.value)} 
+                  required 
+                />
+              </div>
+              <div>
+                <label>Tech Stack yêu cầu (phân cách bằng dấu phẩy)</label>
+                <input 
+                  type="text" 
+                  placeholder="React, CSS, Nginx" 
+                  value={techStack} 
+                  onChange={(e) => setTechStack(e.target.value)} 
                   required 
                 />
               </div>
             </div>
 
             <div style={{ marginBottom: '20px' }}>
-              <label>Chi tiết câu hỏi hoặc bối cảnh cần tư vấn</label>
+              <label>Chi tiết lỗi gặp phải hoặc mô tả task cần hỗ trợ</label>
               <textarea 
                 rows="4" 
-                placeholder="Mô tả kỹ các vấn đề bạn đang gặp phải, stack công nghệ hiện tại và mong muốn chuyên gia tư vấn giải pháp gì..."
+                placeholder="Mô tả kỹ lỗi gặp phải, log lỗi (nếu có) và mong muốn sửa lỗi..."
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
                 required
@@ -252,7 +305,7 @@ function ConsultationView({ currentUser, addNotification }) {
 
             <div style={{ display: 'flex', gap: '12px', justifyContent: 'flex-end' }}>
               <button type="button" className="btn btn-outline" onClick={() => setShowRequestForm(false)}>Hủy</button>
-              <button type="submit" className="btn btn-primary">Xác nhận Đăng yêu cầu</button>
+              <button type="submit" className="btn btn-primary">Xác nhận Đăng tuyển</button>
             </div>
           </form>
         </div>
@@ -261,24 +314,24 @@ function ConsultationView({ currentUser, addNotification }) {
       {/* Form Đăng tin Cung cấp */}
       {showProvisionForm && activeSubTab === 'provisions' && (
         <div className="glass-panel" style={{ padding: '24px', marginBottom: '30px', animation: 'slideUp 0.3s ease' }}>
-          <h2 style={{ fontSize: '1.3rem', marginBottom: '20px' }}>Đăng tin cung cấp dịch vụ tư vấn chuyên nghiệp (Nhận điểm)</h2>
+          <h2 style={{ fontSize: '1.3rem', marginBottom: '20px' }}>Đăng tin cung cấp dịch vụ hỗ trợ (Nhận điểm)</h2>
           <form onSubmit={handlePostProvision}>
             <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr', gap: '16px', marginBottom: '16px' }}>
               <div>
-                <label>Lĩnh vực / Chuyên môn tư vấn</label>
+                <label>Vai trò / Chuyên môn hỗ trợ</label>
                 <input 
                   type="text" 
-                  placeholder="Ví dụ: Tư vấn thiết kế Microservices, Review Code Frontend..." 
+                  placeholder="Ví dụ: Chuyên gia Debug React, Setup CI/CD..." 
                   value={provRole} 
                   onChange={(e) => setProvRole(e.target.value)} 
                   required 
                 />
               </div>
               <div>
-                <label>Mức phí tư vấn (Pts / buổi 60p)</label>
+                <label>Điểm phí hỗ trợ (Pts / Task hoặc Giờ)</label>
                 <input 
                   type="number" 
-                  min="100" 
+                  min="50" 
                   step="50"
                   value={provCost} 
                   onChange={(e) => setProvCost(e.target.value)} 
@@ -288,10 +341,10 @@ function ConsultationView({ currentUser, addNotification }) {
             </div>
 
             <div style={{ marginBottom: '16px' }}>
-              <label>Kỹ năng bổ trợ (phân cách bằng dấu phẩy)</label>
+              <label>Kỹ năng (phân cách bằng dấu phẩy)</label>
               <input 
                 type="text" 
-                placeholder="Kubernetes, System Design, React Performance" 
+                placeholder="React, Docker, Node.js" 
                 value={provSkills} 
                 onChange={(e) => setProvSkills(e.target.value)} 
                 required 
@@ -299,10 +352,10 @@ function ConsultationView({ currentUser, addNotification }) {
             </div>
 
             <div style={{ marginBottom: '20px' }}>
-              <label>Giới thiệu hồ sơ & Kinh nghiệm làm việc thực tế</label>
+              <label>Giới thiệu bản thân & Kinh nghiệm hỗ trợ</label>
               <textarea 
                 rows="4" 
-                placeholder="Mô tả kinh nghiệm thực chiến của bạn, các hệ thống lớn bạn từng làm để người thuê tin tưởng..."
+                placeholder="Giới thiệu nhanh các công nghệ bạn rành, các lỗi bạn thường fix..."
                 value={provBio}
                 onChange={(e) => setProvBio(e.target.value)}
                 required
@@ -311,13 +364,13 @@ function ConsultationView({ currentUser, addNotification }) {
 
             <div style={{ display: 'flex', gap: '12px', justifyContent: 'flex-end' }}>
               <button type="button" className="btn btn-outline" onClick={() => setShowProvisionForm(false)}>Hủy</button>
-              <button type="submit" className="btn btn-secondary">Đăng ký Chuyên gia</button>
+              <button type="submit" className="btn btn-secondary">Đăng gói Hỗ trợ</button>
             </div>
           </form>
         </div>
       )}
 
-      {/* Navigation Sub-Tabs: Requests first, provisions second */}
+      {/* Tab Selector */}
       <div style={{ display: 'flex', borderBottom: '1px solid var(--border-subtle)', marginBottom: '30px', gap: '20px' }}>
         <button 
           onClick={() => setActiveSubTab('requests')}
@@ -333,7 +386,7 @@ function ConsultationView({ currentUser, addNotification }) {
             transition: 'var(--transition-fast)'
           }}
         >
-          Yêu cầu tư vấn từ cộng đồng ({consultationRequests.length})
+          Yêu cầu hỗ trợ kỹ thuật ({supportRequests.length})
         </button>
         <button 
           onClick={() => setActiveSubTab('provisions')}
@@ -349,31 +402,39 @@ function ConsultationView({ currentUser, addNotification }) {
             transition: 'var(--transition-fast)'
           }}
         >
-          Chuyên gia tư vấn có sẵn ({consultationProvisions.length})
+          Cung cấp dịch vụ hỗ trợ ({supportProvisions.length})
         </button>
       </div>
 
-      {/* Rendering contents */}
+      {/* Grid rendering */}
       {activeSubTab === 'requests' ? (
         <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
-          {consultationRequests.map((req) => {
+          {supportRequests.map((req) => {
             const isOwner = req.username === currentUser.username;
+            const { duration: dur, techStack: tech, desc: d } = parseSupportRequest(req.content);
+            const hasApplied = req.applicationCount > 0; // check if there is an application
+
             return (
-              <div key={req.id} className="glass-panel" style={{ padding: '24px' }}>
+              <div key={req.id} className="glass-panel" style={{ padding: '24px', position: 'relative' }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: '12px', marginBottom: '16px' }}>
                   <div>
                     <h3 style={{ fontSize: '1.3rem', marginBottom: '8px' }}>{req.title}</h3>
-                    <span className="badge badge-primary">Tình trạng: Open</span>
+                    <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', alignItems: 'center' }}>
+                      <span className="badge badge-primary">Thời gian: {dur}</span>
+                      {tech.map((t, i) => (
+                        <span key={i} className="badge badge-secondary" style={{ fontSize: '0.7rem' }}>{t}</span>
+                      ))}
+                    </div>
                   </div>
                   
                   <div style={{ textAlign: 'right' }}>
-                    <div style={{ color: 'var(--primary)', fontWeight: 'bold', fontSize: '1.4rem' }}>+{req.price} Pts</div>
+                    <div style={{ color: 'var(--primary)', fontWeight: 'bold', fontSize: '1.4rem' }}>{req.price} Pts</div>
                     <span style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>Đăng bởi: @{req.username}</span>
                   </div>
                 </div>
 
                 <p style={{ color: 'var(--text-secondary)', fontSize: '0.95rem', marginBottom: '20px', lineHeight: '1.5' }}>
-                  {req.content}
+                  {d}
                 </p>
 
                 <div style={{ 
@@ -384,16 +445,20 @@ function ConsultationView({ currentUser, addNotification }) {
                   paddingTop: '16px' 
                 }}>
                   <div style={{ fontSize: '0.85rem', color: 'var(--text-muted)' }}>
-                    <span>Số người ứng tuyển tư vấn: <strong>{req.applicationCount}</strong></span>
+                    <span>Số người ứng tuyển: <strong>{req.applicationCount}</strong></span>
                   </div>
                   
                   {isOwner ? (
                     <button className="btn btn-outline btn-sm" disabled>
-                      Xem danh sách ứng cử
+                      Quản lý yêu cầu
+                    </button>
+                  ) : hasApplied ? (
+                    <button className="btn btn-outline btn-sm" disabled>
+                      Đã có ứng cử viên
                     </button>
                   ) : (
                     <button className="btn btn-primary btn-sm" onClick={() => handleApplyRequest(req)}>
-                      Nhận Tư vấn
+                      Ứng tuyển hỗ trợ
                     </button>
                   )}
                 </div>
@@ -403,8 +468,8 @@ function ConsultationView({ currentUser, addNotification }) {
         </div>
       ) : (
         <div className="grid-3">
-          {consultationProvisions.map((dev) => {
-            const { skills: sk, bio: b } = parseConsultantProvision(dev.content);
+          {supportProvisions.map((dev) => {
+            const { skills: sk, bio: b } = parseSupportProvision(dev.content);
             return (
               <div key={dev.id} className="glass-panel" style={{
                 padding: '24px',
@@ -439,7 +504,7 @@ function ConsultationView({ currentUser, addNotification }) {
                       <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="currentColor" stroke="none" style={{ color: 'var(--warning)' }}><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>
                       4.9
                     </span>
-                    <span>• {dev.applicationCount || 0} lần tư vấn</span>
+                    <span>• {dev.applicationCount || 0} task hoàn thành</span>
                   </div>
 
                   <p style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', marginBottom: '16px', display: '-webkit-box', WebkitLineClamp: 3, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>
@@ -454,8 +519,8 @@ function ConsultationView({ currentUser, addNotification }) {
                     ))}
                   </div>
 
-                  <button className="btn btn-secondary btn-sm" style={{ width: '100%' }} onClick={() => handleHireConsultant(dev)}>
-                    Đặt lịch tư vấn ({dev.price} Pts)
+                  <button className="btn btn-secondary btn-sm" style={{ width: '100%' }} onClick={() => handleHireProvider(dev)}>
+                    Liên hệ sửa lỗi ({dev.price} Pts)
                   </button>
                 </div>
               </div>
@@ -468,4 +533,4 @@ function ConsultationView({ currentUser, addNotification }) {
   );
 }
 
-export default ConsultationView;
+export default SupportView;

@@ -1,26 +1,29 @@
+'use client';
+
 import React, { useState, useEffect } from 'react';
-import {
-  Routes,
-  Route,
-  Link,
-  useNavigate,
-} from "react-router-dom";
-import { loadDatabase, saveDatabase } from '../mockData';
+// import {
+//   Routes,
+//   Route,
+//   Link,
+//   useNavigate,
+// } from "react-router-dom";
+import { Link } from "next/link";
+import { loadDatabase, saveDatabase } from '../src/mockData';
 import axios from 'axios';
 import Sidebar from './Sidebar';
 import Dashboard from './startpage/Dashboard';
-import SurveyView from './SurveyView';
-import ResourceView from './ResourceView';
-import SupportView from './SupportView';
-import ConsultationView from './ConsultationView';
-import CollaborationView from './CollaborationView';
+import SurveyView from './survey/page';
+import ResourceView from './resource/page';
+import SupportView from './support/page';
+import ConsultationView from './consultation/page';
+import CollaborationView from './collaboration/page';
 
 function Home() {
   const [db, setDb] = useState(null);
   const [activeTab, setActiveTab] = useState('dashboard');
   const [showNotifications, setShowNotifications] = useState(false);
 
-  const navigate = useNavigate();
+  // const navigate = useNavigate();
   const [loadingUser, setLoadingUser] = useState(true);
   const [auth, setAuth] = useState(null);
   const [currentUser, setCurrentUser] = useState(undefined);
@@ -138,7 +141,7 @@ function Home() {
 
           {/* Active Content view layout wrapper */}
           <div className="view-content-wrapper">
-            <Routes>
+            {/* <Routes>
               <Route path="/" element={<Dashboard auth={auth} currentUser={currentUser} db={db} setTab={setActiveTab} />} />
               <Route path="/survey" element={<SurveyView currentUser={currentUser} addNotification={addNotification} />} />
               <Route path="/resource" element={<ResourceView db={db} updateDb={updateDb} addNotification={addNotification} />} />
@@ -146,7 +149,7 @@ function Home() {
               <Route path="/consultation" element={<ConsultationView db={db} updateDb={updateDb} addNotification={addNotification} />} />
               <Route path="/collaboration" element={<CollaborationView db={db} updateDb={updateDb} addNotification={addNotification} />} />
 
-            </Routes>
+            </Routes> */}
           </div>
 
         </main>
