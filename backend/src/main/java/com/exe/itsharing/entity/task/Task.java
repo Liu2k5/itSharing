@@ -6,7 +6,6 @@ import java.util.List;
 
 import com.exe.itsharing.entity.resource.Resource;
 import com.exe.itsharing.entity.trade.Trade;
-import com.exe.itsharing.entity.user.User;
 
 import jakarta.persistence.CascadeType;
 import jakarta.persistence.Entity;

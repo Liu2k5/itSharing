@@ -78,14 +78,14 @@ public class TaskService implements DtoMapping<Task, TaskDto> {
     }
 
 
-    public void create(Long tradePostId, TaskDto taskDto, Principal principal) {
+    public void create(Long tradeId, TaskDto taskDto, Principal principal) {
         if (principal == null) {
             throw new RuntimeException("Unauthorized");
         }
 
-        TradePost tradePost = tradePostService.findById(tradePostId);
+        Trade trade = tradeService.findById(tradeId);
 
-        if (tradePost == null) {
+        if (trade == null) {
             throw new RuntimeException("Bai dang khong ton tai");
         }
 
@@ -130,14 +130,14 @@ public class TaskService implements DtoMapping<Task, TaskDto> {
         };
     }
 
-    public List<Task> findByPost_Id(Long tradePostId, Principal principal) {
+    public List<Task> findByTrade_Id(Long tradeId, Principal principal) {
         if (principal == null) {
             throw new RuntimeException("Unauthorized");
         }
 
-        TradePost tradePost = tradePostService.findById(tradePostId);
+        Trade trade = tradeService.findById(tradeId);
 
-        if (tradePost == null) {
+        if (trade == null) {
             throw new RuntimeException("Bai dang khong ton tai");
         }
 
@@ -148,9 +148,9 @@ public class TaskService implements DtoMapping<Task, TaskDto> {
         }
 
         if (user.getRole().contains(Role.ADMIN) || user.getRole().contains(Role.MODERATOR)) {
-            return taskRepository.findByPost_Id(tradePostId);
+            return taskRepository.findByTrade_Id(tradeId);
         } else if (user.getRole().contains(Role.MEMBER)) {
-            return taskRepository.findByPost_Id(tradePostId).stream()
+            return taskRepository.findByTrade_Id(tradeId).stream()
             .filter(task -> 
                 task.getTrade().getTradePost().getUser().getUsername().equals(user.getUsername())
             ).toList();

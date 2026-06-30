@@ -5,10 +5,12 @@ import java.util.List;
 import org.springframework.stereotype.Service;
 
 import com.exe.itsharing.dto.project.ProjectDto;
+import com.exe.itsharing.entity.message.Conversation;
 import com.exe.itsharing.entity.project.Project;
 import com.exe.itsharing.enums.entity.ProjectType;
 import com.exe.itsharing.interfaces.DtoMapping;
 import com.exe.itsharing.repository.project.ProjectRepository;
+import com.exe.itsharing.service.message.ConversationService;
 import com.exe.itsharing.util.Utils;
 
 import lombok.RequiredArgsConstructor;
@@ -17,6 +19,7 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 public class ProjectService implements DtoMapping<Project, ProjectDto> {
     private final ProjectRepository projectRepository;
+    private final ConversationService conversationService;
     private final Utils utils;
 
     @Override
@@ -33,8 +36,9 @@ public class ProjectService implements DtoMapping<Project, ProjectDto> {
                 .website(entity.getWebsite())
                 .createdAt(entity.getCreatedAt())
                 .stage(entity.getStage())
-                .typeString(entity.getType().name())
-                .stageString(entity.getStage().name())
+                .conversationId(utils.safe(() -> entity.getConversation().getId()))
+                .typeString(utils.safe(() -> entity.getType().name()))
+                .stageString(utils.safe(() -> entity.getStage().name()))
                 .build();
     }
 
@@ -44,6 +48,7 @@ public class ProjectService implements DtoMapping<Project, ProjectDto> {
             return null;
         }
 
+        Conversation conversation = conversationService.findById(dto.getConversationId());
         return Project.builder()
                 .id(dto.getId())
                 .name(dto.getName())
@@ -52,6 +57,7 @@ public class ProjectService implements DtoMapping<Project, ProjectDto> {
                 .createdAt(dto.getCreatedAt())
                 .stage(dto.getStage())
                 .type(dto.getType())
+                .conversation(conversation)
                 .build();
     }
 

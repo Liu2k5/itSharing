@@ -3,7 +3,6 @@ package com.exe.itsharing.controller;
 import java.security.Principal;
 import java.util.List;
 
-import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -23,9 +22,9 @@ import lombok.RequiredArgsConstructor;
 @RequestMapping(Urls.API + Urls.TASK)
 public class TaskController {
     private final TaskService taskService;
-    @GetMapping("/{tradePostId}")
-    public List<TaskDto> getTasksForTradePost(@PathVariable Long tradePostId, Principal principal) {
-        return taskService.findByPost_Id(tradePostId, principal).stream()
+    @GetMapping("/{tradeId}")
+    public List<TaskDto> getTasksForTrade(@PathVariable Long tradeId, Principal principal) {
+        return taskService.findByTrade_Id(tradeId, principal).stream()
                 .map(taskService::toDto)
                 .toList();
     }
@@ -37,9 +36,9 @@ public class TaskController {
                 .toList();
     }
 
-    @PostMapping("/{tradePostId}")
-    public void createTask(@PathVariable Long tradePostId, @RequestBody TaskDto taskDto, Principal principal) {
-        taskService.create(tradePostId, taskDto, principal);
+    @PostMapping("/{tradeId}")
+    public void createTask(@PathVariable Long tradeId, @RequestBody TaskDto taskDto, Principal principal) {
+        taskService.create(tradeId, taskDto, principal);
     }
     
     @PutMapping("/{taskId}")

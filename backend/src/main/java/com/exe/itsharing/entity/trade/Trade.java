@@ -1,7 +1,5 @@
 package com.exe.itsharing.entity.trade;
 
-import java.time.LocalDateTime;
-
 import com.exe.itsharing.entity.user.User;
 
 import jakarta.persistence.Entity;

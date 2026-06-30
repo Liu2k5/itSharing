@@ -1,8 +1,9 @@
 package com.exe.itsharing.entity.complaint;
 
+import java.io.Serializable;
+
+import com.exe.itsharing.entity.message.Conversation;
 import com.exe.itsharing.entity.trade.Trade;
-import com.exe.itsharing.entity.trade.TradePost;
-import com.exe.itsharing.entity.user.User;
 import com.exe.itsharing.enums.entity.ComplaintStatus;
 
 import jakarta.persistence.Entity;
@@ -13,6 +14,7 @@ import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
+import jakarta.persistence.OneToOne;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -23,7 +25,7 @@ import lombok.NoArgsConstructor;
 @AllArgsConstructor
 @NoArgsConstructor
 @Builder
-public class Complaint {
+public class Complaint implements Serializable {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
@@ -34,4 +36,8 @@ public class Complaint {
 
     @Enumerated(EnumType.STRING)
     private ComplaintStatus status;
+
+    @OneToOne
+    @JoinColumn(name = "conversation_id")
+    private Conversation conversation;
 }

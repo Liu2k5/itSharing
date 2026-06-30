@@ -18,6 +18,7 @@ public class ProjectDto {
     private String description;
     private String website;
     private LocalDate createdAt;
+    private Long conversationId;
 
     private String typeString;
     private String stageString;
