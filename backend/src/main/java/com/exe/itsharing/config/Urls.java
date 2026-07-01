@@ -7,7 +7,7 @@ public class Urls {
     public static final String AUTH = "/auth";
 
 
-    public static final String ROLE = "/role";
+    public static final String ROLE_PERMISSION = "/role-permission";
     public static final String SETTING = "/setting";
     public static final String TRADE_POST = "/trade-post";
     public static final String APPLICATION = "/application";

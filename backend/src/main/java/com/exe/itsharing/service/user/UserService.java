@@ -1,6 +1,5 @@
 package com.exe.itsharing.service.user;
 
-import java.util.Collection;
 import java.util.List;
 
 import org.springframework.security.core.userdetails.UserDetails;
@@ -16,9 +15,11 @@ import com.exe.itsharing.interfaces.DtoMapping;
 import com.exe.itsharing.repository.user.UserRepository;
 
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 
 @Service
 @RequiredArgsConstructor
+@Slf4j
 public class UserService implements UserDetailsService, DtoMapping<User, UserDto> {
     private final PasswordEncoder passwordEncoder;
     private final UserRepository userRepository;
@@ -130,6 +131,8 @@ public class UserService implements UserDetailsService, DtoMapping<User, UserDto
                 .distinct()
                 .toList();
 
+        log.debug("User: {}, Permissions: {}", username, permissions);
+
         return org.springframework.security.core.userdetails.User.builder()
                 .username(user.getUsername())
                 .password(user.getPassword())
@@ -152,5 +155,75 @@ public class UserService implements UserDetailsService, DtoMapping<User, UserDto
 
     public List<User> findAll() {
         return userRepository.findAll();
+    }
+
+    public User enable(String username) {
+        User user = userRepository.findById(username).orElse(null);
+        if (user != null) {
+            user.setEnabled(true);
+            return userRepository.save(user);
+        }
+        return null;
+    }
+
+    public User disable(String username) {
+        User user = userRepository.findById(username).orElse(null);
+        if (user != null) {
+            user.setEnabled(false);
+            return userRepository.save(user);
+        }
+        return null;
+    }
+
+    public User create(UserDto userDto) {
+        if (userRepository.existsById(userDto.getUsername())) {
+            throw new RuntimeException("Username already exists: " + userDto.getUsername());
+        }
+        User user = toEntity(userDto);
+        user.setPassword(passwordEncoder.encode(userDto.getPassword() != null ? userDto.getPassword() : "default"));
+        if (user.getEnabled() == null) {
+            user.setEnabled(true);
+        }
+        if (user.getBucket() == null) {
+            user.setBucket(0L);
+        }
+        if (user.getKeptBucket() == null) {
+            user.setKeptBucket(0L);
+        }
+        if (user.getRole() == null || user.getRole().isEmpty()) {
+            user.setRole(List.of(Role.MEMBER));
+        }
+        return userRepository.save(user);
+    }
+
+    public User update(String username, UserDto userDto) {
+        User user = userRepository.findById(username)
+                .orElseThrow(() -> new RuntimeException("User not found: " + username));
+        if (userDto.getFullname() != null) {
+            user.setFullname(userDto.getFullname());
+        }
+        if (userDto.getCitizenId() != null) {
+            user.setCitizenId(userDto.getCitizenId());
+        }
+        if (userDto.getAvatarUrl() != null) {
+            user.setAvatarUrl(userDto.getAvatarUrl());
+        }
+        if (userDto.getRoles() != null) {
+            user.setRole(userDto.getRoles());
+        }
+        if (userDto.getBucket() != null) {
+            user.setBucket(userDto.getBucket());
+        }
+        if (userDto.getKeptBucket() != null) {
+            user.setKeptBucket(userDto.getKeptBucket());
+        }
+        return userRepository.save(user);
+    }
+
+    public void delete(String username) {
+        if (!userRepository.existsById(username)) {
+            throw new RuntimeException("User not found: " + username);
+        }
+        userRepository.deleteById(username);
     }
 }

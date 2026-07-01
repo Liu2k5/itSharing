@@ -1,8 +1,8 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
-import axios from 'axios';
 import AppShell, { useAppShell } from '../AppShell';
+import { tradePostsApi, evidenceApi } from '../../src/api';
 
 export default function SurveyPage() {
   return (
@@ -13,11 +13,11 @@ export default function SurveyPage() {
 }
 
 function SurveyInner() {
-  const { currentUser, addNotification } = useAppShell();
-  return <SurveyView currentUser={currentUser} addNotification={addNotification} />;
+  const { currentUser, addNotification, loadingUser } = useAppShell();
+  return <SurveyView currentUser={currentUser} addNotification={addNotification} loadingUser={loadingUser} />;
 }
 
-function SurveyView({ currentUser, addNotification }) {
+function SurveyView({ currentUser, addNotification, loadingUser }) {
   const [activeSubTab, setActiveSubTab] = useState('requests'); // requests, provisions
   const [showRequestForm, setShowRequestForm] = useState(false);
   const [showProvisionForm, setShowProvisionForm] = useState(false);
@@ -28,13 +28,13 @@ function SurveyView({ currentUser, addNotification }) {
   const [completedSurveyIds, setCompletedSurveyIds] = useState([]);
 
   const handleFetchSurveyRequests = async () => {
-    axios.get('/api/trade-post/request/survey')
+    tradePostsApi.getSurveyRequests()
       .then(res => setSurveyRequests(res.data))
       .catch(err => console.error('Lỗi khi tải dữ liệu khảo sát:', err));
   };
 
   const handleFetchProvisions = async () => {
-    axios.get('/api/trade-post/offer/survey')
+    tradePostsApi.getSurveyOffers()
       .then(res => setSurveyProvisions(res.data))
       .catch(err => console.error('Lỗi khi tải dữ liệu cung cấp khảo sát:', err));
   };
@@ -105,7 +105,7 @@ function SurveyView({ currentUser, addNotification }) {
 
     const contentString = `Target: ${target} | Time: ${time}m | Link: ${link}`;
 
-    axios.post('/api/trade-post', {
+    tradePostsApi.create({
       title,
       content: contentString,
       price: parseInt(reward),
@@ -141,7 +141,7 @@ function SurveyView({ currentUser, addNotification }) {
   const handleCreateProvision = (e) => {
     e.preventDefault();
 
-    axios.post('/api/trade-post', {
+    tradePostsApi.create({
       title: provTitle,
       content: provDesc,
       price: parseInt(provCost),
@@ -172,7 +172,7 @@ function SurveyView({ currentUser, addNotification }) {
   };
 
   const handleStartSurvey = (survey) => {
-    const { link: surveyLink } = survey.resrouceUrl;
+    const { link: surveyLink } = survey.resourceUrl;
     window.open(surveyLink, '_blank');
     setCompletingSurvey(survey);
   };
@@ -180,7 +180,7 @@ function SurveyView({ currentUser, addNotification }) {
   const handleClaimReward = () => {
     if (!completingSurvey) return;
 
-    axios.post(`/api/trade-post/evidence/${completingSurvey.id}`, {
+    evidenceApi.submit({
       supporterUsername: currentUser.username,
       postId: completingSurvey.id,
       message: "Hoàn thành khảo sát"
@@ -219,7 +219,7 @@ function SurveyView({ currentUser, addNotification }) {
       return;
     }
 
-    axios.post(`/api/trade-post/apply/${prov.id}`, {
+    tradePostsApi.apply(prov.id, {
       supporterUsername: currentUser.username,
       postId: prov.id,
       message: "Thuê dịch vụ khảo sát"
@@ -247,6 +247,16 @@ function SurveyView({ currentUser, addNotification }) {
     if (filter === 'filled') return isFilled;
     return true;
   });
+
+  if (loadingUser) {
+    return (
+      <div className="surveys-view fade-in" style={{ padding: '30px' }}>
+        <div style={{ textAlign: 'center', padding: '60px 20px', color: 'var(--text-secondary)' }}>
+          <div className="gradient-text" style={{ fontSize: '1.2rem', fontWeight: 'bold' }}>Đang tải thông tin người dùng...</div>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="surveys-view fade-in" style={{ padding: '30px' }}>

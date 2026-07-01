@@ -19,17 +19,18 @@ import jakarta.servlet.http.HttpServletResponse;
 
 @Configuration
 public class SecurityConfig {
-    private final String[] ALL_ALLOWED = {Urls.HOME, Urls.LOGIN + "/**", Urls.API + Urls.AUTH + "/**"};
+    private final String[] ALL_ALLOWED = {Urls.HOME, Urls.LOGIN + "/**", Urls.API + Urls.LOGIN, Urls.API + Urls.AUTH + "/**"};
     // private final String[] ADMIN_ALLOWED = {"/admin/**", "/api/admin/**"};
     // private final String[] MODERATOR_ALLOWED = {"/moderator/**", "/api/moderator/**"};
     // private final String[] MEMBER_ALLOWED = {"/member/**", "/api/member/**"};
-    private final String[] LOGGED_IN_ALLOWED = {Urls.LOGOUT, Urls.API + Urls.AUTH + "/me", Urls.API + Urls.NOTIFICATION + "/**", Urls.API + Urls.DASHBOARD + "/**"};
+    private final String[] LOGGED_IN_ALLOWED = {Urls.LOGOUT, Urls.API + Urls.LOGOUT, Urls.API + Urls.AUTH + "/me", Urls.API + Urls.NOTIFICATION + "/**", Urls.API + Urls.DASHBOARD + "/**"};
 
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http) {
         http
             .formLogin(i -> i
-                .loginPage("/login")
+                .loginPage(Urls.LOGIN) // Đường dẫn đến trang login
+                .loginProcessingUrl(Urls.API + Urls.LOGIN) // Xử lý đăng nhập tại /api/login (qua Next.js proxy)
                 .usernameParameter("username")
                 .failureHandler(loginFailureHandler())
                 .successHandler((request, response, authentication) -> {
@@ -39,7 +40,7 @@ public class SecurityConfig {
             )
             // quy định địa chỉ api để thực hiện đăng xuất và các công việc cần làm để đăng xuất
             .logout(logout -> logout
-                    .logoutUrl("/logout") // Đường dẫn gọi logout
+                    .logoutUrl(Urls.API + Urls.LOGOUT) // Đường dẫn gọi logout qua /api/logout
                     .logoutSuccessHandler((request, response, authentication) -> {
                         response.setStatus(HttpServletResponse.SC_OK);
                         response.getWriter().write("{\"message\": \"Logged out successfully\"}");
@@ -52,8 +53,10 @@ public class SecurityConfig {
                     .requestMatchers(Urls.HOME).permitAll()
                     .requestMatchers(ALL_ALLOWED).permitAll()
                     .requestMatchers(LOGGED_IN_ALLOWED).authenticated()
-                    .requestMatchers(Urls.ROLE + "/**", Urls.API + Urls.ROLE + "**").hasAuthority(Permission.ROLE.name())
-                    .requestMatchers(Urls.SETTING + "/**", Urls.API + Urls.SETTING + "**").hasAuthority(Permission.SETTING.name())
+                    .requestMatchers(Urls.ROLE_PERMISSION + "/**", Urls.API + Urls.ROLE_PERMISSION + "/**").hasAuthority(Permission.ROLE_PERMISSION.name())
+                    .requestMatchers(Urls.SETTING + "/**", Urls.API + Urls.SETTING + "/**").hasAuthority(Permission.SETTING.name())
+
+                    .requestMatchers(Urls.USER + "/**", Urls.API + Urls.USER + "/**").hasAuthority(Permission.USER.name())
 
                     .requestMatchers(HttpMethod.POST, Urls.TRADE_POST + "/approve/**", Urls.API + Urls.TRADE_POST + "/approve/**").hasAuthority(Permission.TRADE_POST_APPROVE.name())
 

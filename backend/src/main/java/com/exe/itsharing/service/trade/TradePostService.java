@@ -95,43 +95,231 @@ public class TradePostService implements DtoMapping<TradePost, TradePostDto> {
 
     public void init() {
         if (tradePostRepository.count() == 0) {
-            Skill skill1 = skillService.findByName("Java");
+            User member = userService.findById("member");
+            User member2 = userService.findById("member2");
+            User moderator = userService.findById("moderator");
+
+            Skill java = skillService.findByName("Java");
+            Skill python = skillService.findByName("Python");
+            Skill js = skillService.findByName("JavaScript");
+            Skill ml = skillService.findByName("Machine Learning");
+            Skill dl = skillService.findByName("Deep Learning");
+            Skill nlp = skillService.findByName("Natural Language Processing");
+            Skill networkSec = skillService.findByName("Network Security");
+            Skill penTest = skillService.findByName("Penetration Testing");
+            Skill photoshop = skillService.findByName("Adobe Photoshop");
             Project project1 = projectService.findByName("Dự án quản lý bán hàng");
-            TradePost post1 = TradePost.builder()
+            Project project2 = projectService.findByName("Dự án mẫu");
+            Project project3 = projectService.findByName("Dự án mẫu 3");
+
+            // ===== 1. SURVEY =====
+            // REQUEST: Cần người điền khảo sát
+            TradePost surveyRequest = TradePost.builder()
                     .postType(TradePostType.REQUEST)
-                    .user(userService.findById("member"))
+                    .user(member)
                     .type(TradeType.SURVEY)
-                    .skill(List.of(skill1))
+                    .skill(List.of(java))
                     .title("Khảo sát thị trường cho việc thuê dịch vụ viết phần mềm Java")
                     .content("Tôi cần khảo sát thị trường để thuê dịch vụ viết phần mềm Java. Ai có kinh nghiệm trong lĩnh vực này và có thể cung cấp dịch vụ chất lượng, vui lòng liên hệ với tôi.")
                     .minutes(60)
                     .price(50L)
+                    .applicationLimit(100)
+                    .applicationCount(0)
                     .approved(true)
                     .project(project1)
-                    .deadline(null)
-                    .applicationLimit(null)
-                    .applicationCount(0)
                     .build();
 
-            Skill skill2 = skillService.findByName("Python");
-            Project project2 = projectService.findByName("Dự án phân tích dữ liệu");
-            TradePost post2 = TradePost.builder()
+            // OFFER: Cung cấp dịch vụ khảo sát
+            TradePost surveyOffer = TradePost.builder()
                     .postType(TradePostType.OFFER)
-                    .user(userService.findById("member"))
+                    .user(member2)
                     .type(TradeType.SURVEY)
-                    .skill(List.of(skill2))
-                    .title("Cung cấp dịch vụ viết phần mềm Python")
-                    .content("Tôi có kinh nghiệm trong việc viết phần mềm Python và sẵn sàng cung cấp dịch vụ này. Nếu bạn đang cần thuê dịch vụ viết phần mềm Python, hãy liên hệ với tôi để thảo luận chi tiết về yêu cầu và giá cả.")
-                    .minutes(60)
-                    .price(100L)
+                    .skill(List.of(python, ml))
+                    .title("Cung cấp panel khảo sát 500+ sinh viên CNTT")
+                    .content("Nhóm mình có network 500+ sinh viên ngành công nghệ thông tin, sẵn sàng tham gia làm khảo sát chất lượng. Cam kết phản hồi có tâm, không spam. Hỗ trợ thiết kế biểu đồ kết quả.")
+                    .minutes(120)
+                    .price(200L)
+                    .applicationLimit(50)
+                    .applicationCount(0)
                     .approved(true)
                     .project(project2)
-                    .deadline(null)
-                    .applicationLimit(null)
-                    .applicationCount(0)
                     .build();
 
-            tradePostRepository.saveAll(List.of(post1, post2));
+            // ===== 2. RESOURCE =====
+            // REQUEST: Yêu cầu tài nguyên
+            TradePost resourceRequest = TradePost.builder()
+                    .postType(TradePostType.REQUEST)
+                    .user(member)
+                    .type(TradeType.RESOURCE)
+                    .skill(List.of(ml, dl))
+                    .title("Cần bộ dữ liệu ảnh nhận diện biển báo giao thông Việt Nam")
+                    .content("Mình đang làm đồ án về nhận diện biển báo giao thông bằng YOLO. Cần bộ dataset ảnh có annotation (XML/YOLO format) khoảng 5000+ ảnh biển báo thực tế tại Việt Nam. Sẵn sàng trả phí.")
+                    .minutes(0)
+                    .price(300L)
+                    .applicationLimit(5)
+                    .applicationCount(0)
+                    .approved(true)
+                    .project(project1)
+                    .build();
+
+            // OFFER: Cung cấp tài nguyên
+            TradePost resourceOffer = TradePost.builder()
+                    .postType(TradePostType.OFFER)
+                    .user(member2)
+                    .type(TradeType.RESOURCE)
+                    .skill(List.of(python, nlp))
+                    .title("Dataset khảo sát lương IT Việt Nam 2025 - 2000+ mẫu")
+                    .content("Bộ dữ liệu khảo sát chi tiết về thu nhập, ngôn ngữ lập trình chính, framework sử dụng và các chế độ phúc lợi tại thị trường Việt Nam. Định dạng CSV, đã được làm sạch và ẩn danh.")
+                    .minutes(0)
+                    .price(150L)
+                    .applicationLimit(10)
+                    .applicationCount(2)
+                    .approved(true)
+                    .project(project2)
+                    .build();
+
+            // ===== 3. SUPPORT =====
+            // REQUEST: Cần hỗ trợ kỹ thuật
+            TradePost supportRequest = TradePost.builder()
+                    .postType(TradePostType.REQUEST)
+                    .user(member)
+                    .type(TradeType.SUPPORT)
+                    .skill(List.of(js))
+                    .title("Sửa lỗi Infinite Render khi dùng useEffect trong React")
+                    .content("Mình đang làm chức năng fetch dữ liệu phân trang, nhưng khi chuyển page thì bị gọi API liên tục không dừng. Cần tìm dev hỗ trợ debug gấp qua TeamViewer. Code đang dùng Next.js + React Query.")
+                    .minutes(120)
+                    .price(300L)
+                    .applicationLimit(3)
+                    .applicationCount(1)
+                    .approved(true)
+                    .project(project1)
+                    .build();
+
+            // OFFER: Cung cấp dịch vụ hỗ trợ
+            TradePost supportOffer = TradePost.builder()
+                    .postType(TradePostType.OFFER)
+                    .user(moderator)
+                    .type(TradeType.SUPPORT)
+                    .skill(List.of(java, js, python))
+                    .title("Senior Fullstack hỗ trợ debug & tối ưu hiệu năng")
+                    .content("Mình là senior fullstack với 7 năm kinh nghiệm. Nhận hỗ trợ debug, tối ưu hiệu năng ứng dụng (React/Spring Boot/Node.js), fix bug CSS/Layout khó, cấu hình Docker CI/CD. Phục vụ nhiệt tình.")
+                    .minutes(180)
+                    .price(400L)
+                    .applicationLimit(5)
+                    .applicationCount(3)
+                    .approved(true)
+                    .project(project2)
+                    .build();
+
+            // ===== 4. CONSULTATION =====
+            // REQUEST: Cần tư vấn chuyên môn
+            TradePost consultationRequest = TradePost.builder()
+                    .postType(TradePostType.REQUEST)
+                    .user(member2)
+                    .type(TradeType.CONSULTATION)
+                    .skill(List.of(java, networkSec))
+                    .title("Tư vấn thiết kế hệ thống microservices cho E-commerce")
+                    .content("Team mình đang chuyển đổi từ monolithic Spring Boot sang microservices. Cần chuyên gia tư vấn về cách phân tách service, xử lý distributed transaction, message queue và bảo mật giữa các service.")
+                    .minutes(90)
+                    .price(500L)
+                    .applicationLimit(2)
+                    .applicationCount(0)
+                    .approved(true)
+                    .project(project3)
+                    .build();
+
+            // OFFER: Cung cấp dịch vụ tư vấn
+            TradePost consultationOffer = TradePost.builder()
+                    .postType(TradePostType.OFFER)
+                    .user(moderator)
+                    .type(TradeType.CONSULTATION)
+                    .skill(List.of(python, ml, dl))
+                    .title("Chuyên gia AI/ML tư vấn giải pháp học máy cho doanh nghiệp")
+                    .content("Tiến sĩ AI với 10 năm kinh nghiệm. Nhận tư vấn 1-1 về: lựa chọn mô hình ML phù hợp, pipeline xử lý dữ liệu lớn, triển khai model lên production (MLOps), tối ưu chi phí cloud cho training.")
+                    .minutes(60)
+                    .price(600L)
+                    .applicationLimit(3)
+                    .applicationCount(1)
+                    .approved(true)
+                    .project(project2)
+                    .build();
+
+            // ===== 5. TESTING =====
+            // REQUEST: Cần kiểm thử
+            TradePost testingRequest = TradePost.builder()
+                    .postType(TradePostType.REQUEST)
+                    .user(member)
+                    .type(TradeType.TESTING)
+                    .skill(List.of(js, java))
+                    .title("Cần kiểm thử bảo mật cho ứng dụng Web Spring Boot")
+                    .content("Ứng dụng web thương mại điện tử sắp ra mắt. Cần pentest và kiểm tra các lỗ hổng bảo mật: XSS, SQL Injection, CSRF, Authentication Bypass. Báo cáo chi tiết kèm cách khắc phục.")
+                    .minutes(0)
+                    .price(500L)
+                    .applicationLimit(3)
+                    .applicationCount(0)
+                    .approved(true)
+                    .project(project1)
+                    .build();
+
+            // OFFER: Cung cấp dịch vụ kiểm thử
+            TradePost testingOffer = TradePost.builder()
+                    .postType(TradePostType.OFFER)
+                    .user(member2)
+                    .type(TradeType.TESTING)
+                    .skill(List.of(penTest, networkSec))
+                    .title("Cung cấp dịch vụ kiểm thử bảo mật & pentest chuyên nghiệp")
+                    .content("Nhóm bảo mật với các chứng chỉ OSCP, CEH. Nhận kiểm thử: web app, mobile app, API, hạ tầng cloud. Báo cáo chi tiết lỗ hổng theo chuẩn OWASP Top 10 kèm video POC.")
+                    .minutes(0)
+                    .price(800L)
+                    .applicationLimit(5)
+                    .applicationCount(2)
+                    .approved(true)
+                    .project(project2)
+                    .build();
+
+            // ===== 6. COLLABORATION =====
+            // REQUEST: Tìm đối tác hợp tác
+            TradePost collaborationRequest = TradePost.builder()
+                    .postType(TradePostType.REQUEST)
+                    .user(member)
+                    .type(TradeType.COLLABORATION)
+                    .skill(List.of(js, python, ml))
+                    .title("Tìm Co-founder kỹ thuật cho ứng dụng AI học Tiếng Anh")
+                    .content("Mình có ý tưởng app luyện nói Tiếng Anh sử dụng AI Speech Recognition. Cần tìm bạn đồng hành có kinh nghiệm về React Native (frontend), Python FastAPI (backend) và integrate model ASR. Chia sẻ 50% equity.")
+                    .minutes(0)
+                    .price(1000L)
+                    .applicationLimit(3)
+                    .applicationCount(1)
+                    .approved(true)
+                    .project(project3)
+                    .build();
+
+            // OFFER: Đăng hồ sơ tìm dự án hợp tác
+            TradePost collaborationOffer = TradePost.builder()
+                    .postType(TradePostType.OFFER)
+                    .user(member2)
+                    .type(TradeType.COLLABORATION)
+                    .skill(List.of(js, java, photoshop))
+                    .title("Frontend Developer + UI/UX Designer tìm team làm dự án")
+                    .content("Mình là Frontend Developer với 4 năm kinh nghiệm (React/Next.js/TypeScript) kiêm UI/UX Designer. Đang tìm team hoặc dự án open-source để đóng góp. Ưu tiên các dự án có tác động xã hội. Có thể làm part-time.")
+                    .minutes(0)
+                    .price(200L)
+                    .applicationLimit(5)
+                    .applicationCount(4)
+                    .approved(true)
+                    .project(project2)
+                    .build();
+
+            tradePostRepository.saveAll(List.of(
+                    surveyRequest, surveyOffer,
+                    resourceRequest, resourceOffer,
+                    supportRequest, supportOffer,
+                    consultationRequest, consultationOffer,
+                    testingRequest, testingOffer,
+                    collaborationRequest, collaborationOffer
+            ));
+
+            log.info("Initialized {} trade posts with examples for all types", 12);
         }
     }
 

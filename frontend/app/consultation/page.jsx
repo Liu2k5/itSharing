@@ -1,8 +1,8 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
-import axios from 'axios';
 import AppShell, { useAppShell } from '../AppShell';
+import { tradePostsApi } from '../../src/api';
 
 export default function ConsultationPage() {
   return (
@@ -13,11 +13,11 @@ export default function ConsultationPage() {
 }
 
 function ConsultationInner() {
-  const { currentUser, addNotification } = useAppShell();
-  return <ConsultationView currentUser={currentUser} addNotification={addNotification} />;
+  const { currentUser, addNotification, loadingUser } = useAppShell();
+  return <ConsultationView currentUser={currentUser} addNotification={addNotification} loadingUser={loadingUser} />;
 }
 
-function ConsultationView({ currentUser, addNotification }) {
+function ConsultationView({ currentUser, addNotification, loadingUser }) {
   const [activeSubTab, setActiveSubTab] = useState('requests'); // requests, provisions
   const [showRequestForm, setShowRequestForm] = useState(false);
   const [showProvisionForm, setShowProvisionForm] = useState(false);
@@ -26,13 +26,13 @@ function ConsultationView({ currentUser, addNotification }) {
   const [consultationProvisions, setConsultationProvisions] = useState([]);
 
   const handleFetchRequests = () => {
-    axios.get('/api/trade-post/request/consultation')
+    tradePostsApi.getConsultationRequests()
       .then(res => setConsultationRequests(res.data))
       .catch(err => console.error('Lỗi khi tải yêu cầu tư vấn:', err));
   };
 
   const handleFetchProvisions = () => {
-    axios.get('/api/trade-post/offer/consultation')
+    tradePostsApi.getConsultationOffers()
       .then(res => setConsultationProvisions(res.data))
       .catch(err => console.error('Lỗi khi tải danh sách chuyên gia tư vấn:', err));
   };
@@ -62,7 +62,7 @@ function ConsultationView({ currentUser, addNotification }) {
       return;
     }
 
-    axios.post('/api/trade-post', {
+    tradePostsApi.create({
       title,
       content: description,
       price: cost,
@@ -94,7 +94,7 @@ function ConsultationView({ currentUser, addNotification }) {
   const handlePostProvision = (e) => {
     e.preventDefault();
 
-    axios.post('/api/trade-post', {
+    tradePostsApi.create({
       title: provRole,
       content: `Skills: ${provSkills} | Bio: ${provBio}`,
       price: parseInt(provCost),
@@ -128,7 +128,7 @@ function ConsultationView({ currentUser, addNotification }) {
     const confirmApply = window.confirm(`Bạn muốn ứng cử cung cấp tư vấn cho yêu cầu "${req.title}"?`);
     if (!confirmApply) return;
 
-    axios.post(`/api/trade-post/apply/${req.id}`, {
+    tradePostsApi.apply(req.id, {
       supporterUsername: currentUser.username,
       postId: req.id,
       message: "Ứng tuyển cung cấp tư vấn chuyên môn"
@@ -162,7 +162,7 @@ function ConsultationView({ currentUser, addNotification }) {
       return;
     }
 
-    axios.post(`/api/trade-post/apply/${prov.id}`, {
+    tradePostsApi.apply(prov.id, {
       supporterUsername: currentUser.username,
       postId: prov.id,
       message: "Thuê chuyên gia tư vấn"
@@ -203,6 +203,16 @@ function ConsultationView({ currentUser, addNotification }) {
     }
     return { skills: parsedSkills, bio };
   };
+
+  if (loadingUser) {
+    return (
+      <div className="consultation-view fade-in" style={{ padding: '30px' }}>
+        <div style={{ textAlign: 'center', padding: '60px 20px', color: 'var(--text-secondary)' }}>
+          <div className="gradient-text" style={{ fontSize: '1.2rem', fontWeight: 'bold' }}>Đang tải thông tin người dùng...</div>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="consultation-view fade-in" style={{ padding: '30px' }}>

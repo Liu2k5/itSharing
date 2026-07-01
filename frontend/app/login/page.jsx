@@ -1,8 +1,8 @@
 "use client";
 
-import axios from "axios";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { authApi } from "../../src/api";
 
 export default function Login() {
   const [error, setError] = useState(null);
@@ -12,12 +12,9 @@ export default function Login() {
 
   const handleSubmit = (e) => {
     e.preventDefault();
-    const params = new URLSearchParams();
-    params.append("username", username);
-    params.append("password", password);
 
-    axios
-      .post("/login", params)
+    authApi
+      .login(username, password)
       .then(() => {
         router.push("/");
       })

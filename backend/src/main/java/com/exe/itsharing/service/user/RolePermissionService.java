@@ -47,7 +47,7 @@ public class RolePermissionService implements DtoMapping<RolePermission, RolePer
         if (rolePermissionRepository.count() == 0) {
             Permission[] adminPermissions = {
                 Permission.DASHBOARD_VIEW, 
-                Permission.ROLE,
+                Permission.ROLE_PERMISSION,
                 Permission.USER,
                 Permission.SETTING,
             };
@@ -103,8 +103,39 @@ public class RolePermissionService implements DtoMapping<RolePermission, RolePer
         }
     }
 
+    public List<String> getRoles() {
+        return List.of(Role.values()).stream()
+                .map(Role::name)
+                .toList();
+    }
+
+    public List<String> getPermissions() {
+        return List.of(Permission.values()).stream()
+                .map(Permission::name)
+                .toList();
+    }
+
+    public List<RolePermission> findAll() {
+        return rolePermissionRepository.findAll();
+    }
+
     public List<RolePermission> findByRole(Role role) {
         return rolePermissionRepository.findByRole(role);
+    }
+
+    public RolePermission add(Role role, Permission permission) {
+        RolePermission rolePermission = RolePermission.builder()
+                .role(role)
+                .permission(permission)
+                .build();
+        return rolePermissionRepository.save(rolePermission);
+    }
+
+    public void remove(Role role, Permission permission) {
+        RolePermission rolePermission = rolePermissionRepository.findByRoleAndPermission(role, permission);
+        if (rolePermission != null) {
+            rolePermissionRepository.delete(rolePermission);
+        }
     }
 
 }

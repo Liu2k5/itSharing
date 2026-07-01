@@ -1,8 +1,8 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
-import axios from 'axios';
 import AppShell, { useAppShell } from '../AppShell';
+import { tradePostsApi } from '../../src/api';
 
 export default function CollaborationPage() {
   return (
@@ -13,11 +13,11 @@ export default function CollaborationPage() {
 }
 
 function CollaborationInner() {
-  const { currentUser, addNotification } = useAppShell();
-  return <CollaborationView currentUser={currentUser} addNotification={addNotification} />;
+  const { currentUser, addNotification, loadingUser } = useAppShell();
+  return <CollaborationView currentUser={currentUser} addNotification={addNotification} loadingUser={loadingUser} />;
 }
 
-function CollaborationView({ currentUser, addNotification }) {
+function CollaborationView({ currentUser, addNotification, loadingUser }) {
   const [activeSubTab, setActiveSubTab] = useState('requests'); // requests, provisions
   const [showRequestForm, setShowRequestForm] = useState(false);
   const [showProvisionForm, setShowProvisionForm] = useState(false);
@@ -26,13 +26,13 @@ function CollaborationView({ currentUser, addNotification }) {
   const [collaborationProvisions, setCollaborationProvisions] = useState([]);
 
   const handleFetchRequests = () => {
-    axios.get('/api/trade-post/request/collaboration')
+    tradePostsApi.getCollaborationRequests()
       .then(res => setCollaborationRequests(res.data))
       .catch(err => console.error('Lỗi khi tải yêu cầu hợp tác:', err));
   };
 
   const handleFetchProvisions = () => {
-    axios.get('/api/trade-post/offer/collaboration')
+    tradePostsApi.getCollaborationOffers()
       .then(res => setCollaborationProvisions(res.data))
       .catch(err => console.error('Lỗi khi tải danh sách nhân sự hợp tác:', err));
   };
@@ -62,7 +62,7 @@ function CollaborationView({ currentUser, addNotification }) {
       return;
     }
 
-    axios.post('/api/trade-post', {
+    tradePostsApi.create({
       title,
       content: description,
       price: cost,
@@ -94,7 +94,7 @@ function CollaborationView({ currentUser, addNotification }) {
   const handlePostProvision = (e) => {
     e.preventDefault();
 
-    axios.post('/api/trade-post', {
+    tradePostsApi.create({
       title: provRole,
       content: `Skills: ${provSkills} | Bio: ${provBio}`,
       price: parseInt(provCost),
@@ -128,7 +128,7 @@ function CollaborationView({ currentUser, addNotification }) {
     const confirmApply = window.confirm(`Bạn muốn nộp đơn xin cộng tác vào dự án "${req.title}"?`);
     if (!confirmApply) return;
 
-    axios.post(`/api/trade-post/apply/${req.id}`, {
+    tradePostsApi.apply(req.id, {
       supporterUsername: currentUser.username,
       postId: req.id,
       message: "Nộp đơn xin cộng tác vào dự án"
@@ -162,7 +162,7 @@ function CollaborationView({ currentUser, addNotification }) {
       return;
     }
 
-    axios.post(`/api/trade-post/apply/${prov.id}`, {
+    tradePostsApi.apply(prov.id, {
       supporterUsername: currentUser.username,
       postId: prov.id,
       message: "Gửi lời mời cộng tác"
@@ -203,6 +203,16 @@ function CollaborationView({ currentUser, addNotification }) {
     }
     return { skills: parsedSkills, bio };
   };
+
+  if (loadingUser) {
+    return (
+      <div className="collaboration-view fade-in" style={{ padding: '30px' }}>
+        <div style={{ textAlign: 'center', padding: '60px 20px', color: 'var(--text-secondary)' }}>
+          <div className="gradient-text" style={{ fontSize: '1.2rem', fontWeight: 'bold' }}>Đang tải thông tin người dùng...</div>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="collaboration-view fade-in" style={{ padding: '30px' }}>

@@ -12,7 +12,7 @@ public enum Permission {
     TASK,
     RESOURCE_DOWNLOAD,
     USER,
-    ROLE,
+    ROLE_PERMISSION,
     SETTING,
     APPLICATION,
     EVIDENCE,

@@ -1,8 +1,8 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
-import axios from 'axios';
 import AppShell, { useAppShell } from '../AppShell';
+import { tradePostsApi } from '../../src/api';
 
 export default function ResourcePage() {
   return (
@@ -13,11 +13,11 @@ export default function ResourcePage() {
 }
 
 function ResourceInner() {
-  const { currentUser, addNotification } = useAppShell();
-  return <ResourceView currentUser={currentUser} addNotification={addNotification} />;
+  const { currentUser, addNotification, loadingUser } = useAppShell();
+  return <ResourceView currentUser={currentUser} addNotification={addNotification} loadingUser={loadingUser} />;
 }
 
-function ResourceView({ currentUser, addNotification }) {
+function ResourceView({ currentUser, addNotification, loadingUser }) {
   const [activeSubTab, setActiveSubTab] = useState('requests'); // requests, provisions
   const [showUploadForm, setShowUploadForm] = useState(false);
   const [showRequestForm, setShowRequestForm] = useState(false);
@@ -26,13 +26,13 @@ function ResourceView({ currentUser, addNotification }) {
   const [resourceProvisions, setResourceProvisions] = useState([]);
 
   const handleFetchRequests = () => {
-    axios.get('/api/trade-post/request/resource')
+    tradePostsApi.getResourceRequests()
       .then(res => setResourceRequests(res.data))
       .catch(err => console.error('Lỗi khi tải yêu cầu tài nguyên:', err));
   };
 
   const handleFetchProvisions = () => {
-    axios.get('/api/trade-post/offer/resource')
+    tradePostsApi.getResourceOffers()
       .then(res => setResourceProvisions(res.data))
       .catch(err => console.error('Lỗi khi tải tài nguyên chia sẻ:', err));
   };
@@ -59,7 +59,7 @@ function ResourceView({ currentUser, addNotification }) {
   const handleUploadResource = (e) => {
     e.preventDefault();
 
-    axios.post('/api/trade-post', {
+    tradePostsApi.create({
       title,
       content: `Format: ${format} | Size: ${size} | Desc: ${description}`,
       price: parseInt(pointsCost),
@@ -98,7 +98,7 @@ function ResourceView({ currentUser, addNotification }) {
       return;
     }
 
-    axios.post('/api/trade-post', {
+    tradePostsApi.create({
       title: reqTitle,
       content: `Target: ${reqTarget} | Desc: ${reqDescription}`,
       price: cost,
@@ -144,7 +144,7 @@ function ResourceView({ currentUser, addNotification }) {
 
     if (!confirmDownload) return;
 
-    axios.post(`/api/trade-post/apply/${res.id}`, {
+    tradePostsApi.apply(res.id, {
       supporterUsername: currentUser.username,
       postId: res.id,
       message: "Tải xuống tài nguyên"
@@ -189,7 +189,7 @@ function ResourceView({ currentUser, addNotification }) {
     const fileSubmit = window.confirm(`Bạn muốn nộp tài nguyên để giải quyết yêu cầu "${req.title}"? Tài nguyên của bạn sẽ được tác giả đánh giá trước khi giải ngân ${req.price} Pts.`);
     if (!fileSubmit) return;
 
-    axios.post(`/api/trade-post/apply/${req.id}`, {
+    tradePostsApi.apply(req.id, {
       supporterUsername: currentUser.username,
       postId: req.id,
       message: "Cung cấp tài nguyên theo yêu cầu"
@@ -242,6 +242,16 @@ function ResourceView({ currentUser, addNotification }) {
     }
     return { target, desc };
   };
+
+  if (loadingUser) {
+    return (
+      <div className="datapool-view fade-in" style={{ padding: '30px' }}>
+        <div style={{ textAlign: 'center', padding: '60px 20px', color: 'var(--text-secondary)' }}>
+          <div className="gradient-text" style={{ fontSize: '1.2rem', fontWeight: 'bold' }}>Đang tải thông tin người dùng...</div>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="datapool-view fade-in" style={{ padding: '30px' }}>

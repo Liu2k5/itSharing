@@ -1,0 +1,18 @@
+/**
+ * API Service Layer — ITSharing Frontend
+ *
+ * Centralized module for all backend API calls.
+ * Usage: import { authApi, tradePostsApi, ... } from '@/api';
+ */
+
+export { default as authApi } from './auth';
+export { default as usersApi } from './users';
+export { default as tradePostsApi } from './tradePosts';
+export { default as applicationsApi } from './applications';
+export { default as tasksApi } from './tasks';
+export { default as reviewsApi } from './reviews';
+export { default as evidenceApi } from './evidence';
+export { default as notificationsApi } from './notifications';
+export { default as complaintsApi } from './complaints';
+export { default as rolePermissionsApi } from './rolePermissions';
+export { default as apiClient } from './client';

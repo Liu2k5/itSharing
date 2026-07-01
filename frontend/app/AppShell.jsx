@@ -3,7 +3,7 @@
 import React, { useState, useEffect, createContext, useContext } from 'react';
 import Link from "next/link";
 import { useRouter, usePathname } from "next/navigation";
-import axios from 'axios';
+import { authApi, notificationsApi } from '../src/api';
 import Sidebar from './Sidebar';
 
 /* ─── Context ─────────────────────────────────────────── */
@@ -18,7 +18,7 @@ function HeaderActions({ currentUser, setCurrentUser, loadingUser, setLoadingUse
 
   useEffect(() => {
     if (!loadingUser && currentUser) {
-      axios.get("/api/notification")
+      notificationsApi.getAll()
         .then(res => setNotifications(res.data))
         .catch(err => console.error("Error fetching notifications:", err));
     }
@@ -29,7 +29,7 @@ function HeaderActions({ currentUser, setCurrentUser, loadingUser, setLoadingUse
   const handleMarkNotificationRead = (id) => {
     if (!currentUser || loadingUser) return;
     if (notifications.find(n => n.id === id)?.isRead) return;
-    axios.post(`/api/notification/${id}/mark-read`).catch(err =>
+    notificationsApi.markRead(id).catch(err =>
       console.error(`Error marking notification ${id} as read:`, err)
     );
     setNotifications(prev => prev.map(n => n.id === id ? { ...n, read: true } : n));
@@ -37,14 +37,14 @@ function HeaderActions({ currentUser, setCurrentUser, loadingUser, setLoadingUse
 
   const handleMarkAllNotificationsRead = () => {
     if (!currentUser || loadingUser) return;
-    axios.post(`/api/notification/mark-all-read`).catch(err =>
+    notificationsApi.markAllRead().catch(err =>
       console.error("Error marking all notifications as read:", err)
     );
     setNotifications(prev => prev.map(n => ({ ...n, read: true })));
   };
 
   const handleLogout = () => {
-    axios.post("/logout").then(() => {
+    authApi.logout().then(() => {
       setLoadingUser(true);
       setCurrentUser(undefined);
       window.location.href = '/';
@@ -115,6 +115,8 @@ const pathToTab = {
   '/support': 'support',
   '/consultation': 'consultation',
   '/collaboration': 'collaboration',
+  '/user': 'user',
+  '/role-permission': 'role-permission',
 };
 
 const tabTitles = {
@@ -124,6 +126,8 @@ const tabTitles = {
   support: 'Hỗ trợ kỹ thuật & Sửa lỗi (SUPPORT)',
   consultation: 'Tư vấn chuyên môn & Review Code (CONSULTATION)',
   collaboration: 'Hợp tác xây dựng dự án (COLLABORATION)',
+  user: 'Quản lý người dùng',
+  'role-permission': 'Phân quyền hệ thống',
 };
 
 /* ─── AppShell ────────────────────────────────────────── */
@@ -135,12 +139,14 @@ export default function AppShell({ children }) {
   const [loadingUser, setLoadingUser] = useState(true);
   const [currentUser, setCurrentUser] = useState(undefined);
   const [roles, setRoles] = useState([]);
+  const [permissions, setPermissions] = useState([]);
 
   const fetchCurrentUser = () => {
-    axios.get("/api/auth/me")
+    authApi.getCurrentUser()
       .then((res) => {
         setCurrentUser(res.data);
-        setRoles(res.data.roles);
+        setRoles(res.data.roles || []);
+        setPermissions(res.data.permissions || []);
       })
       .catch((err) => console.error("Error fetching current user:", err))
       .finally(() => setLoadingUser(false));
@@ -158,7 +164,7 @@ export default function AppShell({ children }) {
   return (
     <AppShellContext.Provider value={{ currentUser, addNotification, loadingUser }}>
       <div className="app-container">
-        <Sidebar activeTab={activeTab} setActiveTab={() => {}} roles={roles} currentUser={currentUser} />
+        <Sidebar activeTab={activeTab} setActiveTab={() => {}} roles={roles} permissions={permissions} currentUser={currentUser} />
         <main className="main-content">
           <header className="main-header glass-panel">
             <div className="header-title-wrapper">

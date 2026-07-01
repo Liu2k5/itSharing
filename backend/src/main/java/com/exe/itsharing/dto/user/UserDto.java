@@ -5,16 +5,23 @@ import java.util.List;
 import com.exe.itsharing.enums.entity.Permission;
 import com.exe.itsharing.enums.entity.Role;
 
+import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
 
 @Builder
 @Getter
+@Setter
+@NoArgsConstructor
+@AllArgsConstructor
 public class UserDto {
     private String username;
     private String fullname;
     private String citizenId;
     private String avatarUrl;
+    private String password;
     private Boolean enabled;
     private Long bucket;
     private Long keptBucket;

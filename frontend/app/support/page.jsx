@@ -1,8 +1,8 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
-import axios from 'axios';
 import AppShell, { useAppShell } from '../AppShell';
+import { tradePostsApi } from '../../src/api';
 
 export default function SupportPage() {
   return (
@@ -13,11 +13,11 @@ export default function SupportPage() {
 }
 
 function SupportInner() {
-  const { currentUser, addNotification } = useAppShell();
-  return <SupportView currentUser={currentUser} addNotification={addNotification} />;
+  const { currentUser, addNotification, loadingUser } = useAppShell();
+  return <SupportView currentUser={currentUser} addNotification={addNotification} loadingUser={loadingUser} />;
 }
 
-function SupportView({ currentUser, addNotification }) {
+function SupportView({ currentUser, addNotification, loadingUser }) {
   const [activeSubTab, setActiveSubTab] = useState('requests'); // requests, provisions
   const [showRequestForm, setShowRequestForm] = useState(false);
   const [showProvisionForm, setShowProvisionForm] = useState(false);
@@ -26,13 +26,13 @@ function SupportView({ currentUser, addNotification }) {
   const [supportProvisions, setSupportProvisions] = useState([]);
 
   const handleFetchRequests = () => {
-    axios.get('/api/trade-post/request/support')
+    tradePostsApi.getSupportRequests()
       .then(res => setSupportRequests(res.data))
       .catch(err => console.error('Lỗi khi tải yêu cầu hỗ trợ:', err));
   };
 
   const handleFetchProvisions = () => {
-    axios.get('/api/trade-post/offer/support')
+    tradePostsApi.getSupportOffers()
       .then(res => setSupportProvisions(res.data))
       .catch(err => console.error('Lỗi khi tải dịch vụ hỗ trợ:', err));
   };
@@ -64,7 +64,7 @@ function SupportView({ currentUser, addNotification }) {
       return;
     }
 
-    axios.post('/api/trade-post', {
+    tradePostsApi.create({
       title,
       content: `Duration: ${duration} | TechStack: ${techStack} | Desc: ${description}`,
       price: cost,
@@ -98,7 +98,7 @@ function SupportView({ currentUser, addNotification }) {
   const handlePostProvision = (e) => {
     e.preventDefault();
 
-    axios.post('/api/trade-post', {
+    tradePostsApi.create({
       title: provRole,
       content: `Skills: ${provSkills} | Bio: ${provBio}`,
       price: parseInt(provCost),
@@ -132,7 +132,7 @@ function SupportView({ currentUser, addNotification }) {
     const confirmApply = window.confirm(`Bạn muốn nhận giải quyết yêu cầu hỗ trợ "${req.title}"?`);
     if (!confirmApply) return;
 
-    axios.post(`/api/trade-post/apply/${req.id}`, {
+    tradePostsApi.apply(req.id, {
       supporterUsername: currentUser.username,
       postId: req.id,
       message: "Ứng tuyển hỗ trợ kỹ thuật"
@@ -166,7 +166,7 @@ function SupportView({ currentUser, addNotification }) {
       return;
     }
 
-    axios.post(`/api/trade-post/apply/${prov.id}`, {
+    tradePostsApi.apply(prov.id, {
       supporterUsername: currentUser.username,
       postId: prov.id,
       message: "Thuê hỗ trợ kỹ thuật"
@@ -231,6 +231,16 @@ function SupportView({ currentUser, addNotification }) {
     }
     return { skills: parsedSkills, bio };
   };
+
+  if (loadingUser) {
+    return (
+      <div className="support-view fade-in" style={{ padding: '30px' }}>
+        <div style={{ textAlign: 'center', padding: '60px 20px', color: 'var(--text-secondary)' }}>
+          <div className="gradient-text" style={{ fontSize: '1.2rem', fontWeight: 'bold' }}>Đang tải thông tin người dùng...</div>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="support-view fade-in" style={{ padding: '30px' }}>
