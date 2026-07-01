@@ -2,6 +2,20 @@
 
 import React, { useState, useEffect } from 'react';
 import axios from 'axios';
+import AppShell, { useAppShell } from '../AppShell';
+
+export default function ResourcePage() {
+  return (
+    <AppShell>
+      <ResourceInner />
+    </AppShell>
+  );
+}
+
+function ResourceInner() {
+  const { currentUser, addNotification } = useAppShell();
+  return <ResourceView currentUser={currentUser} addNotification={addNotification} />;
+}
 
 function ResourceView({ currentUser, addNotification }) {
   const [activeSubTab, setActiveSubTab] = useState('requests'); // requests, provisions
@@ -555,4 +569,3 @@ function ResourceView({ currentUser, addNotification }) {
   );
 }
 
-export default ResourceView;

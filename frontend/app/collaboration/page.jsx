@@ -2,6 +2,20 @@
 
 import React, { useState, useEffect } from 'react';
 import axios from 'axios';
+import AppShell, { useAppShell } from '../AppShell';
+
+export default function CollaborationPage() {
+  return (
+    <AppShell>
+      <CollaborationInner />
+    </AppShell>
+  );
+}
+
+function CollaborationInner() {
+  const { currentUser, addNotification } = useAppShell();
+  return <CollaborationView currentUser={currentUser} addNotification={addNotification} />;
+}
 
 function CollaborationView({ currentUser, addNotification }) {
   const [activeSubTab, setActiveSubTab] = useState('requests'); // requests, provisions
@@ -476,4 +490,3 @@ function CollaborationView({ currentUser, addNotification }) {
   );
 }
 
-export default CollaborationView;

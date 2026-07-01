@@ -1,0 +1,194 @@
+'use client';
+
+import React, { useState, useEffect, createContext, useContext } from 'react';
+import Link from "next/link";
+import { useRouter, usePathname } from "next/navigation";
+import axios from 'axios';
+import Sidebar from './Sidebar';
+
+/* ─── Context ─────────────────────────────────────────── */
+const AppShellContext = createContext(null);
+export const useAppShell = () => useContext(AppShellContext);
+
+/* ─── Header sub-component (formerly Abcd) ────────────── */
+function HeaderActions({ currentUser, setCurrentUser, loadingUser, setLoadingUser }) {
+  const router = useRouter();
+  const [showNotifications, setShowNotifications] = useState(false);
+  const [notifications, setNotifications] = useState([]);
+
+  useEffect(() => {
+    if (!loadingUser && currentUser) {
+      axios.get("/api/notification")
+        .then(res => setNotifications(res.data))
+        .catch(err => console.error("Error fetching notifications:", err));
+    }
+  }, [currentUser, loadingUser]);
+
+  const unreadCount = notifications.filter(n => !n.read).length;
+
+  const handleMarkNotificationRead = (id) => {
+    if (!currentUser || loadingUser) return;
+    if (notifications.find(n => n.id === id)?.isRead) return;
+    axios.post(`/api/notification/${id}/mark-read`).catch(err =>
+      console.error(`Error marking notification ${id} as read:`, err)
+    );
+    setNotifications(prev => prev.map(n => n.id === id ? { ...n, read: true } : n));
+  };
+
+  const handleMarkAllNotificationsRead = () => {
+    if (!currentUser || loadingUser) return;
+    axios.post(`/api/notification/mark-all-read`).catch(err =>
+      console.error("Error marking all notifications as read:", err)
+    );
+    setNotifications(prev => prev.map(n => ({ ...n, read: true })));
+  };
+
+  const handleLogout = () => {
+    axios.post("/logout").then(() => {
+      setLoadingUser(true);
+      setCurrentUser(undefined);
+      window.location.href = '/';
+    }).catch(err => console.error("Error logging out:", err));
+  };
+
+  if (!currentUser) return null;
+
+  return (
+    <>
+      <button className="logout-btn" onClick={handleLogout}>
+        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path><polyline points="16 17 21 12 16 7"></polyline><line x1="21" y1="12" x2="9" y2="12"></line></svg>
+      </button>
+
+      <div className="points-widget" title="Điểm thưởng (Bucket points) dùng để thuê mướn/trao đổi tài nguyên">
+        <span className="points-icon-badge">
+          <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10"></circle><path d="M12 8v8M8 12h8"></path></svg>
+        </span>
+        <span className="points-value">{currentUser?.bucket} <span className="points-label">Pts</span></span>
+      </div>
+
+      <div className="notification-bell-wrapper">
+        <button
+          className={`header-bell-btn ${unreadCount > 0 ? 'has-unread' : ''}`}
+          onClick={() => setShowNotifications(!showNotifications)}
+        >
+          <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path><path d="M13.73 21a2 2 0 0 1-3.46 0"></path></svg>
+          {unreadCount > 0 && <span className="unread-dot"></span>}
+        </button>
+
+        {showNotifications && (
+          <div className="notification-dropdown glass-panel-elevated fade-in">
+            <div className="dropdown-header">
+              <h3>Thông báo</h3>
+              {unreadCount > 0 && (
+                <button className="mark-read-btn" onClick={handleMarkAllNotificationsRead}>Đánh dấu đã đọc</button>
+              )}
+            </div>
+            <div className="dropdown-content">
+              {notifications.map((notif) => (
+                <Link href={notif.url || '/'} key={notif.id} className={`notif-item-link ${notif.isRead ? 'read' : 'unread'}`} onClick={() => handleMarkNotificationRead(notif.id)}>
+                  <div className={`notif-item ${notif.isRead ? 'read' : 'unread'}`}>
+                    <div className="notif-title-row">
+                      <span className="notif-time">{notif.createdAt}</span>
+                    </div>
+                    <p className="notif-title">{notif.content}</p>
+                  </div>
+                </Link>
+              ))}
+              {notifications.length === 0 && (
+                <div className="notif-empty">Không có thông báo nào.</div>
+              )}
+            </div>
+          </div>
+        )}
+      </div>
+
+      <img src={currentUser?.avatarUrl} alt="User profile" className="header-avatar" />
+    </>
+  );
+}
+
+/* ─── Map path → tab name ─────────────────────────────── */
+const pathToTab = {
+  '/': 'dashboard',
+  '/survey': 'survey',
+  '/resource': 'resource',
+  '/support': 'support',
+  '/consultation': 'consultation',
+  '/collaboration': 'collaboration',
+};
+
+const tabTitles = {
+  dashboard: 'Tổng quan',
+  survey: 'Khảo sát cộng đồng (SURVEY)',
+  resource: 'Chia sẻ & Yêu cầu tài nguyên (RESOURCE)',
+  support: 'Hỗ trợ kỹ thuật & Sửa lỗi (SUPPORT)',
+  consultation: 'Tư vấn chuyên môn & Review Code (CONSULTATION)',
+  collaboration: 'Hợp tác xây dựng dự án (COLLABORATION)',
+};
+
+/* ─── AppShell ────────────────────────────────────────── */
+export default function AppShell({ children }) {
+  const router = useRouter();
+  const pathname = usePathname();
+  const activeTab = pathToTab[pathname] || 'dashboard';
+
+  const [loadingUser, setLoadingUser] = useState(true);
+  const [currentUser, setCurrentUser] = useState(undefined);
+  const [roles, setRoles] = useState([]);
+
+  const fetchCurrentUser = () => {
+    axios.get("/api/auth/me")
+      .then((res) => {
+        setCurrentUser(res.data);
+        setRoles(res.data.roles);
+      })
+      .catch((err) => console.error("Error fetching current user:", err))
+      .finally(() => setLoadingUser(false));
+  };
+
+  useEffect(() => {
+    fetchCurrentUser();
+  }, []);
+
+  const addNotification = (notif) => {
+    /* no-op stub for now — kept for API compatibility */
+    console.log("Notification:", notif);
+  };
+
+  return (
+    <AppShellContext.Provider value={{ currentUser, addNotification, loadingUser }}>
+      <div className="app-container">
+        <Sidebar activeTab={activeTab} setActiveTab={() => {}} roles={roles} currentUser={currentUser} />
+        <main className="main-content">
+          <header className="main-header glass-panel">
+            <div className="header-title-wrapper">
+              <h2 className="header-title">{tabTitles[activeTab] || 'ITSharing'}</h2>
+            </div>
+            <div className="header-actions">
+              {currentUser ? (
+                <HeaderActions
+                  currentUser={currentUser}
+                  setCurrentUser={setCurrentUser}
+                  loadingUser={loadingUser}
+                  setLoadingUser={setLoadingUser}
+                />
+              ) : (
+                <>
+                  <div className="login">
+                    <button className="login-btn" onClick={() => router.push('/login')}>Đăng nhập</button>
+                  </div>
+                  <div className="register">
+                    <button className="register-btn" onClick={() => router.push('/register')}>Đăng ký</button>
+                  </div>
+                </>
+              )}
+            </div>
+          </header>
+          <div className="view-content-wrapper">
+            {children}
+          </div>
+        </main>
+      </div>
+    </AppShellContext.Provider>
+  );
+}

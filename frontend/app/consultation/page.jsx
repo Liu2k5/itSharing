@@ -2,6 +2,20 @@
 
 import React, { useState, useEffect } from 'react';
 import axios from 'axios';
+import AppShell, { useAppShell } from '../AppShell';
+
+export default function ConsultationPage() {
+  return (
+    <AppShell>
+      <ConsultationInner />
+    </AppShell>
+  );
+}
+
+function ConsultationInner() {
+  const { currentUser, addNotification } = useAppShell();
+  return <ConsultationView currentUser={currentUser} addNotification={addNotification} />;
+}
 
 function ConsultationView({ currentUser, addNotification }) {
   const [activeSubTab, setActiveSubTab] = useState('requests'); // requests, provisions
@@ -470,4 +484,3 @@ function ConsultationView({ currentUser, addNotification }) {
   );
 }
 
-export default ConsultationView;

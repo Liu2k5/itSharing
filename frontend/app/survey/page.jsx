@@ -2,6 +2,20 @@
 
 import React, { useState, useEffect } from 'react';
 import axios from 'axios';
+import AppShell, { useAppShell } from '../AppShell';
+
+export default function SurveyPage() {
+  return (
+    <AppShell>
+      <SurveyInner />
+    </AppShell>
+  );
+}
+
+function SurveyInner() {
+  const { currentUser, addNotification } = useAppShell();
+  return <SurveyView currentUser={currentUser} addNotification={addNotification} />;
+}
 
 function SurveyView({ currentUser, addNotification }) {
   const [activeSubTab, setActiveSubTab] = useState('requests'); // requests, provisions
@@ -11,10 +25,7 @@ function SurveyView({ currentUser, addNotification }) {
 
   const [surveyRequests, setSurveyRequests] = useState([]);
   const [surveyProvisions, setSurveyProvisions] = useState([]);
-  const [completedSurveyIds, setCompletedSurveyIds] = useState(() => {
-    const saved = localStorage.getItem('completed_surveys');
-    return saved ? JSON.parse(saved) : [];
-  });
+  const [completedSurveyIds, setCompletedSurveyIds] = useState([]);
 
   const handleFetchSurveyRequests = async () => {
     axios.get('/api/trade-post/request/survey')
@@ -29,6 +40,17 @@ function SurveyView({ currentUser, addNotification }) {
   };
 
   useEffect(() => {
+    if (typeof window !== 'undefined') {
+      const saved = window.localStorage.getItem('completed_surveys');
+      if (saved) {
+        try {
+          setCompletedSurveyIds(JSON.parse(saved));
+        } catch {
+          setCompletedSurveyIds([]);
+        }
+      }
+    }
+
     handleFetchSurveyRequests();
     handleFetchProvisions();
   }, []);
@@ -632,4 +654,3 @@ function SurveyView({ currentUser, addNotification }) {
   );
 }
 
-export default SurveyView;

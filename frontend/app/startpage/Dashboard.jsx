@@ -1,21 +1,43 @@
-import React from "react";
-import Introduction from "./Introduction";
-import MemberDashboard from "./MemberDashboard";
-import ModeratorDashboard from "./ModeratorDashboard";
-import AdminDashboard from "./AdminDashboard";
+'use client';
 
-function Dashboard(props) {
-    const { auth, currentUser, db, setTab } = props;
+import React from 'react';
+import { useRouter } from 'next/navigation';
+import { useAppShell } from '../AppShell';
+import Introduction from './Introduction';
+import MemberDashboard from './MemberDashboard';
+import ModeratorDashboard from './ModeratorDashboard';
+import AdminDashboard from './AdminDashboard';
 
+const tabRouteMap = {
+  surveys: '/survey',
+  data: '/resource',
+  gigs: '/support',
+  forum: '/collaboration',
+};
+
+export default function Dashboard({ db }) {
+  const { currentUser, loadingUser } = useAppShell();
+  const router = useRouter();
+
+  const setTab = (tab) => {
+    const route = tabRouteMap[tab];
+    if (route) router.push(route);
+  };
+
+  if (loadingUser) {
     return (
-        <div className="dashboard">
-            {!currentUser && <Introduction auth={auth} currentUser={currentUser} db={db} setTab={setTab} />}
-            {currentUser && currentUser.roles.includes("MEMBER") && <MemberDashboard auth={auth} currentUser={currentUser} db={db} setTab={setTab} />}
-            {currentUser && currentUser.roles.includes("MODERATOR") && <ModeratorDashboard auth={auth} currentUser={currentUser} db={db} setTab={setTab} />}
-            {currentUser && currentUser.roles.includes("ADMIN") && <AdminDashboard auth={auth} currentUser={currentUser} db={db} setTab={setTab} />}
-
-        </div>
+      <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: '50vh', color: 'var(--text-secondary)' }}>
+        <div className="gradient-text" style={{ fontSize: '1.2rem', fontWeight: 'bold' }}>Đang tải thông tin người dùng...</div>
+      </div>
     );
-}
+  }
 
-export default Dashboard;
+  return (
+    <div className="dashboard">
+      {!currentUser && <Introduction />}
+      {currentUser?.roles?.includes('MEMBER') && <MemberDashboard currentUser={currentUser} db={db} setTab={setTab} />}
+      {currentUser?.roles?.includes('MODERATOR') && <ModeratorDashboard currentUser={currentUser} db={db} setTab={setTab} />}
+      {currentUser?.roles?.includes('ADMIN') && <AdminDashboard currentUser={currentUser} db={db} setTab={setTab} />}
+    </div>
+  );
+}

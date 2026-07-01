@@ -1,8 +1,36 @@
 'use client';
 
-import React from 'react';
+import React, { useEffect } from 'react';
 
 function MemberDashboard({ auth, currentUser, db, setTab }) {
+  useEffect(() => {
+    const handleMouseOver = (e) => {
+      const target = e.target.closest('.action-row');
+      if (target) {
+        target.style.background = 'rgba(255,255,255,0.05)';
+        target.style.borderColor = 'var(--primary)';
+        target.style.transform = 'translateX(5px)';
+      }
+    };
+
+    const handleMouseOut = (e) => {
+      const target = e.target.closest('.action-row');
+      if (target) {
+        target.style.background = 'rgba(255,255,255,0.02)';
+        target.style.borderColor = 'var(--border-subtle)';
+        target.style.transform = 'translateX(0)';
+      }
+    };
+
+    document.addEventListener('mouseover', handleMouseOver);
+    document.addEventListener('mouseout', handleMouseOut);
+
+    return () => {
+      document.removeEventListener('mouseover', handleMouseOver);
+      document.removeEventListener('mouseout', handleMouseOut);
+    };
+  }, []);
+
   // CẬP NHẬT: Thêm giá trị mặc định (default values) để tránh lỗi undefined
   // và fallback datasets về resourceProvisions nếu cần
   const {
@@ -267,24 +295,6 @@ const actionRowStyle = {
   cursor: 'pointer',
   transition: 'all 0.2s ease'
 };
-
-// Add CSS hover triggers to simulated objects dynamically
-document.addEventListener('mouseover', function (e) {
-  const target = e.target.closest('.action-row');
-  if (target) {
-    target.style.background = 'rgba(255,255,255,0.05)';
-    target.style.borderColor = 'var(--primary)';
-    target.style.transform = 'translateX(5px)';
-  }
-});
-document.addEventListener('mouseout', function (e) {
-  const target = e.target.closest('.action-row');
-  if (target) {
-    target.style.background = 'rgba(255,255,255,0.02)';
-    target.style.borderColor = 'var(--border-subtle)';
-    target.style.transform = 'translateX(0)';
-  }
-});
 
 const actionIconContainer = (color) => ({
   background: 'rgba(255,255,255,0.03)',

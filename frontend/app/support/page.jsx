@@ -2,6 +2,20 @@
 
 import React, { useState, useEffect } from 'react';
 import axios from 'axios';
+import AppShell, { useAppShell } from '../AppShell';
+
+export default function SupportPage() {
+  return (
+    <AppShell>
+      <SupportInner />
+    </AppShell>
+  );
+}
+
+function SupportInner() {
+  const { currentUser, addNotification } = useAppShell();
+  return <SupportView currentUser={currentUser} addNotification={addNotification} />;
+}
 
 function SupportView({ currentUser, addNotification }) {
   const [activeSubTab, setActiveSubTab] = useState('requests'); // requests, provisions
@@ -533,4 +547,3 @@ function SupportView({ currentUser, addNotification }) {
   );
 }
 
-export default SupportView;

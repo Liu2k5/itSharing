@@ -1,6 +1,10 @@
-import React from 'react';
+'use client';
 
-function Introduction({ onLoginClick, onRegisterClick }) {
+import React from 'react';
+import { useRouter } from 'next/navigation';
+
+function Introduction() {
+  const router = useRouter();
     return (
         <div className="introduction-view fade-in" style={{ padding: '0', minHeight: '100vh' }}>
 
@@ -26,10 +30,10 @@ function Introduction({ onLoginClick, onRegisterClick }) {
                         ITSharing là cộng đồng kết nối các nhà phát triển, sinh viên và chuyên gia IT. Cùng nhau trao đổi dữ liệu, làm khảo sát nhận thưởng, và tìm kiếm cơ hội hợp tác dự án ngay hôm nay!
                     </p>
                     <div style={{ display: 'flex', gap: '16px', justifyContent: 'center' }}>
-                        <button className="btn btn-primary" style={{ padding: '12px 32px', fontSize: '1.1rem' }} onClick={onRegisterClick}>
+                        <button className="btn btn-primary" style={{ padding: '12px 32px', fontSize: '1.1rem' }} onClick={() => router.push('/register')}>
                             Tham gia ngay
                         </button>
-                        <button className="btn btn-outline" style={{ padding: '12px 32px', fontSize: '1.1rem' }} onClick={onLoginClick}>
+                        <button className="btn btn-outline" style={{ padding: '12px 32px', fontSize: '1.1rem' }} onClick={() => router.push('/login')}>
                             Đăng nhập
                         </button>
                     </div>
