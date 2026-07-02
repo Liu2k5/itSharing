@@ -1,23 +1,14 @@
 package com.exe.itsharing.service.trade;
 
-import java.security.Principal;
-
 import org.springframework.stereotype.Service;
 
 import com.exe.itsharing.dto.trade.TradeDto;
-import com.exe.itsharing.entity.task.ApplicationId;
 import com.exe.itsharing.entity.trade.Trade;
-import com.exe.itsharing.entity.trade.TradeBusiness;
 import com.exe.itsharing.entity.trade.TradePost;
 import com.exe.itsharing.entity.user.User;
 import com.exe.itsharing.enums.TradeBusinessStep;
-import com.exe.itsharing.enums.entity.TradePostType;
-import com.exe.itsharing.enums.entity.TradeType;
 import com.exe.itsharing.interfaces.DtoMapping;
 import com.exe.itsharing.repository.trade.TradeRepository;
-import com.exe.itsharing.service.task.ApplicationService;
-import com.exe.itsharing.service.task.EvidenceService;
-import com.exe.itsharing.service.task.TaskService;
 import com.exe.itsharing.service.user.UserService;
 import com.exe.itsharing.util.Utils;
 
@@ -29,9 +20,6 @@ public class TradeService implements DtoMapping<Trade, TradeDto> {
     private final TradeRepository tradeRepository;
     private final UserService userService;
     private final TradePostService tradePostService;
-    private final ApplicationService applicationService;
-    private final TaskService taskService;
-    private final EvidenceService evidenceService;
     private final TradeBusinessService tradeBusinessService;
     private final Utils utils;
 
