@@ -4,9 +4,12 @@ import java.security.Principal;
 import java.util.List;
 
 import org.springframework.stereotype.Service;
+
+import com.exe.itsharing.dto.trade.TradeResourceDto;
 import com.exe.itsharing.dto.trade.TradePostDto;
 import com.exe.itsharing.entity.project.Project;
 import com.exe.itsharing.entity.skill.Skill;
+import com.exe.itsharing.entity.trade.TradeResource;
 import com.exe.itsharing.entity.trade.TradePost;
 import com.exe.itsharing.entity.user.User;
 import com.exe.itsharing.enums.entity.TradePostType;
@@ -30,6 +33,7 @@ public class TradePostService implements DtoMapping<TradePost, TradePostDto> {
     private final UserService userService;
     private final SkillService skillService;
     private final ProjectService projectService;
+    private final TradeResourceService tradeResourceService;
     private final Utils utils;
 
     @Override
@@ -37,6 +41,9 @@ public class TradePostService implements DtoMapping<TradePost, TradePostDto> {
         if (entity == null) {
             return null;
         }
+        List<TradeResourceDto> tradeResourceDtos = entity.getTradeResource().stream()
+            .map(tradeResourceService::toDto)
+            .toList();
         return TradePostDto.builder()
                 .id(entity.getId())
                 .postType(utils.safe(() -> entity.getPostType()))
@@ -51,6 +58,7 @@ public class TradePostService implements DtoMapping<TradePost, TradePostDto> {
                 .applicationLimit(entity.getApplicationLimit())
                 .applicationCount(entity.getApplicationCount())
                 .price(entity.getPrice())
+                .tradeResource(tradeResourceDtos)
                 .approved(entity.isApproved())
                 .createdAt(entity.getCreatedAt())
                 .userFullName(utils.safe(() -> entity.getUser().getFullname()))
@@ -70,9 +78,13 @@ public class TradePostService implements DtoMapping<TradePost, TradePostDto> {
         TradeType type = dto.getTradeType();
         List<Skill> skills = dto.getSkillId()
                                 .stream()
-                                .map(skillId -> skillService.findById(skillId))
+                                .map(skillService::findById)
                                 .toList();
-        Project project = projectService.findById(dto.getProjectId());
+        Project project = projectService.findById(dto.getProjectId());  
+        List<TradeResource> tradeResources = dto.getTradeResource()
+                                .stream()
+                                .map(tradeResourceService::toEntity)
+                                .toList();
 
         return TradePost.builder()
                 .id(dto.getId())
@@ -88,6 +100,7 @@ public class TradePostService implements DtoMapping<TradePost, TradePostDto> {
                 .applicationLimit(dto.getApplicationLimit())
                 .applicationCount(dto.getApplicationCount())
                 .price(dto.getPrice())
+                .tradeResource(tradeResources)
                 .approved(dto.isApproved())
                 .createdAt(dto.getCreatedAt())
                 .build();
@@ -162,7 +175,8 @@ public class TradePostService implements DtoMapping<TradePost, TradePostDto> {
                     .project(project1)
                     .build();
 
-            // OFFER: Cung cấp tài nguyên
+            // OFFER: Cung cấp tài nguyên — kèm attachments (file có thể tải về)
+            List<TradeResource> tradeResources = tradeResourceService.findAll();
             TradePost resourceOffer = TradePost.builder()
                     .postType(TradePostType.OFFER)
                     .user(member2)
@@ -176,6 +190,9 @@ public class TradePostService implements DtoMapping<TradePost, TradePostDto> {
                     .applicationCount(2)
                     .approved(true)
                     .project(project2)
+                    .tradeResource(tradeResources.size() >= 6
+                            ? List.of(tradeResources.get(0), tradeResources.get(1), tradeResources.get(5))
+                            : List.of())
                     .build();
 
             // ===== 3. SUPPORT =====

@@ -1,5 +1,7 @@
 package com.exe.itsharing.entity.trade;
 
+import java.io.Serializable;
+
 import com.exe.itsharing.entity.user.User;
 
 import jakarta.persistence.Entity;
@@ -18,7 +20,7 @@ import lombok.NoArgsConstructor;
 @AllArgsConstructor
 @NoArgsConstructor
 @Builder
-public class Trade {
+public class Trade implements Serializable {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;

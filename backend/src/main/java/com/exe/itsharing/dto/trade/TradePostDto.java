@@ -20,12 +20,12 @@ public class TradePostDto {
     private String title;
     private String content;
     private Integer minutes;
-    private String resourceUrl;
     private Long projectId;
     private LocalDateTime deadline;
     private Integer applicationLimit;
     private Integer applicationCount;
     private Long price;
+    private List<TradeResourceDto> tradeResource;
     private boolean approved;
     private LocalDateTime createdAt;
 

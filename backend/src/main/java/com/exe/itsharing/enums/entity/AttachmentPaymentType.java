@@ -1,5 +1,5 @@
 package com.exe.itsharing.enums.entity;
 
-public enum TradePostResourceType {
+public enum AttachmentPaymentType {
     PAID, FREE
 }

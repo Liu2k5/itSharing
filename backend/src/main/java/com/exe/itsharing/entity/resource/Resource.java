@@ -26,10 +26,6 @@ public class Resource implements Serializable {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @ManyToOne
-    @JoinColumn(name = "username")
-    private User user;
-
     private String mimeType;
 
     private String url;

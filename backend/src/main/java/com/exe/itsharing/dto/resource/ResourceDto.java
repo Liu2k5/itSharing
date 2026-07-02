@@ -9,7 +9,6 @@ import lombok.Getter;
 @Getter
 public class ResourceDto {
     private Long id;
-    private String username;
     private String mimeType;
     private String url;
     private String name;

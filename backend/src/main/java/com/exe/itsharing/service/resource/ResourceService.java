@@ -1,10 +1,11 @@
 package com.exe.itsharing.service.resource;
 
+import java.time.LocalDateTime;
+
 import org.springframework.stereotype.Service;
 
 import com.exe.itsharing.dto.resource.ResourceDto;
 import com.exe.itsharing.entity.resource.Resource;
-import com.exe.itsharing.entity.user.User;
 import com.exe.itsharing.interfaces.DtoMapping;
 import com.exe.itsharing.repository.resource.ResourceRepository;
 import com.exe.itsharing.service.user.UserService;
@@ -26,7 +27,6 @@ public class ResourceService implements DtoMapping<Resource, ResourceDto> {
         }
         return ResourceDto.builder()
                 .id(entity.getId())
-                .username(utils.safe(() -> entity.getUser().getUsername()))
                 .mimeType(entity.getMimeType())
                 .url(entity.getUrl())
                 .name(entity.getName())
@@ -40,10 +40,8 @@ public class ResourceService implements DtoMapping<Resource, ResourceDto> {
         if (dto == null) {
             return null;
         }
-        User user = userService.findById(dto.getUsername());
         return Resource.builder()
                 .id(dto.getId())
-                .user(user)
                 .mimeType(utils.safe(() -> dto.getMimeType()))
                 .url(dto.getUrl())
                 .name(dto.getName())
@@ -54,6 +52,66 @@ public class ResourceService implements DtoMapping<Resource, ResourceDto> {
 
     public Resource findById(Long resourceId) {
         return resourceRepository.findById(resourceId).orElse(null);
+    }
+
+    public void init() {
+        if (resourceRepository.count() == 0) {
+
+            Resource csvDataset = Resource.builder()
+                    .mimeType("text/csv")
+                    .url("https://storage.example.com/datasets/it-salary-survey-2025.csv")
+                    .name("IT Salary Survey 2025.csv")
+                    .size(2_560_000L)
+                    .createdAt(LocalDateTime.now().minusDays(5))
+                    .build();
+
+            Resource trafficSignDataset = Resource.builder()
+                    .mimeType("application/zip")
+                    .url("https://storage.example.com/datasets/traffic-sign-vn.zip")
+                    .name("Traffic Sign Dataset Vietnam.zip")
+                    .size(15_800_000L)
+                    .createdAt(LocalDateTime.now().minusDays(3))
+                    .build();
+
+            Resource reactGuide = Resource.builder()
+                    .mimeType("application/pdf")
+                    .url("https://storage.example.com/guides/react-performance-guide.pdf")
+                    .name("React Performance Optimization Guide.pdf")
+                    .size(1_200_000L)
+                    .createdAt(LocalDateTime.now().minusDays(7))
+                    .build();
+
+            Resource mlPipelineScript = Resource.builder()
+                    .mimeType("text/x-python")
+                    .url("https://storage.example.com/scripts/ml-pipeline.py")
+                    .name("ML Pipeline Training Script.py")
+                    .size(45_000L)
+                    .createdAt(LocalDateTime.now().minusDays(1))
+                    .build();
+
+            Resource penTestReport = Resource.builder()
+                    .mimeType("application/pdf")
+                    .url("https://storage.example.com/reports/pentest-report.pdf")
+                    .name("Security Pentest Report - Sample.pdf")
+                    .size(3_400_000L)
+                    .createdAt(LocalDateTime.now().minusDays(2))
+                    .build();
+
+            Resource ecommerceDataset = Resource.builder()
+                    .mimeType("text/csv")
+                    .url("https://storage.example.com/datasets/ecommerce-behavior.csv")
+                    .name("E-commerce User Behavior Dataset.csv")
+                    .size(8_900_000L)
+                    .createdAt(LocalDateTime.now().minusDays(10))
+                    .build();
+
+            resourceRepository.save(csvDataset);
+            resourceRepository.save(trafficSignDataset);
+            resourceRepository.save(reactGuide);
+            resourceRepository.save(mlPipelineScript);
+            resourceRepository.save(penTestReport);
+            resourceRepository.save(ecommerceDataset);
+        }
     }
 
 
