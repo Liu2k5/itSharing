@@ -52,12 +52,22 @@ public class EvidenceService implements DtoMapping<Evidence, EvidenceDto> {
         return taskEvidenceRepository.findAll();
     }
 
-    public void submit(EvidenceDto evidenceDto, Principal principal) {
+    public void submit(Long tradeId, EvidenceDto evidenceDto, Principal principal) {
         if (principal == null) {
             throw new IllegalArgumentException("Principal cannot be null");
         }
         Evidence evidence = toEntity(evidenceDto);
+
+        Trade trade = tradeService.findById(tradeId);
+        if (trade == null) {
+            throw new IllegalArgumentException("Trade not found with id: " + tradeId);
+        }
+        evidence.setTrade(trade);
         taskEvidenceRepository.save(evidence);
+    }
+
+    public boolean existsByTrade_Id(Long id) {
+        return taskEvidenceRepository.existsByTrade_Id(id);
     }
 
 }

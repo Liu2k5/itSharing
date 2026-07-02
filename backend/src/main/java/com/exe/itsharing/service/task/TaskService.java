@@ -212,4 +212,8 @@ public class TaskService implements DtoMapping<Task, TaskDto> {
         };
     }
 
+    public boolean existsByTrade_Id(Long tradeId) {
+        return taskRepository.existsByTrade_Id(tradeId);
+    }
+
 }

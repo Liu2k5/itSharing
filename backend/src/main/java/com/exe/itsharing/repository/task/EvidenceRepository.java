@@ -6,4 +6,6 @@ import com.exe.itsharing.entity.task.Evidence;
 
 public interface EvidenceRepository extends JpaRepository<Evidence, Long> {
 
+    boolean existsByTrade_Id(Long id);
+
 }

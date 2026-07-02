@@ -418,5 +418,8 @@ public class TradePostService implements DtoMapping<TradePost, TradePostDto> {
         tradePostRepository.save(tradePost);
     }
 
+    public boolean existsById(Long tradePostId) {
+        return tradePostRepository.existsById(tradePostId);
+    }
 
 }

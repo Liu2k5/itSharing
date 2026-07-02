@@ -2,13 +2,18 @@ package com.exe.itsharing.entity.trade;
 
 import java.io.Serializable;
 
+import com.exe.itsharing.enums.TradeBusinessAction;
+import com.exe.itsharing.enums.TradeBusinessStep;
 import com.exe.itsharing.enums.entity.TradePostType;
 import com.exe.itsharing.enums.entity.TradeType;
 
-import jakarta.persistence.EmbeddedId;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.Table;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -19,19 +24,21 @@ import lombok.NoArgsConstructor;
 @AllArgsConstructor
 @NoArgsConstructor
 @Builder
+@Table(uniqueConstraints = {@jakarta.persistence.UniqueConstraint(columnNames = {"postType", "tradeType", "currentStep", "action"})})
 public class TradeBusiness implements Serializable {
-    @EmbeddedId
-    private TradeBusinessId id;
-    
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+
     @Enumerated(EnumType.STRING)
     private TradePostType postType;
 
     @Enumerated(EnumType.STRING)
     private TradeType tradeType;
 
-    private Boolean hasApplication;
+    private TradeBusinessStep currentStep;
 
-    private Boolean hasTask;
+    private TradeBusinessAction action;
 
-    private Boolean hasResource;
+    private TradeBusinessStep nextStep;
 }

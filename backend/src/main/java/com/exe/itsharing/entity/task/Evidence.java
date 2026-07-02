@@ -36,5 +36,7 @@ public class Evidence {
     @OneToMany(cascade = CascadeType.ALL)
     private List<Resource> resource;
 
+    private Boolean approved;
+
     private LocalDateTime submittedAt;
 }

@@ -8,12 +8,16 @@ import org.springframework.stereotype.Service;
 import com.exe.itsharing.dto.task.ApplicationDto;
 import com.exe.itsharing.entity.task.Application;
 import com.exe.itsharing.entity.task.ApplicationId;
+import com.exe.itsharing.entity.trade.Trade;
 import com.exe.itsharing.entity.trade.TradePost;
 import com.exe.itsharing.entity.user.User;
+import com.exe.itsharing.enums.TradeBusinessStep;
 import com.exe.itsharing.enums.entity.Role;
+import com.exe.itsharing.enums.entity.TradePostType;
 import com.exe.itsharing.interfaces.DtoMapping;
 import com.exe.itsharing.repository.task.ApplicationRepository;
 import com.exe.itsharing.service.trade.TradePostService;
+import com.exe.itsharing.service.trade.TradeService;
 import com.exe.itsharing.service.user.UserService;
 import com.exe.itsharing.util.Utils;
 
@@ -26,6 +30,7 @@ public class ApplicationService implements DtoMapping<Application, ApplicationDt
     private final ApplicationRepository applicationRepository;
     private final UserService userService;
     private final TradePostService tradePostService;
+    private final TradeService tradeService;
     private final Utils utils;
 
     @Override
@@ -112,7 +117,26 @@ public class ApplicationService implements DtoMapping<Application, ApplicationDt
             createApplication(applicationDto, principal);
             tradePost.setApplicationCount(tradePost.getApplicationCount() + 1);
             tradePostService.save(tradePost);
-            
+
+            User fromUser = null;
+            User toUser = null;
+            if (tradePost.getPostType().equals(TradePostType.OFFER)) {
+                fromUser = userService.findById(principal.getName());
+                toUser = tradePost.getUser();
+            } else if (tradePost.getPostType().equals(TradePostType.REQUEST)) {
+                fromUser = tradePost.getUser();
+                toUser = userService.findById(principal.getName());
+            }
+            TradeBusinessStep businessStep = TradeBusinessStep.APPLICATION;
+
+            Trade trade = Trade.builder()
+                    .tradePost(tradePost)
+                    .fromUser(fromUser)
+                    .toUser(toUser)
+                    .businessStep(businessStep)
+                    .build();
+            tradeService.save(trade);
+
         } catch (Exception e) {
             throw new RuntimeException("Loi khi ung tuyen: " + e.getMessage());
         }
@@ -204,5 +228,9 @@ public class ApplicationService implements DtoMapping<Application, ApplicationDt
 
     public Application findById(Long applicationId) {
         return applicationRepository.findById(applicationId).orElse(null);
+    }
+
+    public boolean existsById(ApplicationId applicationId) {
+        return applicationRepository.existsById(applicationId);
     }
 }

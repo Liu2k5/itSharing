@@ -4,6 +4,7 @@ import java.security.Principal;
 import java.util.List;
 
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -26,8 +27,8 @@ public class EvidenceController {
         return evidenceService.findAll().stream().map(evidenceService::toDto).toList();
     }
 
-    @PostMapping
-    public void submitEvidence(@RequestBody EvidenceDto evidenceDto, Principal principal) {
-        evidenceService.submit(evidenceDto, principal);
+    @PostMapping("/{tradeId}")
+    public void submit(@PathVariable Long tradeId, @RequestBody EvidenceDto evidenceDto, Principal principal) {
+        evidenceService.submit(tradeId, evidenceDto, principal);
     }
 }

@@ -14,7 +14,6 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.exe.itsharing.config.Urls;
-import com.exe.itsharing.dto.task.ApplicationDto;
 import com.exe.itsharing.dto.trade.TradePostDto;
 import com.exe.itsharing.service.task.ApplicationService;
 import com.exe.itsharing.service.trade.TradePostService;
@@ -49,12 +48,6 @@ public class TradePostController {
     @DeleteMapping("/{id}")
     public void deleteTradePost(@PathVariable Long id, Principal principal) {
         tradePostService.delete(id, principal);
-    }
-
-
-    @PostMapping("/apply/{tradePostId}")
-    public void applyToTradePost(@PathVariable Long tradePostId, @RequestBody ApplicationDto applicationDto, Principal principal) {
-        applicationService.apply(tradePostId, applicationDto, principal);
     }
 
 }

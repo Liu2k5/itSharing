@@ -1,0 +1,487 @@
+package com.exe.itsharing.service.trade;
+
+import java.util.List;
+
+import org.springframework.stereotype.Service;
+
+import com.exe.itsharing.dto.trade.TradeBusinessDto;
+import com.exe.itsharing.entity.trade.TradeBusiness;
+import com.exe.itsharing.enums.TradeBusinessAction;
+import com.exe.itsharing.enums.TradeBusinessStep;
+import com.exe.itsharing.enums.entity.TradePostType;
+import com.exe.itsharing.enums.entity.TradeType;
+import com.exe.itsharing.interfaces.DtoMapping;
+import com.exe.itsharing.repository.trade.TradeBusinessRepository;
+
+import lombok.RequiredArgsConstructor;
+
+@Service
+@RequiredArgsConstructor
+public class TradeBusinessService implements DtoMapping<TradeBusiness, TradeBusinessDto> {
+    private final TradeBusinessRepository tradeBusinessRepository;
+
+    @Override
+    public TradeBusinessDto toDto(TradeBusiness entity) {
+        if (entity == null) {
+            return null;
+        }
+        return TradeBusinessDto.builder()
+                .postType(entity.getPostType())
+                .tradeType(entity.getTradeType())
+                .currentStep(entity.getCurrentStep())
+                .action(entity.getAction())
+                .nextStep(entity.getNextStep())
+                .build();
+    }
+
+    @Override
+    public TradeBusiness toEntity(TradeBusinessDto dto) {
+        if (dto == null) {
+            return null;
+        }
+        return TradeBusiness.builder()
+                .postType(dto.getPostType())
+                .tradeType(dto.getTradeType())
+                .currentStep(dto.getCurrentStep())
+                .action(dto.getAction())
+                .nextStep(dto.getNextStep())
+                .build();
+    }
+
+    public void init() {
+        if (tradeBusinessRepository.count() == 0) {
+                TradeBusiness surveyRequestEvidenceSent = TradeBusiness.builder()
+                        .postType(TradePostType.REQUEST)
+                        .tradeType(TradeType.SURVEY)
+                        .currentStep(TradeBusinessStep.NEW)
+                        .action(TradeBusinessAction.SEND_EVIDENCE)
+                        .nextStep(TradeBusinessStep.COMPLETION_PENDING)
+                        .build();
+                TradeBusiness surveyRequestEvidenceApproved = TradeBusiness.builder()
+                        .postType(TradePostType.REQUEST)
+                        .tradeType(TradeType.SURVEY)
+                        .currentStep(TradeBusinessStep.COMPLETION_PENDING)
+                        .action(TradeBusinessAction.APPROVE_EVIDENCE)
+                        .nextStep(TradeBusinessStep.COMPLETION)
+                        .build();
+                TradeBusiness surveyRequestEvidenceRejected = TradeBusiness.builder()
+                        .postType(TradePostType.REQUEST)
+                        .tradeType(TradeType.SURVEY)
+                        .currentStep(TradeBusinessStep.COMPLETION_PENDING)
+                        .action(TradeBusinessAction.REJECT_EVIDENCE)
+                        .nextStep(TradeBusinessStep.TASK)
+                        .build();
+
+
+                TradeBusiness surveyOfferTaskSent = TradeBusiness.builder()
+                    .postType(TradePostType.OFFER)
+                    .tradeType(TradeType.SURVEY)
+                    .currentStep(TradeBusinessStep.NEW)
+                    .action(TradeBusinessAction.SEND_TASK)
+                    .nextStep(TradeBusinessStep.TASK_PENDING)
+                    .build();
+                TradeBusiness surveyOfferTaskApproved = TradeBusiness.builder()
+                    .postType(TradePostType.OFFER)
+                    .tradeType(TradeType.SURVEY)
+                    .currentStep(TradeBusinessStep.TASK_PENDING)
+                    .action(TradeBusinessAction.APPROVE_TASK)
+                    .nextStep(TradeBusinessStep.TASK)
+                    .build();
+                TradeBusiness surveyOfferTaskRejected = TradeBusiness.builder()
+                    .postType(TradePostType.OFFER)
+                    .tradeType(TradeType.SURVEY)
+                    .currentStep(TradeBusinessStep.TASK_PENDING)
+                    .action(TradeBusinessAction.REJECT_TASK)
+                    .nextStep(TradeBusinessStep.NEW)
+                    .build();
+                TradeBusiness surveyOfferEvidenceSent = TradeBusiness.builder()
+                    .postType(TradePostType.OFFER)
+                    .tradeType(TradeType.SURVEY)
+                    .currentStep(TradeBusinessStep.TASK)
+                    .action(TradeBusinessAction.SEND_EVIDENCE)
+                    .nextStep(TradeBusinessStep.COMPLETION_PENDING)
+                    .build();
+                TradeBusiness surveyOfferEvidenceApproved = TradeBusiness.builder()
+                    .postType(TradePostType.OFFER)
+                    .tradeType(TradeType.SURVEY)
+                    .currentStep(TradeBusinessStep.COMPLETION_PENDING)
+                    .action(TradeBusinessAction.APPROVE_EVIDENCE)
+                    .nextStep(TradeBusinessStep.COMPLETION)
+                    .build();
+                TradeBusiness surveyOfferEvidenceRejected = TradeBusiness.builder()
+                    .postType(TradePostType.OFFER)
+                    .tradeType(TradeType.SURVEY)
+                    .currentStep(TradeBusinessStep.COMPLETION_PENDING)
+                    .action(TradeBusinessAction.REJECT_EVIDENCE)
+                    .nextStep(TradeBusinessStep.TASK)
+                    .build();
+
+
+                TradeBusiness resourceRequestApplicationSent = TradeBusiness.builder()
+                    .postType(TradePostType.REQUEST)
+                    .tradeType(TradeType.RESOURCE)
+                    .currentStep(TradeBusinessStep.NEW)
+                    .action(TradeBusinessAction.SEND_APPLICATION)
+                    .nextStep(TradeBusinessStep.APPLICATION_PENDING)
+                    .build();
+                TradeBusiness resourceRequestApplicationApproved = TradeBusiness.builder()
+                    .postType(TradePostType.REQUEST)
+                    .tradeType(TradeType.RESOURCE)
+                    .currentStep(TradeBusinessStep.APPLICATION_PENDING)
+                    .action(TradeBusinessAction.APPROVE_APPLICATION)
+                    .nextStep(TradeBusinessStep.APPLICATION)
+                    .build();
+                TradeBusiness resourceRequestApplicationRejected = TradeBusiness.builder()
+                    .postType(TradePostType.REQUEST)
+                    .tradeType(TradeType.RESOURCE)
+                    .currentStep(TradeBusinessStep.APPLICATION_PENDING)
+                    .action(TradeBusinessAction.REJECT_APPLICATION)
+                    .nextStep(TradeBusinessStep.NEW)
+                    .build();
+                TradeBusiness resourceRequestEvidenceSent = TradeBusiness.builder()
+                    .postType(TradePostType.REQUEST)
+                    .tradeType(TradeType.RESOURCE)
+                    .currentStep(TradeBusinessStep.APPLICATION)
+                    .action(TradeBusinessAction.SEND_EVIDENCE)
+                    .nextStep(TradeBusinessStep.COMPLETION_PENDING)
+                    .build();
+                TradeBusiness resourceRequestEvidenceApproved = TradeBusiness.builder()
+                    .postType(TradePostType.REQUEST)
+                    .tradeType(TradeType.RESOURCE)
+                    .currentStep(TradeBusinessStep.COMPLETION_PENDING)
+                    .action(TradeBusinessAction.APPROVE_EVIDENCE)
+                    .nextStep(TradeBusinessStep.COMPLETION)
+                    .build();
+                TradeBusiness resourceRequestEvidenceRejected = TradeBusiness.builder()
+                    .postType(TradePostType.REQUEST)
+                    .tradeType(TradeType.RESOURCE)
+                    .currentStep(TradeBusinessStep.COMPLETION_PENDING)
+                    .action(TradeBusinessAction.REJECT_EVIDENCE)
+                    .nextStep(TradeBusinessStep.APPLICATION)
+                    .build();
+
+
+                TradeBusiness resourceOfferComplete = TradeBusiness.builder()
+                    .postType(TradePostType.OFFER)
+                    .tradeType(TradeType.RESOURCE)
+                    .currentStep(TradeBusinessStep.NEW)
+                    .action(TradeBusinessAction.APPROVE_EVIDENCE)
+                    .build();
+
+
+                TradeBusiness supportRequestApplicationSent = TradeBusiness.builder()
+                    .postType(TradePostType.REQUEST)
+                    .tradeType(TradeType.SUPPORT)
+                    .currentStep(TradeBusinessStep.NEW)
+                    .action(TradeBusinessAction.SEND_APPLICATION)
+                    .nextStep(TradeBusinessStep.APPLICATION_PENDING)
+                    .build();
+                TradeBusiness supportRequestApplicationApproved = TradeBusiness.builder()
+                    .postType(TradePostType.REQUEST)
+                    .tradeType(TradeType.SUPPORT)
+                    .currentStep(TradeBusinessStep.APPLICATION_PENDING)
+                    .action(TradeBusinessAction.APPROVE_APPLICATION)
+                    .nextStep(TradeBusinessStep.APPLICATION)
+                    .build();
+                TradeBusiness supportRequestApplicationRejected = TradeBusiness.builder()
+                    .postType(TradePostType.REQUEST)
+                    .tradeType(TradeType.SUPPORT)
+                    .currentStep(TradeBusinessStep.APPLICATION_PENDING)
+                    .action(TradeBusinessAction.REJECT_APPLICATION)
+                    .nextStep(TradeBusinessStep.NEW)
+                    .build();
+                TradeBusiness supportRequestTaskSent = TradeBusiness.builder()
+                    .postType(TradePostType.REQUEST)
+                    .tradeType(TradeType.SUPPORT)
+                    .currentStep(TradeBusinessStep.APPLICATION)
+                    .action(TradeBusinessAction.SEND_TASK)
+                    .nextStep(TradeBusinessStep.TASK_PENDING)
+                    .build();
+                TradeBusiness supportRequestTaskApproved = TradeBusiness.builder()
+                    .postType(TradePostType.REQUEST)
+                    .tradeType(TradeType.SUPPORT)
+                    .currentStep(TradeBusinessStep.TASK_PENDING)
+                    .action(TradeBusinessAction.APPROVE_TASK)
+                    .nextStep(TradeBusinessStep.TASK)
+                    .build();
+                TradeBusiness supportRequestTaskRejected = TradeBusiness.builder()
+                    .postType(TradePostType.REQUEST)
+                    .tradeType(TradeType.SUPPORT)
+                    .currentStep(TradeBusinessStep.TASK_PENDING)
+                    .action(TradeBusinessAction.REJECT_TASK)
+                    .nextStep(TradeBusinessStep.APPLICATION)
+                    .build();
+                TradeBusiness supportRequestEvidenceSent = TradeBusiness.builder()
+                    .postType(TradePostType.REQUEST)
+                    .tradeType(TradeType.SUPPORT)
+                    .currentStep(TradeBusinessStep.TASK)
+                    .action(TradeBusinessAction.SEND_EVIDENCE)
+                    .nextStep(TradeBusinessStep.COMPLETION_PENDING)
+                    .build();
+                TradeBusiness supportRequestEvidenceApproved = TradeBusiness.builder()
+                    .postType(TradePostType.REQUEST)
+                    .tradeType(TradeType.SUPPORT)
+                    .currentStep(TradeBusinessStep.COMPLETION_PENDING)
+                    .action(TradeBusinessAction.APPROVE_EVIDENCE)
+                    .nextStep(TradeBusinessStep.COMPLETION)
+                    .build();
+                TradeBusiness supportRequestEvidenceRejected = TradeBusiness.builder()
+                    .postType(TradePostType.REQUEST)
+                    .tradeType(TradeType.SUPPORT)
+                    .currentStep(TradeBusinessStep.COMPLETION_PENDING)
+                    .action(TradeBusinessAction.REJECT_EVIDENCE)
+                    .nextStep(TradeBusinessStep.TASK)
+                    .build();
+
+
+                TradeBusiness supportOfferTaskSent = TradeBusiness.builder()
+                    .postType(TradePostType.OFFER)
+                    .tradeType(TradeType.SUPPORT)
+                    .currentStep(TradeBusinessStep.NEW)
+                    .action(TradeBusinessAction.SEND_TASK)
+                    .nextStep(TradeBusinessStep.TASK_PENDING)
+                    .build();
+                TradeBusiness supportOfferTaskApproved = TradeBusiness.builder()
+                    .postType(TradePostType.OFFER)
+                    .tradeType(TradeType.SUPPORT)
+                    .currentStep(TradeBusinessStep.TASK_PENDING)
+                    .action(TradeBusinessAction.APPROVE_TASK)
+                    .nextStep(TradeBusinessStep.TASK)
+                    .build();
+                TradeBusiness supportOfferTaskRejected = TradeBusiness.builder()
+                    .postType(TradePostType.OFFER)
+                    .tradeType(TradeType.SUPPORT)
+                    .currentStep(TradeBusinessStep.TASK_PENDING)
+                    .action(TradeBusinessAction.REJECT_TASK)
+                    .nextStep(TradeBusinessStep.NEW)
+                    .build();
+                TradeBusiness supportOfferEvidenceSent = TradeBusiness.builder()
+                    .postType(TradePostType.OFFER)
+                    .tradeType(TradeType.SUPPORT)
+                    .currentStep(TradeBusinessStep.TASK_PENDING)
+                    .action(TradeBusinessAction.SEND_EVIDENCE)
+                    .nextStep(TradeBusinessStep.COMPLETION_PENDING)
+                    .build();
+                TradeBusiness supportOfferEvidenceApproved = TradeBusiness.builder()
+                    .postType(TradePostType.OFFER)
+                    .tradeType(TradeType.SUPPORT)
+                    .currentStep(TradeBusinessStep.COMPLETION_PENDING)
+                    .action(TradeBusinessAction.APPROVE_EVIDENCE)
+                    .nextStep(TradeBusinessStep.COMPLETION)
+                    .build();
+                TradeBusiness supportOfferEvidenceRejected = TradeBusiness.builder()
+                    .postType(TradePostType.OFFER)
+                    .tradeType(TradeType.SUPPORT)
+                    .currentStep(TradeBusinessStep.COMPLETION_PENDING)
+                    .action(TradeBusinessAction.REJECT_EVIDENCE)
+                    .nextStep(TradeBusinessStep.TASK)
+                    .build();
+                    
+
+                TradeBusiness consultationRequestApplicationSent = TradeBusiness.builder()
+                    .postType(TradePostType.REQUEST)
+                    .tradeType(TradeType.CONSULTATION)
+                    .currentStep(TradeBusinessStep.NEW)
+                    .action(TradeBusinessAction.SEND_APPLICATION)
+                    .nextStep(TradeBusinessStep.APPLICATION_PENDING)
+                    .build();
+                TradeBusiness consultationRequestApplicationApproved = TradeBusiness.builder()
+                    .postType(TradePostType.REQUEST)
+                    .tradeType(TradeType.CONSULTATION)
+                    .currentStep(TradeBusinessStep.APPLICATION_PENDING)
+                    .action(TradeBusinessAction.APPROVE_APPLICATION)
+                    .nextStep(TradeBusinessStep.APPLICATION)
+                    .build();
+                TradeBusiness consultationRequestApplicationRejected = TradeBusiness.builder()
+                    .postType(TradePostType.REQUEST)
+                    .tradeType(TradeType.CONSULTATION)
+                    .currentStep(TradeBusinessStep.APPLICATION_PENDING)
+                    .action(TradeBusinessAction.REJECT_APPLICATION)
+                    .nextStep(TradeBusinessStep.NEW)
+                    .build();
+                TradeBusiness consultationRequestTaskSent = TradeBusiness.builder()
+                    .postType(TradePostType.REQUEST)
+                    .tradeType(TradeType.CONSULTATION)
+                    .currentStep(TradeBusinessStep.APPLICATION)
+                    .action(TradeBusinessAction.SEND_APPLICATION)
+                    .nextStep(TradeBusinessStep.TASK_PENDING)
+                    .build();
+                TradeBusiness consultationRequestTaskApproved = TradeBusiness.builder()
+                    .postType(TradePostType.REQUEST)
+                    .tradeType(TradeType.CONSULTATION)
+                    .currentStep(TradeBusinessStep.TASK_PENDING)
+                    .action(TradeBusinessAction.APPROVE_TASK)
+                    .nextStep(TradeBusinessStep.TASK)
+                    .build();
+                TradeBusiness consultationRequestTaskRejected = TradeBusiness.builder()
+                    .postType(TradePostType.REQUEST)
+                    .tradeType(TradeType.CONSULTATION)
+                    .currentStep(TradeBusinessStep.TASK_PENDING)
+                    .action(TradeBusinessAction.REJECT_TASK)
+                    .nextStep(TradeBusinessStep.APPLICATION)
+                    .build();
+                TradeBusiness consultationRequestEvidenceSent = TradeBusiness.builder()
+                    .postType(TradePostType.REQUEST)
+                    .tradeType(TradeType.CONSULTATION)
+                    .currentStep(TradeBusinessStep.TASK)
+                    .action(TradeBusinessAction.SEND_EVIDENCE)
+                    .nextStep(TradeBusinessStep.COMPLETION_PENDING)
+                    .build();
+                TradeBusiness consultationRequestEvidenceApproved = TradeBusiness.builder()
+                    .postType(TradePostType.REQUEST)
+                    .tradeType(TradeType.CONSULTATION)
+                    .currentStep(TradeBusinessStep.COMPLETION_PENDING)
+                    .action(TradeBusinessAction.APPROVE_EVIDENCE)
+                    .nextStep(TradeBusinessStep.COMPLETION)
+                    .build();
+                TradeBusiness consultationRequestRejected = TradeBusiness.builder()
+                    .postType(TradePostType.REQUEST)
+                    .tradeType(TradeType.CONSULTATION)
+                    .currentStep(TradeBusinessStep.COMPLETION_PENDING)
+                    .action(TradeBusinessAction.REJECT_EVIDENCE)
+                    .nextStep(TradeBusinessStep.TASK)
+                    .build();
+
+
+                TradeBusiness consultationOfferTaskSent = TradeBusiness.builder()
+                    .postType(TradePostType.OFFER)
+                    .tradeType(TradeType.CONSULTATION)
+                    .currentStep(TradeBusinessStep.NEW)
+                    .action(TradeBusinessAction.SEND_TASK)
+                    .nextStep(TradeBusinessStep.TASK_PENDING)
+                    .build();
+                TradeBusiness consultationOfferTaskApproved = TradeBusiness.builder()
+                    .postType(TradePostType.OFFER)
+                    .tradeType(TradeType.CONSULTATION)
+                    .currentStep(TradeBusinessStep.TASK_PENDING)
+                    .action(TradeBusinessAction.APPROVE_TASK)
+                    .nextStep(TradeBusinessStep.TASK)
+                    .build();
+                TradeBusiness consultationOfferTaskRejected = TradeBusiness.builder()
+                    .postType(TradePostType.OFFER)
+                    .tradeType(TradeType.CONSULTATION)
+                    .currentStep(TradeBusinessStep.TASK_PENDING)
+                    .action(TradeBusinessAction.REJECT_TASK)
+                    .nextStep(TradeBusinessStep.NEW)
+                    .build();
+                TradeBusiness consultationOfferEvidenceSent = TradeBusiness.builder()
+                    .postType(TradePostType.OFFER)
+                    .tradeType(TradeType.CONSULTATION)
+                    .currentStep(TradeBusinessStep.TASK_PENDING)
+                    .action(TradeBusinessAction.SEND_EVIDENCE)
+                    .nextStep(TradeBusinessStep.COMPLETION_PENDING)
+                    .build();
+                TradeBusiness consultationOfferEvidenceApproved = TradeBusiness.builder()
+                    .postType(TradePostType.OFFER)
+                    .tradeType(TradeType.CONSULTATION)
+                    .currentStep(TradeBusinessStep.COMPLETION_PENDING)
+                    .action(TradeBusinessAction.APPROVE_EVIDENCE)
+                    .nextStep(TradeBusinessStep.COMPLETION)
+                    .build();
+                TradeBusiness consultationOfferEvidenceRejected = TradeBusiness.builder()
+                    .postType(TradePostType.OFFER)
+                    .tradeType(TradeType.CONSULTATION)
+                    .currentStep(TradeBusinessStep.COMPLETION_PENDING)
+                    .action(TradeBusinessAction.REJECT_EVIDENCE)
+                    .nextStep(TradeBusinessStep.TASK)
+                    .build();
+
+
+                TradeBusiness collaborationRequestApplicationSent = TradeBusiness.builder()
+                    .postType(TradePostType.REQUEST)
+                    .tradeType(TradeType.COLLABORATION)
+                    .currentStep(TradeBusinessStep.NEW)
+                    .action(TradeBusinessAction.SEND_APPLICATION)
+                    .nextStep(TradeBusinessStep.APPLICATION_PENDING)
+                    .build();
+                TradeBusiness collaborationRequestApplicationApproved = TradeBusiness.builder()
+                    .postType(TradePostType.REQUEST)
+                    .tradeType(TradeType.COLLABORATION)
+                    .currentStep(TradeBusinessStep.APPLICATION_PENDING)
+                    .action(TradeBusinessAction.APPROVE_APPLICATION)
+                    .nextStep(TradeBusinessStep.APPLICATION)
+                    .build();
+                TradeBusiness collaborationRequestApplicationRejected = TradeBusiness.builder()
+                    .postType(TradePostType.REQUEST)
+                    .tradeType(TradeType.COLLABORATION)
+                    .currentStep(TradeBusinessStep.APPLICATION_PENDING)
+                    .action(TradeBusinessAction.REJECT_APPLICATION)
+                    .nextStep(TradeBusinessStep.NEW)
+                    .build();
+                TradeBusiness collaborationRequestTaskSent = TradeBusiness.builder()
+                    .postType(TradePostType.REQUEST)
+                    .tradeType(TradeType.COLLABORATION)
+                    .currentStep(TradeBusinessStep.APPLICATION)
+                    .action(TradeBusinessAction.SEND_TASK)
+                    .nextStep(TradeBusinessStep.COMPLETION_PENDING)
+                    .build();
+                TradeBusiness collaborationRequestTaskApproved = TradeBusiness.builder()
+                    .postType(TradePostType.REQUEST)
+                    .tradeType(TradeType.COLLABORATION)
+                    .currentStep(TradeBusinessStep.COMPLETION_PENDING)
+                    .action(TradeBusinessAction.APPROVE_TASK)
+                    .nextStep(TradeBusinessStep.COMPLETION)
+                    .build();
+                TradeBusiness collaborationRequestTaskRejected = TradeBusiness.builder()
+                    .postType(TradePostType.REQUEST)
+                    .tradeType(TradeType.COLLABORATION)
+                    .currentStep(TradeBusinessStep.COMPLETION_PENDING)
+                    .action(TradeBusinessAction.REJECT_TASK)
+                    .nextStep(TradeBusinessStep.APPLICATION)
+                    .build();
+
+
+                TradeBusiness collaborationOfferTaskSent = TradeBusiness.builder()
+                    .postType(TradePostType.OFFER)
+                    .tradeType(TradeType.COLLABORATION)
+                    .currentStep(TradeBusinessStep.NEW)
+                    .action(TradeBusinessAction.SEND_TASK)
+                    .nextStep(TradeBusinessStep.COMPLETION_PENDING)
+                    .build();
+                TradeBusiness collaborationOfferTaskApproved = TradeBusiness.builder()
+                    .postType(TradePostType.OFFER)
+                    .tradeType(TradeType.COLLABORATION)
+                    .currentStep(TradeBusinessStep.COMPLETION_PENDING)
+                    .action(TradeBusinessAction.APPROVE_TASK)
+                    .nextStep(TradeBusinessStep.COMPLETION)
+                    .build();
+                TradeBusiness collaborationOfferTaskRejected = TradeBusiness.builder()
+                    .postType(TradePostType.OFFER)
+                    .tradeType(TradeType.COLLABORATION)
+                    .currentStep(TradeBusinessStep.COMPLETION_PENDING)
+                    .action(TradeBusinessAction.REJECT_TASK)
+                    .nextStep(TradeBusinessStep.NEW)
+                    .build();
+
+
+
+
+            tradeBusinessRepository.saveAll(List.of(
+                surveyRequestEvidenceSent, surveyRequestEvidenceApproved, surveyRequestEvidenceRejected,
+                surveyOfferTaskSent, surveyOfferTaskApproved, surveyOfferTaskRejected,
+                surveyOfferEvidenceSent, surveyOfferEvidenceApproved, surveyOfferEvidenceRejected,
+                resourceRequestApplicationSent, resourceRequestApplicationApproved, resourceRequestApplicationRejected,
+                resourceRequestEvidenceSent, resourceRequestEvidenceApproved, resourceRequestEvidenceRejected,
+                resourceOfferComplete,
+                supportRequestApplicationSent, supportRequestApplicationApproved, supportRequestApplicationRejected,
+                supportRequestTaskSent, supportRequestTaskApproved, supportRequestTaskRejected,
+                supportRequestEvidenceSent, supportRequestEvidenceApproved, supportRequestEvidenceRejected,
+                supportOfferTaskSent, supportOfferTaskApproved, supportOfferTaskRejected,
+                supportOfferEvidenceSent, supportOfferEvidenceApproved, supportOfferEvidenceRejected,
+                consultationRequestApplicationSent, consultationRequestApplicationApproved, consultationRequestApplicationRejected,
+                consultationRequestTaskSent, consultationRequestTaskApproved, consultationRequestTaskRejected,
+                consultationRequestEvidenceSent, consultationRequestEvidenceApproved, consultationRequestRejected,
+                consultationOfferTaskSent, consultationOfferTaskApproved, consultationOfferTaskRejected,
+                consultationOfferEvidenceSent, consultationOfferEvidenceApproved, consultationOfferEvidenceRejected,
+                collaborationRequestApplicationSent, collaborationRequestApplicationApproved, collaborationRequestApplicationRejected,
+                collaborationRequestTaskSent, collaborationRequestTaskApproved, collaborationRequestTaskRejected,
+                collaborationOfferTaskSent, collaborationOfferTaskApproved, collaborationOfferTaskRejected
+            ));
+        }
+    }
+
+    public TradeBusiness findByPostTypeAndTradeType(TradePostType postType, TradeType tradeType) {
+        return tradeBusinessRepository.findByPostTypeAndTradeType(postType, tradeType);
+    }
+
+}
