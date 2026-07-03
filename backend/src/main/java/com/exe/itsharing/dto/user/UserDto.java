@@ -21,6 +21,7 @@ public class UserDto {
     private String fullname;
     private String citizenId;
     private String avatarUrl;
+    private String bannerUrl;
     private String password;
     private Boolean enabled;
     private Long bucket;

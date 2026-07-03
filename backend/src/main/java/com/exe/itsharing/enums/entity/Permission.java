@@ -1,7 +1,6 @@
 package com.exe.itsharing.enums.entity;
 
 public enum Permission {
-    DASHBOARD_VIEW,
     TRADE_POST_VIEW,
     TRADE_POST_CREATE,
     TRADE_POST_UPDATE,
@@ -10,11 +9,10 @@ public enum Permission {
     TRADE_POST_APPROVE,
     TASK,
     RESOURCE_DOWNLOAD,
-    USER,
     ROLE_PERMISSION,
     SETTING,
     APPLICATION,
     EVIDENCE,
-    CATEGORY_SKILL
-
+    CATEGORY_SKILL,
+    USER_MANAGEMENT,
 }

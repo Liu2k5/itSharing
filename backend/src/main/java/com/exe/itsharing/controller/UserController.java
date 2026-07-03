@@ -1,6 +1,6 @@
 package com.exe.itsharing.controller;
 
-
+import java.security.Principal;
 import java.util.List;
 
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -13,7 +13,13 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.exe.itsharing.config.Urls;
+import com.exe.itsharing.dto.skill.UserSkillDto;
+import com.exe.itsharing.dto.user.MemberProfileDto;
+import com.exe.itsharing.dto.user.PasswordChangeDto;
 import com.exe.itsharing.dto.user.UserDto;
+import com.exe.itsharing.entity.review.ReputationScore;
+import com.exe.itsharing.repository.review.ReputationScoreRepository;
+import com.exe.itsharing.service.skill.UserSkillService;
 import com.exe.itsharing.service.user.UserService;
 
 import lombok.RequiredArgsConstructor;
@@ -23,41 +29,77 @@ import lombok.RequiredArgsConstructor;
 @RequestMapping(Urls.API + Urls.USER)
 public class UserController {
     private final UserService userService;
+    private final UserSkillService userSkillService;
+    private final ReputationScoreRepository reputationScoreRepository;
 
-    @GetMapping
-    public List<UserDto> getUsers() {
-        return userService.findAll().stream()
-                .map(userService::toDto)
+    // ─── Profile ───────────────────────────────────────────────
+    @GetMapping("/profile")
+    public UserDto getProfile(Principal principal) {
+        if (principal == null) return null;
+        return userService.toDto(userService.findById(principal.getName()));
+    }
+
+    @PutMapping("/profile")
+    public UserDto updateProfile(@RequestBody UserDto userDto, Principal principal) {
+        if (principal == null) return null;
+        return userService.toDto(userService.updateProfile(principal.getName(), userDto));
+    }
+
+    // ─── Password ──────────────────────────────────────────────
+    @PutMapping("/password")
+    public void changePassword(@RequestBody PasswordChangeDto dto, Principal principal) {
+        if (principal == null) return;
+        userService.changePassword(principal.getName(), dto.getOldPassword(), dto.getNewPassword());
+    }
+
+    // ─── Skills ────────────────────────────────────────────────
+    @GetMapping("/skill")
+    public List<UserSkillDto> getSkills(Principal principal) {
+        if (principal == null) return List.of();
+        return userSkillService.findByUsername(principal.getName()).stream()
+                .map(userSkillService::toDto)
                 .toList();
     }
 
-    @GetMapping("/{username}")
-    public UserDto getUser(@PathVariable String username) {
-        return userService.toDto(userService.findById(username));
+    @PostMapping("/skill")
+    public UserSkillDto addSkill(@RequestBody UserSkillDto dto, Principal principal) {
+        if (principal == null) return null;
+        dto.setUsername(principal.getName());
+        return userSkillService.toDto(userSkillService.save(dto));
     }
 
-    @PostMapping
-    public UserDto createUser(@RequestBody UserDto userDto) {
-        return userService.toDto(userService.create(userDto));
+    @PutMapping("/skill")
+    public UserSkillDto updateSkill(@RequestBody UserSkillDto dto, Principal principal) {
+        if (principal == null) return null;
+        dto.setUsername(principal.getName());
+        return userSkillService.toDto(userSkillService.update(dto));
     }
 
-    @PutMapping("/{username}")
-    public UserDto updateUser(@PathVariable String username, @RequestBody UserDto userDto) {
-        return userService.toDto(userService.update(username, userDto));
+    @DeleteMapping("/skill/{skillId}")
+    public void removeSkill(@PathVariable Long skillId, Principal principal) {
+        if (principal == null) return;
+        userSkillService.delete(principal.getName(), skillId);
     }
 
-    @DeleteMapping("/{username}")
-    public void deleteUser(@PathVariable String username) {
-        userService.delete(username);
-    }
+    // ─── Member public profile ─────────────────────────────────
+    @GetMapping("/member/{username}")
+    public MemberProfileDto getMemberProfile(@PathVariable String username) {
+        var user = userService.findById(username);
+        if (user == null) return null;
 
-    @PutMapping("/enable/{username}")
-    public UserDto enableUser(@PathVariable String username) {
-        return userService.toDto(userService.enable(username));
-    }
+        List<UserSkillDto> skills = userSkillService.findByUsername(username).stream()
+                .map(userSkillService::toDto)
+                .toList();
 
-    @PutMapping("/disable/{username}")
-    public UserDto disableUser(@PathVariable String username) {
-        return userService.toDto(userService.disable(username));
+        ReputationScore reputation = reputationScoreRepository.findById(username).orElse(null);
+
+        return MemberProfileDto.builder()
+                .username(user.getUsername())
+                .fullname(user.getFullname())
+                .avatarUrl(user.getAvatarUrl())
+                .skills(skills)
+                .totalRating(reputation != null ? reputation.getTotalRating() : null)
+                .completedTasks(reputation != null ? reputation.getCompletedTasks() : null)
+                .build();
     }
 }

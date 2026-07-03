@@ -346,6 +346,20 @@ a {
   gap: 12px;
 }
 
+.sidebar-footer-link {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  text-decoration: none;
+  color: inherit;
+  width: 100%;
+  transition: all 0.2s;
+}
+
+.sidebar-footer-link:hover {
+  opacity: 0.8;
+}
+
 .user-profile-avatar {
   width: 40px;
   height: 40px;

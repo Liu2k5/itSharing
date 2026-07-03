@@ -35,6 +35,7 @@ public class Initialisation implements CommandLineRunner {
     @Override
     public void run(String... args) throws Exception {
         userService.init();
+        userService.initAdmin();
         notificationService.init();
         rolePermissionService.init();
         categoryService.init();

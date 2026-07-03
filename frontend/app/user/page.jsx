@@ -2,342 +2,552 @@
 
 import React, { useState, useEffect } from 'react';
 import AppShell, { useAppShell } from '../AppShell';
-import { usersApi } from '../../src/api';
+import { userProfileApi, categorySkillsApi } from '../../src/api';
 
-export default function UserPage() {
+export default function SettingsPage() {
   return (
     <AppShell>
-      <UserInner />
+      <SettingsInner />
     </AppShell>
   );
 }
 
-function UserInner() {
+function SettingsInner() {
   const { currentUser, loadingUser } = useAppShell();
-  return <UserView currentUser={currentUser} loadingUser={loadingUser} />;
+  return <SettingsView currentUser={currentUser} loadingUser={loadingUser} />;
 }
 
-function UserView({ currentUser, loadingUser }) {
-  const [users, setUsers] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [showCreateForm, setShowCreateForm] = useState(false);
-  const [editingUser, setEditingUser] = useState(null);
-  const [confirmDelete, setConfirmDelete] = useState(null);
-
-  // Create form state
-  const [formData, setFormData] = useState({
-    username: '',
-    password: '',
-    fullname: '',
-    citizenId: '',
-    avatarUrl: '',
-    roles: ['MEMBER'],
-  });
-
-  // Edit roles state
-  const [editRoles, setEditRoles] = useState([]);
-
-  const fetchUsers = () => {
-    setLoading(true);
-    usersApi.getAll()
-      .then(res => setUsers(res.data))
-      .catch(err => console.error('Lỗi khi tải danh sách users:', err))
-      .finally(() => setLoading(false));
-  };
-
-  useEffect(() => {
-    fetchUsers();
-  }, []);
-
-  const handleCreate = (e) => {
-    e.preventDefault();
-    usersApi.create(formData)
-      .then(() => {
-        fetchUsers();
-        setShowCreateForm(false);
-        setFormData({ username: '', password: '', fullname: '', citizenId: '', avatarUrl: '', roles: ['MEMBER'] });
-      })
-      .catch(err => alert('Lỗi khi tạo user: ' + (err.response?.data?.message || err.message)));
-  };
-
-  const handleToggleEnable = (user) => {
-    if (user.enabled) {
-      usersApi.disable(user.username)
-        .then(() => fetchUsers())
-        .catch(err => alert('Lỗi: ' + (err.response?.data?.message || err.message)));
-    } else {
-      usersApi.enable(user.username)
-        .then(() => fetchUsers())
-        .catch(err => alert('Lỗi: ' + (err.response?.data?.message || err.message)));
-    }
-  };
-
-  const handleEditRoles = (user) => {
-    setEditingUser(user.username);
-    setEditRoles([...user.roles]);
-  };
-
-  const handleSaveRoles = () => {
-    usersApi.update(editingUser, { roles: editRoles })
-      .then(() => {
-        fetchUsers();
-        setEditingUser(null);
-      })
-      .catch(err => alert('Lỗi khi cập nhật roles: ' + (err.response?.data?.message || err.message)));
-  };
-
-  const handleDelete = (username) => {
-    usersApi.delete(username)
-      .then(() => {
-        fetchUsers();
-        setConfirmDelete(null);
-      })
-      .catch(err => alert('Lỗi khi xóa user: ' + (err.response?.data?.message || err.message)));
-  };
-
-  const handleRoleToggle = (role) => {
-    setEditRoles(prev =>
-      prev.includes(role) ? prev.filter(r => r !== role) : [...prev, role]
-    );
-  };
-
-  const allRoles = ['ADMIN', 'MODERATOR', 'MEMBER'];
+function SettingsView({ currentUser, loadingUser }) {
+  const [activeSection, setActiveSection] = useState('profile');
 
   if (loadingUser) {
     return (
       <div className="fade-in" style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: '50vh', color: 'var(--text-secondary)' }}>
-        <div className="gradient-text" style={{ fontSize: '1.2rem', fontWeight: 'bold' }}>Đang tải thông tin người dùng...</div>
+        <div className="gradient-text" style={{ fontSize: '1.2rem', fontWeight: 'bold' }}>Đang tải...</div>
       </div>
     );
   }
 
+  if (!currentUser) {
+    return (
+      <div className="fade-in" style={{ padding: '30px', textAlign: 'center', color: 'var(--text-secondary)' }}>
+        Vui lòng đăng nhập để truy cập trang này.
+      </div>
+    );
+  }
+
+  const sections = [
+    { key: 'profile', label: 'Thông tin tài khoản', icon: '👤' },
+    { key: 'password', label: 'Đổi mật khẩu', icon: '🔒' },
+    { key: 'skills', label: 'Kỹ năng', icon: '⚡' },
+  ];
+
   return (
-    <div className="fade-in" style={{ padding: '30px' }}>
+    <div className="fade-in" style={{ padding: '30px', maxWidth: '900px', margin: '0 auto' }}>
       {/* Header */}
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '30px' }}>
-        <div>
-          <h1 style={{ fontSize: '1.8rem', display: 'flex', alignItems: 'center', gap: '12px', margin: 0 }}>
-            <span style={{ color: 'var(--primary)' }}>
-              <svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>
-            </span>
-            Quản lý người dùng
-          </h1>
-          <p style={{ color: 'var(--text-secondary)', margin: '8px 0 0 0' }}>Quản lý tài khoản, phân quyền và trạng thái người dùng.</p>
-        </div>
-        <button className="btn btn-primary" onClick={() => setShowCreateForm(!showCreateForm)}>
-          {showCreateForm ? '✕ Hủy' : '+ Thêm người dùng'}
-        </button>
+      <div style={{ marginBottom: '30px' }}>
+        <h1 style={{ fontSize: '1.8rem', display: 'flex', alignItems: 'center', gap: '12px', margin: 0 }}>
+          <span style={{ color: 'var(--primary)' }}>
+            <svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
+          </span>
+          Cài đặt tài khoản
+        </h1>
+        <p style={{ color: 'var(--text-secondary)', margin: '8px 0 0 0' }}>Quản lý thông tin cá nhân, mật khẩu và kỹ năng của bạn.</p>
       </div>
 
-      {/* Create Form */}
-      {showCreateForm && (
-        <div className="glass-panel" style={{ padding: '24px', marginBottom: '24px' }}>
-          <h3 style={{ margin: '0 0 16px 0', fontSize: '1.1rem' }}>Thêm người dùng mới</h3>
-          <form onSubmit={handleCreate} style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px' }}>
-            <div>
-              <label style={{ display: 'block', fontSize: '0.85rem', color: 'var(--text-secondary)', marginBottom: '6px' }}>Tên đăng nhập *</label>
-              <input
-                style={{ width: '100%', padding: '10px 14px', borderRadius: '10px', border: '1px solid var(--border-subtle)', background: 'rgba(255,255,255,0.03)', color: 'var(--text-primary)', fontSize: '0.9rem' }}
-                value={formData.username}
-                onChange={e => setFormData({ ...formData, username: e.target.value })}
-                required
-              />
-            </div>
-            <div>
-              <label style={{ display: 'block', fontSize: '0.85rem', color: 'var(--text-secondary)', marginBottom: '6px' }}>Mật khẩu *</label>
-              <input
-                type="password"
-                style={{ width: '100%', padding: '10px 14px', borderRadius: '10px', border: '1px solid var(--border-subtle)', background: 'rgba(255,255,255,0.03)', color: 'var(--text-primary)', fontSize: '0.9rem' }}
-                value={formData.password}
-                onChange={e => setFormData({ ...formData, password: e.target.value })}
-                required
-              />
-            </div>
-            <div>
-              <label style={{ display: 'block', fontSize: '0.85rem', color: 'var(--text-secondary)', marginBottom: '6px' }}>Họ và tên</label>
-              <input
-                style={{ width: '100%', padding: '10px 14px', borderRadius: '10px', border: '1px solid var(--border-subtle)', background: 'rgba(255,255,255,0.03)', color: 'var(--text-primary)', fontSize: '0.9rem' }}
-                value={formData.fullname}
-                onChange={e => setFormData({ ...formData, fullname: e.target.value })}
-              />
-            </div>
-            <div>
-              <label style={{ display: 'block', fontSize: '0.85rem', color: 'var(--text-secondary)', marginBottom: '6px' }}>CCCD/CMND</label>
-              <input
-                style={{ width: '100%', padding: '10px 14px', borderRadius: '10px', border: '1px solid var(--border-subtle)', background: 'rgba(255,255,255,0.03)', color: 'var(--text-primary)', fontSize: '0.9rem' }}
-                value={formData.citizenId}
-                onChange={e => setFormData({ ...formData, citizenId: e.target.value })}
-              />
-            </div>
-            <div style={{ gridColumn: '1 / -1' }}>
-              <label style={{ display: 'block', fontSize: '0.85rem', color: 'var(--text-secondary)', marginBottom: '6px' }}>URL Avatar</label>
-              <input
-                style={{ width: '100%', padding: '10px 14px', borderRadius: '10px', border: '1px solid var(--border-subtle)', background: 'rgba(255,255,255,0.03)', color: 'var(--text-primary)', fontSize: '0.9rem' }}
-                value={formData.avatarUrl}
-                onChange={e => setFormData({ ...formData, avatarUrl: e.target.value })}
-              />
-            </div>
-            <div>
-              <label style={{ display: 'block', fontSize: '0.85rem', color: 'var(--text-secondary)', marginBottom: '6px' }}>Vai trò</label>
-              <div style={{ display: 'flex', gap: '12px', padding: '10px 0' }}>
-                {allRoles.map(role => (
-                  <label key={role} style={{ display: 'flex', alignItems: 'center', gap: '6px', cursor: 'pointer', fontSize: '0.9rem' }}>
-                    <input
-                      type="checkbox"
-                      checked={formData.roles.includes(role)}
-                      onChange={() => setFormData(prev => ({
-                        ...prev,
-                        roles: prev.roles.includes(role)
-                          ? prev.roles.filter(r => r !== role)
-                          : [...prev.roles, role]
-                      }))}
-                    />
-                    {role}
-                  </label>
-                ))}
-              </div>
-            </div>
-            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '12px', gridColumn: '1 / -1' }}>
-              <button type="submit" className="btn btn-primary">Tạo người dùng</button>
-            </div>
-          </form>
+      {/* Section Tabs */}
+      <div className="glass-panel" style={{ display: 'flex', gap: '4px', padding: '6px', marginBottom: '24px', borderRadius: '14px' }}>
+        {sections.map(s => (
+          <button
+            key={s.key}
+            onClick={() => setActiveSection(s.key)}
+            style={{
+              flex: 1, padding: '12px 16px', borderRadius: '10px', border: 'none',
+              background: activeSection === s.key ? 'var(--primary)' : 'transparent',
+              color: activeSection === s.key ? '#fff' : 'var(--text-secondary)',
+              fontWeight: activeSection === s.key ? '700' : '500',
+              cursor: 'pointer', fontSize: '0.9rem', transition: 'all 0.2s',
+              display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px',
+            }}
+          >
+            <span>{s.icon}</span> {s.label}
+          </button>
+        ))}
+      </div>
+
+      {/* Content */}
+      {activeSection === 'profile' && <ProfileSection currentUser={currentUser} />}
+      {activeSection === 'password' && <PasswordSection />}
+      {activeSection === 'skills' && <SkillsSection />}
+    </div>
+  );
+}
+
+/* ─── Profile Section ──────────────────────────────────── */
+function ProfileSection({ currentUser }) {
+  const [form, setForm] = useState({
+    fullname: '',
+    citizenId: '',
+    avatarUrl: '',
+    bannerUrl: '',
+  });
+  const [saving, setSaving] = useState(false);
+  const [message, setMessage] = useState(null);
+
+  useEffect(() => {
+    if (currentUser) {
+      setForm({
+        fullname: currentUser.fullname || '',
+        citizenId: currentUser.citizenId || '',
+        avatarUrl: currentUser.avatarUrl || '',
+        bannerUrl: currentUser.bannerUrl || '',
+      });
+    }
+  }, [currentUser]);
+
+  const handleSubmit = (e) => {
+    e.preventDefault();
+    setSaving(true);
+    setMessage(null);
+    userProfileApi.updateProfile(form)
+      .then(() => {
+        setMessage({ type: 'success', text: 'Cập nhật thông tin thành công!' });
+        setTimeout(() => window.location.reload(), 1500);
+      })
+      .catch(err => setMessage({ type: 'error', text: 'Lỗi: ' + (err.response?.data?.message || err.message) }))
+      .finally(() => setSaving(false));
+  };
+
+  return (
+    <div className="glass-panel" style={{ padding: '28px' }}>
+      <h3 style={{ margin: '0 0 6px 0', fontSize: '1.1rem' }}>Thông tin cá nhân</h3>
+      <p style={{ color: 'var(--text-secondary)', fontSize: '0.85rem', margin: '0 0 20px 0' }}>Cập nhật thông tin hiển thị trên hồ sơ của bạn.</p>
+
+      {message && (
+        <div style={{
+          padding: '12px 16px', borderRadius: '10px', marginBottom: '16px', fontSize: '0.85rem',
+          background: message.type === 'success' ? 'rgba(34,197,94,0.12)' : 'rgba(244,63,94,0.12)',
+          border: `1px solid ${message.type === 'success' ? 'rgba(34,197,94,0.25)' : 'rgba(244,63,94,0.25)'}`,
+          color: message.type === 'success' ? 'var(--success)' : 'var(--error)',
+        }}>
+          {message.text}
         </div>
       )}
 
-      {/* Users Table */}
-      <div className="glass-panel" style={{ overflow: 'hidden' }}>
-        <div style={{ overflowX: 'auto' }}>
-          <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.9rem' }}>
-            <thead>
-              <tr style={{ borderBottom: '1px solid var(--border-subtle)', color: 'var(--text-secondary)', fontSize: '0.8rem', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
-                <th style={{ padding: '16px 20px', textAlign: 'left', fontWeight: '600' }}>Người dùng</th>
-                <th style={{ padding: '16px 20px', textAlign: 'left', fontWeight: '600' }}>Tên đăng nhập</th>
-                <th style={{ padding: '16px 20px', textAlign: 'left', fontWeight: '600' }}>Vai trò</th>
-                <th style={{ padding: '16px 20px', textAlign: 'center', fontWeight: '600' }}>Trạng thái</th>
-                <th style={{ padding: '16px 20px', textAlign: 'right', fontWeight: '600' }}>Điểm</th>
-                <th style={{ padding: '16px 20px', textAlign: 'center', fontWeight: '600' }}>Thao tác</th>
-              </tr>
-            </thead>
-            <tbody>
-              {loading ? (
-                <tr>
-                  <td colSpan="6" style={{ padding: '40px', textAlign: 'center', color: 'var(--text-secondary)' }}>Đang tải...</td>
-                </tr>
-              ) : users.length === 0 ? (
-                <tr>
-                  <td colSpan="6" style={{ padding: '40px', textAlign: 'center', color: 'var(--text-secondary)' }}>Chưa có người dùng nào.</td>
-                </tr>
-              ) : (
-                users.map((user, idx) => (
-                  <tr key={user.username} style={{ borderBottom: idx < users.length - 1 ? '1px solid var(--border-subtle)' : 'none', transition: 'background 0.2s' }}
-                    onMouseOver={e => e.currentTarget.style.background = 'rgba(255,255,255,0.02)'}
-                    onMouseOut={e => e.currentTarget.style.background = 'transparent'}
-                  >
-                    <td style={{ padding: '14px 20px' }}>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-                        <img src={user.avatarUrl || 'https://via.placeholder.com/40'} alt="" style={{ width: '36px', height: '36px', borderRadius: '50%', objectFit: 'cover', border: '1px solid var(--border-subtle)' }} />
-                        <div>
-                          <div style={{ fontWeight: '600' }}>{user.fullname}</div>
-                        </div>
-                      </div>
-                    </td>
-                    <td style={{ padding: '14px 20px', color: 'var(--text-secondary)' }}>@{user.username}</td>
-                    <td style={{ padding: '14px 20px' }}>
-                      {editingUser === user.username ? (
-                        <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
-                          {allRoles.map(role => (
-                            <label key={role} style={{ display: 'flex', alignItems: 'center', gap: '6px', cursor: 'pointer', fontSize: '0.85rem' }}>
-                              <input
-                                type="checkbox"
-                                checked={editRoles.includes(role)}
-                                onChange={() => handleRoleToggle(role)}
-                              />
-                              {role}
-                            </label>
-                          ))}
-                          <div style={{ display: 'flex', gap: '6px', marginTop: '4px' }}>
-                            <button className="btn btn-sm btn-primary" onClick={handleSaveRoles}>Lưu</button>
-                            <button className="btn btn-sm btn-ghost" onClick={() => setEditingUser(null)}>Hủy</button>
-                          </div>
-                        </div>
-                      ) : (
-                        <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
-                          {user.roles?.map(role => (
-                            <span key={role} className={`badge ${role === 'ADMIN' ? 'badge-primary' : role === 'MODERATOR' ? 'badge-secondary' : 'badge-success'}`}>
-                              {role}
-                            </span>
-                          ))}
-                        </div>
-                      )}
-                    </td>
-                    <td style={{ padding: '14px 20px', textAlign: 'center' }}>
-                      <span style={{
-                        display: 'inline-flex', alignItems: 'center', gap: '6px',
-                        padding: '4px 12px', borderRadius: '999px', fontSize: '0.8rem', fontWeight: '600',
-                        background: user.enabled ? 'rgba(34,197,94,0.12)' : 'rgba(244,63,94,0.12)',
-                        color: user.enabled ? 'var(--success)' : 'var(--error)',
-                        border: `1px solid ${user.enabled ? 'rgba(34,197,94,0.25)' : 'rgba(244,63,94,0.25)'}`
-                      }}>
-                        <span style={{ width: '6px', height: '6px', borderRadius: '50%', background: 'currentColor' }}></span>
-                        {user.enabled ? 'Hoạt động' : 'Đã khóa'}
-                      </span>
-                    </td>
-                    <td style={{ padding: '14px 20px', textAlign: 'right', fontWeight: '600' }}>
-                      {user.bucket?.toLocaleString()} <span style={{ color: 'var(--primary)', fontSize: '0.8rem' }}>Pts</span>
-                    </td>
-                    <td style={{ padding: '14px 20px', textAlign: 'center' }}>
-                      <div style={{ display: 'flex', gap: '8px', justifyContent: 'center' }}>
-                        <button
-                          className="btn btn-sm btn-outline"
-                          onClick={() => handleEditRoles(user)}
-                          title="Chỉnh sửa vai trò"
-                          style={{ padding: '6px 10px' }}
-                        >
-                          <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg>
-                        </button>
-                        <button
-                          className="btn btn-sm"
-                          style={{
-                            padding: '6px 10px',
-                            background: user.enabled ? 'rgba(244,63,94,0.12)' : 'rgba(34,197,94,0.12)',
-                            border: `1px solid ${user.enabled ? 'rgba(244,63,94,0.25)' : 'rgba(34,197,94,0.25)'}`,
-                            color: user.enabled ? 'var(--error)' : 'var(--success)'
-                          }}
-                          onClick={() => handleToggleEnable(user)}
-                          title={user.enabled ? 'Vô hiệu hóa' : 'Kích hoạt'}
-                        >
-                          {user.enabled ? (
-                            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>
-                          ) : (
-                            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 9.9-1"></path></svg>
-                          )}
-                        </button>
-                        {confirmDelete === user.username ? (
-                          <div style={{ display: 'flex', gap: '4px' }}>
-                            <button className="btn btn-sm" style={{ background: 'var(--error)', color: '#fff', padding: '6px 10px', border: 'none', borderRadius: '8px', cursor: 'pointer', fontSize: '0.75rem' }}
-                              onClick={() => handleDelete(user.username)}>Xác nhận</button>
-                            <button className="btn btn-sm btn-ghost" style={{ padding: '6px 10px' }}
-                              onClick={() => setConfirmDelete(null)}>Hủy</button>
-                          </div>
-                        ) : (
-                          <button
-                            className="btn btn-sm"
-                            style={{ padding: '6px 10px', background: 'rgba(244,63,94,0.08)', border: '1px solid rgba(244,63,94,0.2)', color: 'var(--error)' }}
-                            onClick={() => setConfirmDelete(user.username)}
-                            title="Xóa người dùng"
-                          >
-                            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>
-                          </button>
-                        )}
-                      </div>
-                    </td>
-                  </tr>
-                ))
-              )}
-            </tbody>
-          </table>
+      <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '18px' }}>
+        {/* Avatar preview */}
+        <div style={{ display: 'flex', alignItems: 'center', gap: '20px' }}>
+          <img
+            src={form.avatarUrl || 'https://via.placeholder.com/80'}
+            alt="Avatar"
+            style={{ width: '72px', height: '72px', borderRadius: '50%', objectFit: 'cover', border: '2px solid var(--border-subtle)' }}
+            onError={e => { e.target.src = 'https://via.placeholder.com/80'; }}
+          />
+          <div style={{ flex: 1 }}>
+            <label style={{ display: 'block', fontSize: '0.85rem', color: 'var(--text-secondary)', marginBottom: '6px' }}>URL Ảnh đại diện</label>
+            <input
+              style={{ width: '100%', padding: '10px 14px', borderRadius: '10px', border: '1px solid var(--border-subtle)', background: 'rgba(255,255,255,0.03)', color: 'var(--text-primary)', fontSize: '0.9rem' }}
+              value={form.avatarUrl}
+              onChange={e => setForm({ ...form, avatarUrl: e.target.value })}
+              placeholder="https://example.com/avatar.jpg"
+            />
+          </div>
         </div>
+
+        {/* Banner preview */}
+        <div style={{ display: 'flex', alignItems: 'center', gap: '20px' }}>
+          <div style={{
+            width: '72px', height: '48px', borderRadius: '8px', overflow: 'hidden', flexShrink: 0,
+            border: '2px solid var(--border-subtle)', background: 'rgba(255,255,255,0.03)',
+            display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '0.7rem', color: 'var(--text-muted)',
+          }}>
+            <img
+              src={form.bannerUrl}
+              alt="Banner"
+              style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+              onError={e => { e.target.style.display = 'none'; }}
+            />
+          </div>
+          <div style={{ flex: 1 }}>
+            <label style={{ display: 'block', fontSize: '0.85rem', color: 'var(--text-secondary)', marginBottom: '6px' }}>URL Ảnh bìa (Banner)</label>
+            <input
+              style={{ width: '100%', padding: '10px 14px', borderRadius: '10px', border: '1px solid var(--border-subtle)', background: 'rgba(255,255,255,0.03)', color: 'var(--text-primary)', fontSize: '0.9rem' }}
+              value={form.bannerUrl}
+              onChange={e => setForm({ ...form, bannerUrl: e.target.value })}
+              placeholder="https://example.com/banner.jpg"
+            />
+          </div>
+        </div>
+
+        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px' }}>
+          <div>
+            <label style={{ display: 'block', fontSize: '0.85rem', color: 'var(--text-secondary)', marginBottom: '6px' }}>Tên đăng nhập</label>
+            <input
+              disabled
+              style={{ width: '100%', padding: '10px 14px', borderRadius: '10px', border: '1px solid var(--border-subtle)', background: 'rgba(255,255,255,0.03)', color: 'var(--text-muted)', fontSize: '0.9rem', opacity: 0.6 }}
+              value={currentUser?.username || ''}
+            />
+          </div>
+          <div>
+            <label style={{ display: 'block', fontSize: '0.85rem', color: 'var(--text-secondary)', marginBottom: '6px' }}>Họ và tên</label>
+            <input
+              style={{ width: '100%', padding: '10px 14px', borderRadius: '10px', border: '1px solid var(--border-subtle)', background: 'rgba(255,255,255,0.03)', color: 'var(--text-primary)', fontSize: '0.9rem' }}
+              value={form.fullname}
+              onChange={e => setForm({ ...form, fullname: e.target.value })}
+              placeholder="Nhập họ và tên"
+            />
+          </div>
+          <div>
+            <label style={{ display: 'block', fontSize: '0.85rem', color: 'var(--text-secondary)', marginBottom: '6px' }}>CCCD/CMND</label>
+            <input
+              style={{ width: '100%', padding: '10px 14px', borderRadius: '10px', border: '1px solid var(--border-subtle)', background: 'rgba(255,255,255,0.03)', color: 'var(--text-primary)', fontSize: '0.9rem' }}
+              value={form.citizenId}
+              onChange={e => setForm({ ...form, citizenId: e.target.value })}
+              placeholder="Nhập số CCCD/CMND"
+            />
+          </div>
+          <div>
+            <label style={{ display: 'block', fontSize: '0.85rem', color: 'var(--text-secondary)', marginBottom: '6px' }}>Điểm Bucket</label>
+            <input
+              disabled
+              style={{ width: '100%', padding: '10px 14px', borderRadius: '10px', border: '1px solid var(--border-subtle)', background: 'rgba(255,255,255,0.03)', color: 'var(--text-muted)', fontSize: '0.9rem', opacity: 0.6 }}
+              value={currentUser?.bucket?.toLocaleString() + ' Pts' || ''}
+            />
+          </div>
+        </div>
+
+        <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
+          <button type="submit" className="btn btn-primary" disabled={saving}>
+            {saving ? 'Đang lưu...' : 'Lưu thay đổi'}
+          </button>
+        </div>
+      </form>
+    </div>
+  );
+}
+
+/* ─── Password Section ─────────────────────────────────── */
+function PasswordSection() {
+  const [form, setForm] = useState({ oldPassword: '', newPassword: '', confirmPassword: '' });
+  const [saving, setSaving] = useState(false);
+  const [message, setMessage] = useState(null);
+
+  const handleSubmit = (e) => {
+    e.preventDefault();
+    if (form.newPassword !== form.confirmPassword) {
+      setMessage({ type: 'error', text: 'Mật khẩu mới không khớp.' });
+      return;
+    }
+    if (form.newPassword.length < 3) {
+      setMessage({ type: 'error', text: 'Mật khẩu phải có ít nhất 3 ký tự.' });
+      return;
+    }
+    setSaving(true);
+    setMessage(null);
+    userProfileApi.changePassword({ oldPassword: form.oldPassword, newPassword: form.newPassword })
+      .then(() => {
+        setMessage({ type: 'success', text: 'Đổi mật khẩu thành công!' });
+        setForm({ oldPassword: '', newPassword: '', confirmPassword: '' });
+      })
+      .catch(err => {
+        const msg = err.response?.data?.message || err.message;
+        setMessage({ type: 'error', text: 'Lỗi: ' + msg });
+      })
+      .finally(() => setSaving(false));
+  };
+
+  return (
+    <div className="glass-panel" style={{ padding: '28px' }}>
+      <h3 style={{ margin: '0 0 6px 0', fontSize: '1.1rem' }}>Đổi mật khẩu</h3>
+      <p style={{ color: 'var(--text-secondary)', fontSize: '0.85rem', margin: '0 0 20px 0' }}>Thay đổi mật khẩu đăng nhập của bạn.</p>
+
+      {message && (
+        <div style={{
+          padding: '12px 16px', borderRadius: '10px', marginBottom: '16px', fontSize: '0.85rem',
+          background: message.type === 'success' ? 'rgba(34,197,94,0.12)' : 'rgba(244,63,94,0.12)',
+          border: `1px solid ${message.type === 'success' ? 'rgba(34,197,94,0.25)' : 'rgba(244,63,94,0.25)'}`,
+          color: message.type === 'success' ? 'var(--success)' : 'var(--error)',
+        }}>
+          {message.text}
+        </div>
+      )}
+
+      <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '18px', maxWidth: '450px' }}>
+        <div>
+          <label style={{ display: 'block', fontSize: '0.85rem', color: 'var(--text-secondary)', marginBottom: '6px' }}>Mật khẩu cũ</label>
+          <input
+            type="password"
+            required
+            style={{ width: '100%', padding: '10px 14px', borderRadius: '10px', border: '1px solid var(--border-subtle)', background: 'rgba(255,255,255,0.03)', color: 'var(--text-primary)', fontSize: '0.9rem' }}
+            value={form.oldPassword}
+            onChange={e => setForm({ ...form, oldPassword: e.target.value })}
+            placeholder="Nhập mật khẩu hiện tại"
+          />
+        </div>
+        <div>
+          <label style={{ display: 'block', fontSize: '0.85rem', color: 'var(--text-secondary)', marginBottom: '6px' }}>Mật khẩu mới</label>
+          <input
+            type="password"
+            required
+            style={{ width: '100%', padding: '10px 14px', borderRadius: '10px', border: '1px solid var(--border-subtle)', background: 'rgba(255,255,255,0.03)', color: 'var(--text-primary)', fontSize: '0.9rem' }}
+            value={form.newPassword}
+            onChange={e => setForm({ ...form, newPassword: e.target.value })}
+            placeholder="Nhập mật khẩu mới"
+          />
+        </div>
+        <div>
+          <label style={{ display: 'block', fontSize: '0.85rem', color: 'var(--text-secondary)', marginBottom: '6px' }}>Xác nhận mật khẩu mới</label>
+          <input
+            type="password"
+            required
+            style={{ width: '100%', padding: '10px 14px', borderRadius: '10px', border: '1px solid var(--border-subtle)', background: 'rgba(255,255,255,0.03)', color: 'var(--text-primary)', fontSize: '0.9rem' }}
+            value={form.confirmPassword}
+            onChange={e => setForm({ ...form, confirmPassword: e.target.value })}
+            placeholder="Nhập lại mật khẩu mới"
+          />
+        </div>
+        <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
+          <button type="submit" className="btn btn-primary" disabled={saving}>
+            {saving ? 'Đang xử lý...' : 'Đổi mật khẩu'}
+          </button>
+        </div>
+      </form>
+    </div>
+  );
+}
+
+/* ─── Skills Section ───────────────────────────────────── */
+function SkillsSection() {
+  const [skills, setSkills] = useState([]);
+  const [allSkills, setAllSkills] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [showAddForm, setShowAddForm] = useState(false);
+  const [editingId, setEditingId] = useState(null);
+  const [form, setForm] = useState({ skillId: '', level: 3, yearOfExperience: 1 });
+  const [editForm, setEditForm] = useState({ level: 3, yearOfExperience: 1 });
+  const [message, setMessage] = useState(null);
+
+  const fetchSkills = () => {
+    setLoading(true);
+    Promise.all([
+      userProfileApi.getSkills(),
+      categorySkillsApi.getSkills()
+    ])
+      .then(([skillsRes, allSkillsRes]) => {
+        setSkills(skillsRes.data);
+        setAllSkills(allSkillsRes.data);
+      })
+      .catch(err => console.error('Lỗi khi tải kỹ năng:', err))
+      .finally(() => setLoading(false));
+  };
+
+  useEffect(() => { fetchSkills(); }, []);
+
+  const getSkillName = (skillId) => {
+    const skill = allSkills.find(s => s.id === skillId);
+    return skill ? skill.name : 'Đang tải...';
+  };
+
+  const handleAdd = (e) => {
+    e.preventDefault();
+    if (!form.skillId) return;
+    userProfileApi.addSkill({
+      skillId: parseInt(form.skillId),
+      level: parseInt(form.level),
+      yearOfExperience: parseInt(form.yearOfExperience),
+    })
+      .then(() => {
+        fetchSkills();
+        setShowAddForm(false);
+        setForm({ skillId: '', level: 3, yearOfExperience: 1 });
+        setMessage({ type: 'success', text: 'Thêm kỹ năng thành công!' });
+        setTimeout(() => setMessage(null), 3000);
+      })
+      .catch(err => {
+        setMessage({ type: 'error', text: 'Lỗi: ' + (err.response?.data?.message || err.message) });
+        setTimeout(() => setMessage(null), 3000);
+      });
+  };
+
+  const handleUpdate = (skillId) => {
+    userProfileApi.updateSkill({
+      skillId: parseInt(skillId),
+      level: parseInt(editForm.level),
+      yearOfExperience: parseInt(editForm.yearOfExperience),
+    })
+      .then(() => {
+        fetchSkills();
+        setEditingId(null);
+        setMessage({ type: 'success', text: 'Cập nhật kỹ năng thành công!' });
+        setTimeout(() => setMessage(null), 3000);
+      })
+      .catch(err => {
+        setMessage({ type: 'error', text: 'Lỗi: ' + (err.response?.data?.message || err.message) });
+        setTimeout(() => setMessage(null), 3000);
+      });
+  };
+
+  const handleRemove = (skillId) => {
+    if (!confirm('Bạn có chắc chắn muốn xóa kỹ năng này?')) return;
+    userProfileApi.removeSkill(skillId)
+      .then(() => {
+        fetchSkills();
+        setMessage({ type: 'success', text: 'Xóa kỹ năng thành công!' });
+        setTimeout(() => setMessage(null), 3000);
+      })
+      .catch(err => {
+        setMessage({ type: 'error', text: 'Lỗi: ' + (err.response?.data?.message || err.message) });
+        setTimeout(() => setMessage(null), 3000);
+      });
+  };
+
+  const startEdit = (skill) => {
+    setEditingId(skill.skillId);
+    setEditForm({ level: skill.level, yearOfExperience: skill.yearOfExperience });
+  };
+
+  const availableSkills = allSkills.filter(s => !skills.some(us => us.skillId === s.id));
+
+  const levelLabel = (lv) => {
+    const labels = ['', 'Cơ bản', 'Sơ cấp', 'Trung cấp', 'Cao cấp', 'Chuyên gia'];
+    return labels[lv] || lv;
+  };
+
+  return (
+    <div className="glass-panel" style={{ padding: '28px' }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px' }}>
+        <h3 style={{ margin: 0, fontSize: '1.1rem' }}>Kỹ năng của tôi</h3>
+        <button className="btn btn-sm btn-primary" onClick={() => setShowAddForm(!showAddForm)}>
+          {showAddForm ? '✕ Hủy' : '+ Thêm kỹ năng'}
+        </button>
       </div>
+      <p style={{ color: 'var(--text-secondary)', fontSize: '0.85rem', margin: '0 0 20px 0' }}>Quản lý các kỹ năng chuyên môn của bạn.</p>
+
+      {message && (
+        <div style={{
+          padding: '12px 16px', borderRadius: '10px', marginBottom: '16px', fontSize: '0.85rem',
+          background: message.type === 'success' ? 'rgba(34,197,94,0.12)' : 'rgba(244,63,94,0.12)',
+          border: `1px solid ${message.type === 'success' ? 'rgba(34,197,94,0.25)' : 'rgba(244,63,94,0.25)'}`,
+          color: message.type === 'success' ? 'var(--success)' : 'var(--error)',
+        }}>
+          {message.text}
+        </div>
+      )}
+
+      {/* Add Skill Form */}
+      {showAddForm && (
+        <form onSubmit={handleAdd} style={{ display: 'flex', gap: '12px', alignItems: 'flex-end', padding: '16px', borderRadius: '12px', background: 'rgba(255,255,255,0.03)', marginBottom: '20px', flexWrap: 'wrap' }}>
+          <div style={{ flex: '1', minWidth: '180px' }}>
+            <label style={{ display: 'block', fontSize: '0.8rem', color: 'var(--text-secondary)', marginBottom: '4px' }}>Kỹ năng</label>
+            <select
+              required
+              style={{ width: '100%', padding: '10px 14px', borderRadius: '10px', border: '1px solid var(--border-subtle)', background: 'rgba(255,255,255,0.03)', color: 'var(--text-primary)', fontSize: '0.9rem' }}
+              value={form.skillId}
+              onChange={e => setForm({ ...form, skillId: e.target.value })}
+            >
+              <option value="">-- Chọn kỹ năng --</option>
+              {availableSkills.map(s => (
+                <option key={s.id} value={s.id}>{s.name}</option>
+              ))}
+            </select>
+          </div>
+          <div style={{ minWidth: '100px' }}>
+            <label style={{ display: 'block', fontSize: '0.8rem', color: 'var(--text-secondary)', marginBottom: '4px' }}>Cấp độ (1-5)</label>
+            <input
+              type="number" min="1" max="5" required
+              style={{ width: '100%', padding: '10px 14px', borderRadius: '10px', border: '1px solid var(--border-subtle)', background: 'rgba(255,255,255,0.03)', color: 'var(--text-primary)', fontSize: '0.9rem' }}
+              value={form.level}
+              onChange={e => setForm({ ...form, level: e.target.value })}
+            />
+          </div>
+          <div style={{ minWidth: '100px' }}>
+            <label style={{ display: 'block', fontSize: '0.8rem', color: 'var(--text-secondary)', marginBottom: '4px' }}>Năm KN</label>
+            <input
+              type="number" min="0" max="50" required
+              style={{ width: '100%', padding: '10px 14px', borderRadius: '10px', border: '1px solid var(--border-subtle)', background: 'rgba(255,255,255,0.03)', color: 'var(--text-primary)', fontSize: '0.9rem' }}
+              value={form.yearOfExperience}
+              onChange={e => setForm({ ...form, yearOfExperience: e.target.value })}
+            />
+          </div>
+          <button type="submit" className="btn btn-primary">Thêm</button>
+        </form>
+      )}
+
+      {/* Skills List */}
+      {loading ? (
+        <div style={{ textAlign: 'center', padding: '40px', color: 'var(--text-secondary)' }}>Đang tải...</div>
+      ) : skills.length === 0 ? (
+        <div style={{ textAlign: 'center', padding: '40px', color: 'var(--text-secondary)' }}>
+          Bạn chưa có kỹ năng nào. Hãy thêm kỹ năng đầu tiên!
+        </div>
+      ) : (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+          {skills.map(skill => (
+            <div key={skill.skillId} className="glass-panel" style={{ padding: '16px 20px', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+              {editingId === skill.skillId ? (
+                <div style={{ display: 'flex', gap: '12px', alignItems: 'flex-end', flex: 1, flexWrap: 'wrap' }}>
+                  <div>
+                    <label style={{ display: 'block', fontSize: '0.8rem', color: 'var(--text-secondary)', marginBottom: '4px' }}>Cấp độ</label>
+                    <input type="number" min="1" max="5"
+                      style={{ width: '80px', padding: '8px 12px', borderRadius: '8px', border: '1px solid var(--border-subtle)', background: 'rgba(255,255,255,0.03)', color: 'var(--text-primary)', fontSize: '0.85rem' }}
+                      value={editForm.level}
+                      onChange={e => setEditForm({ ...editForm, level: e.target.value })}
+                    />
+                  </div>
+                  <div>
+                    <label style={{ display: 'block', fontSize: '0.8rem', color: 'var(--text-secondary)', marginBottom: '4px' }}>Năm KN</label>
+                    <input type="number" min="0" max="50"
+                      style={{ width: '80px', padding: '8px 12px', borderRadius: '8px', border: '1px solid var(--border-subtle)', background: 'rgba(255,255,255,0.03)', color: 'var(--text-primary)', fontSize: '0.85rem' }}
+                      value={editForm.yearOfExperience}
+                      onChange={e => setEditForm({ ...editForm, yearOfExperience: e.target.value })}
+                    />
+                  </div>
+                  <div style={{ display: 'flex', gap: '6px' }}>
+                    <button className="btn btn-sm btn-primary" onClick={() => handleUpdate(skill.skillId)}>Lưu</button>
+                    <button className="btn btn-sm btn-ghost" onClick={() => setEditingId(null)}>Hủy</button>
+                  </div>
+                </div>
+              ) : (
+                <>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '14px' }}>
+                    <div style={{
+                      width: '40px', height: '40px', borderRadius: '10px',
+                      background: 'linear-gradient(135deg, var(--primary), var(--primary-dark))',
+                      display: 'flex', alignItems: 'center', justifyContent: 'center',
+                      color: '#fff', fontWeight: 'bold', fontSize: '1rem'
+                    }}>
+                      {skill.skillName?.charAt(0) || '?'}
+                    </div>
+                    <div>
+                      <div style={{ fontWeight: '600', fontSize: '0.95rem' }}>{skill.skillName || getSkillName(skill.skillId)}</div>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginTop: '4px' }}>
+                        <span style={{ fontSize: '0.8rem', color: 'var(--text-secondary)' }}>
+                          Cấp độ: {skill.level}/5
+                        </span>
+                        <span style={{ width: '60px', height: '6px', borderRadius: '3px', background: 'rgba(255,255,255,0.08)', display: 'inline-block', overflow: 'hidden', verticalAlign: 'middle' }}>
+                          <span style={{ display: 'block', height: '100%', width: `${skill.level * 20}%`, borderRadius: '3px', background: 'var(--primary)' }}></span>
+                        </span>
+                        <span style={{ fontSize: '0.8rem', color: 'var(--text-secondary)' }}>
+                          {skill.yearOfExperience} năm
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+                  <div style={{ display: 'flex', gap: '6px' }}>
+                    <button className="btn btn-sm btn-outline" onClick={() => startEdit(skill)} title="Chỉnh sửa">
+                      <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg>
+                    </button>
+                    <button className="btn btn-sm" style={{ background: 'rgba(244,63,94,0.1)', border: '1px solid rgba(244,63,94,0.2)', color: 'var(--error)', padding: '6px 10px' }}
+                      onClick={() => handleRemove(skill.skillId)} title="Xóa">
+                      <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>
+                    </button>
+                  </div>
+                </>
+              )}
+            </div>
+          ))}
+        </div>
+      )}
     </div>
   );
 }

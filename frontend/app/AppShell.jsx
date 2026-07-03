@@ -115,9 +115,16 @@ const pathToTab = {
   '/support': 'support',
   '/consultation': 'consultation',
   '/collaboration': 'collaboration',
-  '/user': 'user',
+  '/user-management': 'user-management',
   '/role-permission': 'role-permission',
   '/category-skill': 'category-skill',
+  '/user': 'user',
+};
+
+// Handle dynamic routes like /member/username
+const getTabFromPath = (pathname) => {
+  if (pathname.startsWith('/member/')) return 'member';
+  return pathToTab[pathname] || 'dashboard';
 };
 
 const tabTitles = {
@@ -127,16 +134,18 @@ const tabTitles = {
   support: 'Hỗ trợ kỹ thuật & Sửa lỗi (SUPPORT)',
   consultation: 'Tư vấn chuyên môn & Review Code (CONSULTATION)',
   collaboration: 'Hợp tác xây dựng dự án (COLLABORATION)',
-  user: 'Quản lý người dùng',
+  'user-management': 'Quản lý người dùng',
   'role-permission': 'Phân quyền hệ thống',
   'category-skill': 'Danh mục & Kỹ năng',
+  'user': 'Cài đặt tài khoản',
+  'member': 'Hồ sơ thành viên',
 };
 
 /* ─── AppShell ────────────────────────────────────────── */
 export default function AppShell({ children }) {
   const router = useRouter();
   const pathname = usePathname();
-  const activeTab = pathToTab[pathname] || 'dashboard';
+  const activeTab = getTabFromPath(pathname);
 
   const [loadingUser, setLoadingUser] = useState(true);
   const [currentUser, setCurrentUser] = useState(undefined);

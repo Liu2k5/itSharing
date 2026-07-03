@@ -18,9 +18,11 @@ public class Urls {
     public static final String NOTIFICATION = "/notification";
     public static final String REVIEW = "/review";
     public static final String COMPLAINT = "/complaint";
-    public static final String USER = "/user";
+    public static final String USER_MANAGEMENT = "/user-management";
     public static final String TRADE = "/trade";
     public static final String CATEGORY_SKILL = "/category-skill";
+    public static final String USER = "/user";
+    public static final String MEMBER = "/member";
 
     public static final String LOGIN = "/login";
     public static final String LOGOUT = "/logout";

@@ -2,6 +2,7 @@ package com.exe.itsharing.service.user;
 
 import java.util.List;
 
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
@@ -35,6 +36,7 @@ public class UserService implements UserDetailsService, DtoMapping<User, UserDto
                 .fullname(entity.getFullname())
                 .citizenId(entity.getCitizenId())
                 .avatarUrl(entity.getAvatarUrl())
+                .bannerUrl(entity.getBannerUrl())
                 .enabled(entity.getEnabled())
                 .bucket(entity.getBucket())
                 .keptBucket(entity.getKeptBucket())
@@ -58,6 +60,7 @@ public class UserService implements UserDetailsService, DtoMapping<User, UserDto
                 .fullname(dto.getFullname())
                 .citizenId(dto.getCitizenId())
                 .avatarUrl(dto.getAvatarUrl())
+                .bannerUrl(dto.getBannerUrl())
                 .enabled(dto.getEnabled())
                 .bucket(dto.getBucket())
                 .keptBucket(dto.getKeptBucket())
@@ -67,18 +70,6 @@ public class UserService implements UserDetailsService, DtoMapping<User, UserDto
 
     public void init() {
         if (userRepository.count() == 0) {
-            User admin = User.builder()
-                    .username("admin")
-                    .password(passwordEncoder.encode("admin"))
-                    .role(List.of(Role.ADMIN))
-                    .fullname("Nguyễn Thành Nam")
-                    .citizenId("123456789")
-                    .avatarUrl("https://upload.wikimedia.org/wikipedia/commons/thumb/4/46/Nguyen_Thanh_Nam_FPT.jpg/960px-Nguyen_Thanh_Nam_FPT.jpg")
-                    .enabled(true)
-                    .bucket(1000000L)
-                    .keptBucket(0L)
-                    .build();
-            userRepository.save(admin);
             User member = User.builder()
                     .username("member")
                     .password(passwordEncoder.encode("member"))
@@ -86,22 +77,24 @@ public class UserService implements UserDetailsService, DtoMapping<User, UserDto
                     .fullname("Lê Trung Khoa")
                     .citizenId("987654321")
                     .avatarUrl("https://upload.wikimedia.org/wikipedia/commons/thumb/7/7c/Le_trung_khoa_2025.jpg/960px-Le_trung_khoa_2025.jpg")
+                    .bannerUrl("")
                     .enabled(true)
                     .bucket(1000000L)
                     .keptBucket(0L)
                     .build();
             userRepository.save(member);
             User member2 = User.builder()
-            .username("member2")
-            .password(passwordEncoder.encode("member2"))
-            .role(List.of(Role.MEMBER))
-            .fullname("Donald Trump")
-            .citizenId("361837210")
-            .avatarUrl("https://upload.wikimedia.org/wikipedia/commons/thumb/5/56/Donald_Trump_official_portrait.jpg/960px-Donald_Trump_official_portrait.jpg")
-            .enabled(true)
-            .bucket(1000000L)
-            .keptBucket(0L)
-            .build();
+                    .username("member2")
+                    .password(passwordEncoder.encode("member2"))
+                    .role(List.of(Role.MEMBER))
+                    .fullname("Donald Trump")
+                    .citizenId("361837210")
+                    .avatarUrl("https://upload.wikimedia.org/wikipedia/commons/thumb/5/56/Donald_Trump_official_portrait.jpg/960px-Donald_Trump_official_portrait.jpg")
+                    .bannerUrl("")
+                    .enabled(true)
+                    .bucket(1000000L)
+                    .keptBucket(0L)
+                    .build();
             userRepository.save(member2);
             User moderator = User.builder()
                     .username("moderator")
@@ -110,11 +103,36 @@ public class UserService implements UserDetailsService, DtoMapping<User, UserDto
                     .fullname("Nguyễn Văn Đài")
                     .citizenId("555555555")
                     .avatarUrl("https://upload.wikimedia.org/wikipedia/commons/thumb/1/13/NguyenVanDai20180721.jpg/1280px-NguyenVanDai20180721.jpg")
+                    .bannerUrl("")
                     .enabled(true)
                     .bucket(1000000L)
                     .keptBucket(0L)
                     .build();
             userRepository.save(moderator);
+        }
+    }
+
+    @Value("${system.username}")
+    private String systemUsername;
+
+    @Value("${system.password}")
+    private String systemPassword;
+
+    public void initAdmin() {
+        if (!userRepository.existsById(systemUsername)) {
+            User admin = User.builder()
+                    .username(systemUsername)
+                    .password(passwordEncoder.encode(systemPassword))
+                    .role(List.of(Role.ADMIN))
+                    .fullname("Nguyễn Thành Nam")
+                    .citizenId("123456789")
+                    .avatarUrl("https://upload.wikimedia.org/wikipedia/commons/thumb/4/46/Nguyen_Thanh_Nam_FPT.jpg/960px-Nguyen_Thanh_Nam_FPT.jpg")
+                    .bannerUrl("https://upload.wikimedia.org/wikipedia/vi/7/7d/Bliss.png")
+                    .enabled(true)
+                    .bucket(1000000L)
+                    .keptBucket(0L)
+                    .build();
+            userRepository.save(admin);
         }
     }
 
@@ -225,5 +243,30 @@ public class UserService implements UserDetailsService, DtoMapping<User, UserDto
             throw new RuntimeException("User not found: " + username);
         }
         userRepository.deleteById(username);
+    }
+
+    public void changePassword(String username, String oldPassword, String newPassword) {
+        User user = userRepository.findById(username)
+                .orElseThrow(() -> new RuntimeException("User not found: " + username));
+        if (!passwordEncoder.matches(oldPassword, user.getPassword())) {
+            throw new RuntimeException("Mật khẩu cũ không đúng");
+        }
+        user.setPassword(passwordEncoder.encode(newPassword));
+        userRepository.save(user);
+    }
+
+    public User updateProfile(String username, UserDto userDto) {
+        User user = userRepository.findById(username)
+                .orElseThrow(() -> new RuntimeException("User not found: " + username));
+        if (userDto.getFullname() != null) {
+            user.setFullname(userDto.getFullname());
+        }
+        if (userDto.getCitizenId() != null) {
+            user.setCitizenId(userDto.getCitizenId());
+        }
+        if (userDto.getAvatarUrl() != null) {
+            user.setAvatarUrl(userDto.getAvatarUrl());
+        }
+        return userRepository.save(user);
     }
 }

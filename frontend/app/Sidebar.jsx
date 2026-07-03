@@ -65,20 +65,20 @@ export default function Sidebar(props) {
                                     <span>Phân quyền</span>
                                 </Link>
                             )}
-                            {permissions.includes('USER') && (
-                                <Link href={"/user"} className={`nav-item ${activeTab === 'user' ? 'active' : ''}`}
-                                    onClick={() => setActiveTab('user')}
-                                >
-                                    <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>
-                                    <span>Người dùng</span>
-                                </Link>
-                            )}
                             {permissions.includes('CATEGORY_SKILL') && (
                                 <Link href={"/category-skill"} className={`nav-item ${activeTab === 'category-skill' ? 'active' : ''}`}
                                     onClick={() => setActiveTab('category-skill')}
                                 >
                                     <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="16 18 22 12 16 6"></polyline><polyline points="8 6 2 12 8 18"></polyline></svg>
                                     <span>Danh mục</span>
+                                </Link>
+                            )}
+                            {permissions.includes('USER_MANAGEMENT') && (
+                                <Link href={"/user-management"} className={`nav-item ${activeTab === 'user-management' ? 'active' : ''}`}
+                                    onClick={() => setActiveTab('user-management')}
+                                >
+                                    <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>
+                                    <span>Người dùng</span>
                                 </Link>
                             )}
                         </>
@@ -88,17 +88,17 @@ export default function Sidebar(props) {
                 {/* Sidebar Footer Account */}
                 <div className="sidebar-footer">
                     {currentUser ? (
-                        <>
+                        <Link href={"/user"} className="sidebar-footer-link" onClick={() => setActiveTab('user')}>
                             <img 
                                 src={currentUser.avatarUrl} 
                                 alt="User Avatar" 
                                 className="user-profile-avatar"
                             />
                             <div className="user-profile-info">
-                                <div className="user-name">{currentUser.fullName}</div>
+                                <div className="user-name">{currentUser.fullName || currentUser.fullname}</div>
                                 <div className="user-username">@{currentUser.username}</div>
                             </div>
-                        </>
+                        </Link>
                     )
                     : (
                         <div className="user-profile-placeholder">

@@ -19,11 +19,20 @@ import jakarta.servlet.http.HttpServletResponse;
 
 @Configuration
 public class SecurityConfig {
-    private final String[] ALL_ALLOWED = {Urls.HOME, Urls.LOGIN + "/**", Urls.API + Urls.LOGIN, Urls.API + Urls.AUTH + "/**"};
-    // private final String[] ADMIN_ALLOWED = {"/admin/**", "/api/admin/**"};
-    // private final String[] MODERATOR_ALLOWED = {"/moderator/**", "/api/moderator/**"};
-    // private final String[] MEMBER_ALLOWED = {"/member/**", "/api/member/**"};
-    private final String[] LOGGED_IN_ALLOWED = {Urls.LOGOUT, Urls.API + Urls.LOGOUT, Urls.API + Urls.AUTH + "/me", Urls.API + Urls.NOTIFICATION + "/**", Urls.API + Urls.DASHBOARD + "/**"};
+    private final String[] ALL_ALLOWED = {
+        Urls.HOME, 
+        Urls.LOGIN + "/**", 
+        Urls.API + Urls.LOGIN + "/**", 
+        Urls.API + Urls.AUTH + "/**",
+    };
+
+    private final String[] LOGGED_IN_ALLOWED = {
+        Urls.LOGOUT, 
+        Urls.API + Urls.LOGOUT, 
+        Urls.API + Urls.AUTH + "/me", 
+        Urls.API + Urls.NOTIFICATION + "/**", 
+        Urls.API + Urls.DASHBOARD + "/**",
+    };
 
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http) {
@@ -50,16 +59,25 @@ public class SecurityConfig {
                     .deleteCookies("JSESSIONID") // Xóa Cookie trình duyệt
             )
             .authorizeHttpRequests(i -> i
+                // phạm vi toàn bộ quyền 
                     .requestMatchers(Urls.HOME).permitAll()
                     .requestMatchers(ALL_ALLOWED).permitAll()
+                    .requestMatchers(Urls.MEMBER + "/**", Urls.API + Urls.MEMBER + "/**").permitAll()
+
+                // phạm vi quyền cho người dùng đã đăng nhập
                     .requestMatchers(LOGGED_IN_ALLOWED).authenticated()
+                    .requestMatchers(Urls.USER + "/**", Urls.API + Urls.USER + "/**").authenticated()
+                    .requestMatchers(Urls.DASHBOARD + "/**", Urls.API + Urls.DASHBOARD + "/**").authenticated()
+
+                // phạm vi quản trị viên
                     .requestMatchers(Urls.ROLE_PERMISSION + "/**", Urls.API + Urls.ROLE_PERMISSION + "/**").hasAuthority(Permission.ROLE_PERMISSION.name())
                     .requestMatchers(Urls.SETTING + "/**", Urls.API + Urls.SETTING + "/**").hasAuthority(Permission.SETTING.name())
+                    .requestMatchers(Urls.USER_MANAGEMENT + "/**", Urls.API + Urls.USER_MANAGEMENT + "/**").hasAuthority(Permission.USER_MANAGEMENT.name())
 
-                    .requestMatchers(Urls.USER + "/**", Urls.API + Urls.USER + "/**").hasAuthority(Permission.USER.name())
-
+                // phạm vi quyền cho người điều hành
                     .requestMatchers(HttpMethod.POST, Urls.TRADE_POST + "/approve/**", Urls.API + Urls.TRADE_POST + "/approve/**").hasAuthority(Permission.TRADE_POST_APPROVE.name())
 
+                // phạm vi quyền cho thành viên
                     .requestMatchers(HttpMethod.POST, Urls.TRADE_POST + "/apply/**", Urls.API + Urls.TRADE_POST + "/apply/**").hasAuthority(Permission.TRADE_POST_APPLY.name())
                     .requestMatchers(HttpMethod.POST, Urls.TRADE_POST + "/**", Urls.API + Urls.TRADE_POST + "/**").hasAuthority(Permission.TRADE_POST_CREATE.name())
                     .requestMatchers(HttpMethod.GET, Urls.TRADE_POST + "/**", Urls.API + Urls.TRADE_POST + "/**").permitAll()
@@ -71,7 +89,6 @@ public class SecurityConfig {
                     .requestMatchers(Urls.RESOURCE + "/**", Urls.API + Urls.RESOURCE + "/**").hasAuthority(Permission.RESOURCE_DOWNLOAD.name())
                     .requestMatchers(Urls.EVIDENCE + "/**", Urls.API + Urls.EVIDENCE + "/**").hasAuthority(Permission.EVIDENCE.name())
 
-                    .requestMatchers(Urls.DASHBOARD + "/**", Urls.API + Urls.DASHBOARD + "/**").hasAuthority(Permission.DASHBOARD_VIEW.name())
 
                     .anyRequest().authenticated()
             )

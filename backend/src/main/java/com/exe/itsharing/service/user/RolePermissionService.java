@@ -46,19 +46,16 @@ public class RolePermissionService implements DtoMapping<RolePermission, RolePer
     public void init() {
         if (rolePermissionRepository.count() == 0) {
             Permission[] adminPermissions = {
-                Permission.DASHBOARD_VIEW, 
                 Permission.ROLE_PERMISSION,
-                Permission.USER,
+                Permission.USER_MANAGEMENT,
                 Permission.SETTING,
                 Permission.CATEGORY_SKILL,
             };
             Permission[] moderatorPermissions = {
-                Permission.DASHBOARD_VIEW,
                 Permission.TRADE_POST_APPROVE,
                 Permission.TRADE_POST_VIEW,
             };
             Permission[] memberPermissions = {
-                Permission.DASHBOARD_VIEW,
                 Permission.TRADE_POST_VIEW,
                 Permission.TRADE_POST_CREATE,
                 Permission.TRADE_POST_UPDATE,
