@@ -16,19 +16,19 @@ const rolePermissionsApi = {
     return apiClient.get('/role-permission/permission');
   },
 
-  /** GET /api/role-permission/role-permission/{role} — Lấy permissions theo role */
+  /** GET /api/role-permission/{role} — Lấy permissions theo role */
   getByRole(role) {
-    return apiClient.get(`/role-permission/role-permission/${role}`);
+    return apiClient.get(`/role-permission/${role}`);
   },
 
-  /** POST /api/role-permission/role-permission/{role}/{permission} — Thêm permission cho role */
+  /** POST /api/role-permission/{role}/{permission} — Thêm permission cho role */
   add(role, permission) {
-    return apiClient.post(`/role-permission/role-permission/${role}/${permission}`);
+    return apiClient.post(`/role-permission/${role}/${permission}`);
   },
 
-  /** DELETE /api/role-permission/role-permission/{role}/{permission} — Xóa permission khỏi role */
+  /** DELETE /api/role-permission/{role}/{permission} — Xóa permission khỏi role */
   remove(role, permission) {
-    return apiClient.delete(`/role-permission/role-permission/${role}/${permission}`);
+    return apiClient.delete(`/role-permission/${role}/${permission}`);
   },
 };
 

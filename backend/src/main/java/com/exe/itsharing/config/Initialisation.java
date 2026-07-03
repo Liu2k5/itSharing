@@ -8,6 +8,7 @@ import com.exe.itsharing.service.project.ProjectService;
 import com.exe.itsharing.service.resource.ResourceService;
 import com.exe.itsharing.service.skill.CategoryService;
 import com.exe.itsharing.service.skill.SkillService;
+import com.exe.itsharing.service.skill.UserSkillService;
 import com.exe.itsharing.service.trade.TradeResourceService;
 import com.exe.itsharing.service.trade.TradeBusinessService;
 import com.exe.itsharing.service.trade.TradePostService;
@@ -24,6 +25,7 @@ public class Initialisation implements CommandLineRunner {
     private final RolePermissionService rolePermissionService;
     private final CategoryService categoryService;
     private final SkillService skillService;
+    private final UserSkillService userSkillService;
     private final ProjectService projectService;
     private final TradeResourceService tradeResourceService;
     private final TradeBusinessService tradeBusinessService;
@@ -37,6 +39,7 @@ public class Initialisation implements CommandLineRunner {
         rolePermissionService.init();
         categoryService.init();
         skillService.init();
+        userSkillService.init();
         projectService.init();
         tradeResourceService.init();
         tradeBusinessService.init();

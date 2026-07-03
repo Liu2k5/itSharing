@@ -117,6 +117,7 @@ const pathToTab = {
   '/collaboration': 'collaboration',
   '/user': 'user',
   '/role-permission': 'role-permission',
+  '/category-skill': 'category-skill',
 };
 
 const tabTitles = {
@@ -128,6 +129,7 @@ const tabTitles = {
   collaboration: 'Hợp tác xây dựng dự án (COLLABORATION)',
   user: 'Quản lý người dùng',
   'role-permission': 'Phân quyền hệ thống',
+  'category-skill': 'Danh mục & Kỹ năng',
 };
 
 /* ─── AppShell ────────────────────────────────────────── */

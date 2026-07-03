@@ -53,5 +53,27 @@ public class CategoryService implements DtoMapping<Category, CategoryDto> {
         return categoryRepository.findById(t).orElse(null);
     }
 
-    
+    public List<Category> findAll() {
+        return categoryRepository.findAll();
+    }
+
+    public Category create(CategoryDto dto) {
+        return categoryRepository.save(Category.builder().name(dto.getName()).build());
+    }
+
+    public Category update(Long id, CategoryDto dto) {
+        Category category = categoryRepository.findById(id)
+                .orElseThrow(() -> new RuntimeException("Category not found: " + id));
+        if (dto.getName() != null) {
+            category.setName(dto.getName());
+        }
+        return categoryRepository.save(category);
+    }
+
+    public void delete(Long id) {
+        if (!categoryRepository.existsById(id)) {
+            throw new RuntimeException("Category not found: " + id);
+        }
+        categoryRepository.deleteById(id);
+    }
 }

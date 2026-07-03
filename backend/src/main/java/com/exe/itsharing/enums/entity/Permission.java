@@ -8,7 +8,6 @@ public enum Permission {
     TRADE_POST_DELETE,
     TRADE_POST_APPLY,
     TRADE_POST_APPROVE,
-    // TRADE_POST_MANAGE_REPORT,
     TASK,
     RESOURCE_DOWNLOAD,
     USER,
@@ -16,5 +15,6 @@ public enum Permission {
     SETTING,
     APPLICATION,
     EVIDENCE,
+    CATEGORY_SKILL
 
 }

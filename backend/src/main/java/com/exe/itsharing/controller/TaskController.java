@@ -36,19 +36,14 @@ public class TaskController {
                 .toList();
     }
 
-    @PostMapping("/{tradeId}")
-    public void createTask(@PathVariable Long tradeId, @RequestBody TaskDto taskDto, Principal principal) {
-        taskService.create(tradeId, taskDto, principal);
-    }
-    
-    @PutMapping("/{taskId}")
-    public void updateTask(@PathVariable Long taskId, @RequestBody TaskDto taskDto, Principal principal) {
-        taskService.update(taskId, taskDto, principal);
+    @PostMapping("/{tradePostId}")
+    public void send(@PathVariable Long tradePostId, @RequestBody TaskDto taskDto, Principal principal) {
+        taskService.send(tradePostId, taskDto, principal);
     }
 
-    @PostMapping("/approve/{taskId}")
-    public void approveTask(@PathVariable Long taskId, @RequestBody boolean approve, Principal principal) {
-        taskService.approve(taskId, approve, principal);
+    @PostMapping("/approve/{taskId}/{yesOrNo}")
+    public void approve(@PathVariable Long taskId, @PathVariable boolean yesOrNo, Principal principal) {
+        taskService.approve(taskId, yesOrNo, principal);
     }
 
 }

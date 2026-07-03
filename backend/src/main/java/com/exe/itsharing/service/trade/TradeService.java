@@ -1,12 +1,16 @@
 package com.exe.itsharing.service.trade;
 
+import java.security.Principal;
+
 import org.springframework.stereotype.Service;
 
 import com.exe.itsharing.dto.trade.TradeDto;
 import com.exe.itsharing.entity.trade.Trade;
 import com.exe.itsharing.entity.trade.TradePost;
 import com.exe.itsharing.entity.user.User;
+import com.exe.itsharing.enums.TradeBusinessAction;
 import com.exe.itsharing.enums.TradeBusinessStep;
+import com.exe.itsharing.enums.entity.TradePostType;
 import com.exe.itsharing.interfaces.DtoMapping;
 import com.exe.itsharing.repository.trade.TradeRepository;
 import com.exe.itsharing.service.user.UserService;
@@ -63,59 +67,6 @@ public class TradeService implements DtoMapping<Trade, TradeDto> {
         return tradeRepository.findById(tradeId).orElse(null);
     }
 
-    // public TradeBusinessStep getCurrentBusinessStep(Long tradePostId, Principal principal) {
-    //     if (principal == null) {
-    //         throw new RuntimeException("Unauthorized");
-    //     }
-    //     User user = userService.findById(principal.getName());
-    //     if (user == null) {
-    //         throw new RuntimeException("User not found: " + principal.getName());
-    //     }
-    //     if (!tradePostService.existsById(tradePostId)) {
-    //         throw new RuntimeException("Trade post not found: " + tradePostId);
-    //     }
-    //     ApplicationId applicationId = ApplicationId.builder().postId(tradePostId).username(user.getUsername()).build();
-    //     if (applicationService.existsById(applicationId)) {
-    //         Trade trade = tradeRepository.findByTradePost_IdAndFromUser_UsernameAndToUser_Username(
-    //             tradePostId, user.getUsername(), user.getUsername()
-    //         );
-    //         if (trade == null) {
-    //             return TradeBusinessStep.APPLICATION;
-    //         }
-    //         if (taskService.existsByTrade_Id(trade.getId())) {
-    //             if (evidenceService.existsByTrade_Id(trade.getId())) {
-    //                 return TradeBusinessStep.EVIDENCE;
-    //             }
-    //             return TradeBusinessStep.TASK;
-    //         }
-    //     }
-    //     return TradeBusinessStep.NEW;
-    // }
-
-    // public TradeBusinessStep getNextBusinessStep(Trade trade) {
-    //     if (trade == null) {
-    //         return TradeBusinessStep.APPLICATION;
-    //     }
-    //     TradeBusinessStep currentStep = trade.getBusinessStep();
-    //     TradePostType postType = utils.safe(() -> trade.getTradePost().getPostType());
-    //     TradeType tradeType = utils.safe(() -> trade.getTradePost().getType());
-    //     TradeBusiness business = tradeBusinessService.findByPostTypeAndTradeType(postType, tradeType); 
-        
-    //     if (currentStep == TradeBusinessStep.COMPLETE) {
-    //         throw new RuntimeException("Trade is already complete");
-    //     }
-    //     for (int i = currentStep.ordinal() + 1; i < TradeBusinessStep.values().length; i++) {
-    //         TradeBusinessStep step = TradeBusinessStep.values()[i];
-    //         if (step == TradeBusinessStep.APPLICATION && business.getHasApplication() ||
-    //             step == TradeBusinessStep.TASK && business.getHasTask() ||
-    //             step == TradeBusinessStep.EVIDENCE && business.getHasEvidence() ||
-    //             step == TradeBusinessStep.COMPLETE) {
-    //             return step;
-    //         }
-    //     }
-    //     return TradeBusinessStep.APPLICATION;
-    // }
-
     public void save(Trade trade) {
         if (trade == null) {
             throw new IllegalArgumentException("Trade cannot be null");
@@ -123,11 +74,26 @@ public class TradeService implements DtoMapping<Trade, TradeDto> {
         tradeRepository.save(trade);
     }
 
-    public void createTrade(Long tradePostId, String fromUsername, String toUsername) {
+    public Trade createIfYetAndReturn(Long tradePostId, Principal principal) {
         TradePost tradePost = tradePostService.findById(tradePostId);
         if (tradePost == null) {
             throw new RuntimeException("Trade post not found: " + tradePostId);
         }
+
+        
+        String postUser = tradePost.getUser().getUsername();
+        String principalUsername = principal.getName();
+        TradePostType postType = tradePost.getPostType();
+        if (postType == TradePostType.REQUEST && postUser.equals(principalUsername)) {
+            throw new IllegalArgumentException("Cannot submit evidence for your own request");
+        }
+        if (postType == TradePostType.OFFER && !postUser.equals(principalUsername)) {
+            throw new IllegalArgumentException("Cannot submit evidence for an offer you did not create");
+        }
+        String fromUsername = postType == TradePostType.REQUEST ? postUser : principalUsername;
+        String toUsername = postType == TradePostType.REQUEST ? principalUsername : postUser;
+
+
         User fromUser = userService.findById(fromUsername);
         User toUser = userService.findById(toUsername);
         if (fromUser == null || toUser == null) {
@@ -140,6 +106,17 @@ public class TradeService implements DtoMapping<Trade, TradeDto> {
                 .toUser(toUser)
                 .businessStep(businessStep)
                 .build();
+        return tradeRepository.save(trade);
+    }
+
+    public void updateTradeBusinessStep(Long tradePostId, TradeBusinessStep currentStep,
+            TradeBusinessAction action) {
+        Trade trade = tradeRepository.findByTradePost_Id(tradePostId);
+        if (trade == null) {
+            throw new RuntimeException("Trade not found for trade post: " + tradePostId);
+        }
+        TradeBusinessStep nextStep = tradeBusinessService.getNextBusinessStep(tradePostId, currentStep, action);
+        trade.setBusinessStep(nextStep);
         tradeRepository.save(trade);
     }
 }

@@ -8,12 +8,11 @@ import org.springframework.stereotype.Service;
 import com.exe.itsharing.dto.task.ApplicationDto;
 import com.exe.itsharing.entity.task.Application;
 import com.exe.itsharing.entity.task.ApplicationId;
-import com.exe.itsharing.entity.trade.Trade;
 import com.exe.itsharing.entity.trade.TradePost;
 import com.exe.itsharing.entity.user.User;
+import com.exe.itsharing.enums.TradeBusinessAction;
 import com.exe.itsharing.enums.TradeBusinessStep;
 import com.exe.itsharing.enums.entity.Role;
-import com.exe.itsharing.enums.entity.TradePostType;
 import com.exe.itsharing.interfaces.DtoMapping;
 import com.exe.itsharing.repository.task.ApplicationRepository;
 import com.exe.itsharing.service.trade.TradePostService;
@@ -76,70 +75,12 @@ public class ApplicationService implements DtoMapping<Application, ApplicationDt
                 .build();
     }
 
-    @Transactional
-    public void createApplication(ApplicationDto applicationDto, Principal principal) {
-        if (principal == null) {
-            throw new RuntimeException("Unauthorized");
-        }
-
-        String applicantUsername = principal.getName();
-        String applicantUsernameFromDto = applicationDto.getApplicantUsername();
-
-        if (!applicantUsername.equals(applicantUsernameFromDto)) {
-            throw new RuntimeException("Unauthorized: Principal username does not match ApplicationDto applicantUsername");
-        }
-
-        Application application = toEntity(applicationDto);
-        applicationRepository.save(application);
+    public Application findById(Long applicationId) {
+        return applicationRepository.findById(applicationId).orElse(null);
     }
 
-
-    @Transactional
-    public void apply(Long tradePostId, ApplicationDto applicationDto, Principal principal) {
-        if (principal == null) {
-            throw new RuntimeException("Unauthorized");
-        }
-        TradePost tradePost = tradePostService.findById(tradePostId);
-
-        if (tradePost == null) {
-            throw new RuntimeException("Bai dang khong ton tai");
-        }
-
-        if (tradePost.getApplicationCount() >= tradePost.getApplicationLimit()) {
-            throw new RuntimeException("Het so luong ung tuyen");
-        }
-        
-        if (applicationDto == null) {
-            throw new RuntimeException("ApplicationDto khong duoc de trong");
-        }
-
-        try {
-            createApplication(applicationDto, principal);
-            tradePost.setApplicationCount(tradePost.getApplicationCount() + 1);
-            tradePostService.save(tradePost);
-
-            User fromUser = null;
-            User toUser = null;
-            if (tradePost.getPostType().equals(TradePostType.OFFER)) {
-                fromUser = userService.findById(principal.getName());
-                toUser = tradePost.getUser();
-            } else if (tradePost.getPostType().equals(TradePostType.REQUEST)) {
-                fromUser = tradePost.getUser();
-                toUser = userService.findById(principal.getName());
-            }
-            TradeBusinessStep businessStep = TradeBusinessStep.APPLICATION;
-
-            Trade trade = Trade.builder()
-                    .tradePost(tradePost)
-                    .fromUser(fromUser)
-                    .toUser(toUser)
-                    .businessStep(businessStep)
-                    .build();
-            tradeService.save(trade);
-
-        } catch (Exception e) {
-            throw new RuntimeException("Loi khi ung tuyen: " + e.getMessage());
-        }
+    public boolean existsById(ApplicationId applicationId) {
+        return applicationRepository.existsById(applicationId);
     }
 
     public List<Application> findByPost_Id(Long tradePostId, Principal principal) {
@@ -193,7 +134,47 @@ public class ApplicationService implements DtoMapping<Application, ApplicationDt
         return List.of();
     }
 
-    public void approve(Long applicationId, boolean approve, Principal principal) {
+    @Transactional
+    public void send(Long tradePostId, ApplicationDto applicationDto, Principal principal) {
+        if (principal == null) {
+            throw new RuntimeException("Unauthorized");
+        }
+        TradePost tradePost = tradePostService.findById(tradePostId);
+
+        if (tradePost == null) {
+            throw new RuntimeException("Bai dang khong ton tai");
+        }
+
+        if (tradePost.getApplicationCount() >= tradePost.getApplicationLimit()) {
+            throw new RuntimeException("Het so luong ung tuyen");
+        }
+        
+        if (applicationDto == null) {
+            throw new RuntimeException("ApplicationDto khong duoc de trong");
+        }
+
+        try {
+            Application application = toEntity(applicationDto);
+            application.setApproved(null);
+            applicationRepository.save(application);
+            tradePost.setApplicationCount(tradePost.getApplicationCount() + 1);
+            tradePostService.save(tradePost);
+
+            tradeService.createIfYetAndReturn(tradePostId, principal);
+
+            tradeService.updateTradeBusinessStep(
+                tradePostId, 
+                TradeBusinessStep.APPLICATION, 
+                TradeBusinessAction.SEND_APPLICATION
+            );
+
+        } catch (Exception e) {
+            throw new RuntimeException("Loi khi ung tuyen: " + e.getMessage());
+        }
+    }
+
+    @Transactional
+    public void approve(Long applicationId, boolean yesOrNo, Principal principal) {
         if (principal == null) {
             throw new RuntimeException("Unauthorized");
         }
@@ -219,18 +200,20 @@ public class ApplicationService implements DtoMapping<Application, ApplicationDt
         }
 
         try {
-            application.setApproved(approve);
+            application.setApproved(yesOrNo);
             applicationRepository.save(application);
+            TradePost tradePost = application.getPost();
+            tradePost.setApplicationCount(yesOrNo ? tradePost.getApplicationCount() - 1 : tradePost.getApplicationCount());
+            tradePostService.save(tradePost);
+            tradeService.updateTradeBusinessStep(
+                tradePost.getId(), 
+                TradeBusinessStep.APPLICATION_PENDING, 
+                (yesOrNo ? TradeBusinessAction.APPROVE_APPLICATION : TradeBusinessAction.REJECT_APPLICATION)
+            );
+
         } catch (Exception e) {
-            throw new RuntimeException("Error occurred while approving/rejecting application: " + e.getMessage());
+            throw new RuntimeException("Loi khi chap nhan/ tu choi application: " + e.getMessage());
         }
     }
 
-    public Application findById(Long applicationId) {
-        return applicationRepository.findById(applicationId).orElse(null);
-    }
-
-    public boolean existsById(ApplicationId applicationId) {
-        return applicationRepository.existsById(applicationId);
-    }
 }

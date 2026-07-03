@@ -50,6 +50,7 @@ public class RolePermissionService implements DtoMapping<RolePermission, RolePer
                 Permission.ROLE_PERMISSION,
                 Permission.USER,
                 Permission.SETTING,
+                Permission.CATEGORY_SKILL,
             };
             Permission[] moderatorPermissions = {
                 Permission.DASHBOARD_VIEW,

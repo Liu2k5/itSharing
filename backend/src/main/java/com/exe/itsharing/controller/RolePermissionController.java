@@ -40,7 +40,7 @@ public class RolePermissionController {
         return rolePermissionService.getPermissions();
     }
 
-    @GetMapping("/role-permission/{role}")
+    @GetMapping("/{role}")
     public List<RolePermissionDto> getPermissionsByRole(@PathVariable String role) {
         Role fetchedRole = Role.valueOf(role.toUpperCase());
         return rolePermissionService.findByRole(fetchedRole).stream()
@@ -48,14 +48,14 @@ public class RolePermissionController {
                 .toList();
     }
 
-    @PostMapping("/role-permission/{role}/{permission}")
+    @PostMapping("/{role}/{permission}")
     public RolePermissionDto addPermissionToRole(@PathVariable String role, @PathVariable String permission) {
         Role fetchedRole = Role.valueOf(role.toUpperCase());
         Permission fetchedPermission = Permission.valueOf(permission.toUpperCase());
         return rolePermissionService.toDto(rolePermissionService.add(fetchedRole, fetchedPermission));
     }
 
-    @DeleteMapping("/role-permission/{role}/{permission}")
+    @DeleteMapping("/{role}/{permission}")
     public void removePermissionFromRole(@PathVariable String role, @PathVariable String permission) {
         Role fetchedRole = Role.valueOf(role.toUpperCase());
         Permission fetchedPermission = Permission.valueOf(permission.toUpperCase());

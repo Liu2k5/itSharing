@@ -8,4 +8,6 @@ public interface TradeRepository extends JpaRepository<Trade, Long> {
 
     Trade findByTradePost_IdAndFromUser_UsernameAndToUser_Username(Long tradePostId, String username, String username2);
 
+    Trade findByTradePost_Id(Long tradePostId);
+
 }

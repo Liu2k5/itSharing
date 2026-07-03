@@ -6,12 +6,14 @@ import org.springframework.stereotype.Service;
 
 import com.exe.itsharing.dto.trade.TradeBusinessDto;
 import com.exe.itsharing.entity.trade.TradeBusiness;
+import com.exe.itsharing.entity.trade.TradePost;
 import com.exe.itsharing.enums.TradeBusinessAction;
 import com.exe.itsharing.enums.TradeBusinessStep;
 import com.exe.itsharing.enums.entity.TradePostType;
 import com.exe.itsharing.enums.entity.TradeType;
 import com.exe.itsharing.interfaces.DtoMapping;
 import com.exe.itsharing.repository.trade.TradeBusinessRepository;
+import com.exe.itsharing.util.Utils;
 
 import lombok.RequiredArgsConstructor;
 
@@ -19,6 +21,8 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 public class TradeBusinessService implements DtoMapping<TradeBusiness, TradeBusinessDto> {
     private final TradeBusinessRepository tradeBusinessRepository;
+    private final TradePostService tradePostService;
+    private final Utils utils;
 
     @Override
     public TradeBusinessDto toDto(TradeBusiness entity) {
@@ -482,6 +486,18 @@ public class TradeBusinessService implements DtoMapping<TradeBusiness, TradeBusi
 
     public TradeBusiness findByPostTypeAndTradeType(TradePostType postType, TradeType tradeType) {
         return tradeBusinessRepository.findByPostTypeAndTradeType(postType, tradeType);
+    }
+
+    public TradeBusinessStep getNextBusinessStep(Long tradePostId, TradeBusinessStep currentStep,
+            TradeBusinessAction action) {
+        TradePost tradePost = tradePostService.findById(tradePostId);
+        if (tradePost == null) {
+            throw new RuntimeException("Trade post not found: " + tradePostId);
+        }
+        return tradeBusinessRepository.findByPostTypeAndTradeTypeAndCurrentStepAndAction(
+                tradePost.getPostType(), tradePost.getType(), currentStep, action)
+                .map(TradeBusiness::getNextStep)
+                .orElseThrow(() -> new RuntimeException("Next business step not found for trade post: " + tradePostId));
     }
 
 }

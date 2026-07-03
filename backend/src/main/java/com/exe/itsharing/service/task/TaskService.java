@@ -11,6 +11,8 @@ import com.exe.itsharing.dto.task.TaskDto;
 import com.exe.itsharing.entity.task.Task;
 import com.exe.itsharing.entity.trade.Trade;
 import com.exe.itsharing.entity.user.User;
+import com.exe.itsharing.enums.TradeBusinessAction;
+import com.exe.itsharing.enums.TradeBusinessStep;
 import com.exe.itsharing.enums.entity.Role;
 import com.exe.itsharing.interfaces.DtoMapping;
 import com.exe.itsharing.repository.task.ApplicationRepository;
@@ -20,6 +22,7 @@ import com.exe.itsharing.service.trade.TradeService;
 import com.exe.itsharing.service.user.UserService;
 import com.exe.itsharing.util.Utils;
 
+import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 
 @Service
@@ -77,30 +80,33 @@ public class TaskService implements DtoMapping<Task, TaskDto> {
     }
 
 
-    public void create(Long tradeId, TaskDto taskDto, Principal principal) {
+    @Transactional
+    public void send(Long tradePostId, TaskDto taskDto, Principal principal) {
         if (principal == null) {
             throw new RuntimeException("Unauthorized");
         }
 
-        Trade trade = tradeService.findById(tradeId);
-
-        if (trade == null) {
-            throw new RuntimeException("Bai dang khong ton tai");
-        }
-
-        if (taskDto == null) {
-            throw new RuntimeException("TaskDto khong duoc de trong");
-        }
 
         try {
+            Trade trade = tradeService.createIfYetAndReturn(tradePostId, principal);
+
             Task task = toEntity(taskDto);
+            task.setTrade(trade);
+            task.setApproved(null);
             taskRepository.save(task);
+
+            tradeService.updateTradeBusinessStep(
+                utils.safe(() -> task.getTrade().getTradePost().getId()), 
+                TradeBusinessStep.APPLICATION, 
+                TradeBusinessAction.SEND_TASK
+            );
         } catch (Exception e) {
             throw new RuntimeException("Loi khi tao task: " + e.getMessage());
         };
     }
 
-    public void approve(Long taskId, boolean approve, Principal principal) {
+    @Transactional
+    public void approve(Long taskId, boolean yesOrNo, Principal principal) {
         if (principal == null) {
             throw new RuntimeException("Unauthorized");
         }
@@ -122,10 +128,16 @@ public class TaskService implements DtoMapping<Task, TaskDto> {
         }
 
         try {
-            task.setApproved(approve);
+            task.setApproved(yesOrNo);
             taskRepository.save(task);
+
+            tradeService.updateTradeBusinessStep(
+                utils.safe(() -> task.getTrade().getTradePost().getId()), 
+                TradeBusinessStep.TASK_PENDING, 
+                TradeBusinessAction.SEND_TASK
+            );
         } catch (Exception e) {
-            throw new RuntimeException("Loi khi chap nhan task: " + e.getMessage());
+            throw new RuntimeException("Loi khi chap nhan/ tu choi task: " + e.getMessage());
         };
     }
 

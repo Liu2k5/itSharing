@@ -27,8 +27,13 @@ public class EvidenceController {
         return evidenceService.findAll().stream().map(evidenceService::toDto).toList();
     }
 
-    @PostMapping("/{tradeId}")
-    public void submit(@PathVariable Long tradeId, @RequestBody EvidenceDto evidenceDto, Principal principal) {
-        evidenceService.submit(tradeId, evidenceDto, principal);
+    @PostMapping("/{tradePostId}")
+    public void send(@PathVariable Long tradePostId, @RequestBody EvidenceDto evidenceDto, Principal principal) {
+        evidenceService.send(tradePostId, evidenceDto, principal);
+    }
+
+    @PostMapping("/approve/{evidenceId}/{yesOrNo}")
+    public void approve(@PathVariable Long evidenceId, @PathVariable boolean yesOrNo, Principal principal) {
+        evidenceService.approve(evidenceId, yesOrNo, principal);
     }
 }

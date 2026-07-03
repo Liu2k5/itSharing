@@ -15,4 +15,5 @@ export { default as evidenceApi } from './evidence';
 export { default as notificationsApi } from './notifications';
 export { default as complaintsApi } from './complaints';
 export { default as rolePermissionsApi } from './rolePermissions';
+export { default as categorySkillsApi } from './categorySkills';
 export { default as apiClient } from './client';

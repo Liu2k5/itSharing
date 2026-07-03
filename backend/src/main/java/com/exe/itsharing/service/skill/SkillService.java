@@ -100,5 +100,39 @@ public class SkillService implements DtoMapping<Skill, SkillDto> {
     public Skill findByName(String name) {
         return skillRepository.findByName(name).orElse(null);
     }
-    
+
+    public List<Skill> findAll() {
+        return skillRepository.findAll();
+    }
+
+    public Skill create(SkillDto dto) {
+        List<Category> categories = dto.getCategoryId() != null
+                ? dto.getCategoryId().stream().map(categoryService::findById).toList()
+                : null;
+        return skillRepository.save(Skill.builder()
+                .name(dto.getName())
+                .category(categories)
+                .build());
+    }
+
+    public Skill update(Long id, SkillDto dto) {
+        Skill skill = skillRepository.findById(id)
+                .orElseThrow(() -> new RuntimeException("Skill not found: " + id));
+        if (dto.getName() != null) {
+            skill.setName(dto.getName());
+        }
+        if (dto.getCategoryId() != null) {
+            List<Category> categories = dto.getCategoryId().stream()
+                    .map(categoryService::findById).toList();
+            skill.setCategory(categories);
+        }
+        return skillRepository.save(skill);
+    }
+
+    public void delete(Long id) {
+        if (!skillRepository.existsById(id)) {
+            throw new RuntimeException("Skill not found: " + id);
+        }
+        skillRepository.deleteById(id);
+    }
 }
