@@ -20,6 +20,7 @@ import com.exe.itsharing.service.project.ProjectService;
 import com.exe.itsharing.service.skill.SkillService;
 import com.exe.itsharing.service.user.UserService;
 import com.exe.itsharing.util.Utils;
+import com.exe.itsharing.util.ValidationUtils;
 
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
@@ -348,9 +349,7 @@ public class TradePostService implements DtoMapping<TradePost, TradePostDto> {
 
     @Transactional
     public TradePostDto create(TradePostDto tradePostDto, Principal principal) {
-        if (principal == null) {
-            throw new RuntimeException("Unauthorized");
-        }
+        ValidationUtils.checkPrincipal(principal);
         if (tradePostDto.getPrice() == null) {
             throw new RuntimeException("Chi phi khong duoc de trong");
         }
@@ -384,9 +383,7 @@ public class TradePostService implements DtoMapping<TradePost, TradePostDto> {
     }
 
     public TradePostDto update(Long id, TradePostDto tradePostDto, Principal principal) {
-        if (principal == null) {
-            throw new RuntimeException("Unauthorized");
-        }
+        ValidationUtils.checkPrincipal(principal);
         TradePost tradePost = toEntity(tradePostDto);
         tradePostRepository.save(tradePost);
         return tradePostDto;
@@ -394,9 +391,7 @@ public class TradePostService implements DtoMapping<TradePost, TradePostDto> {
 
     @Transactional
     public void delete(Long id, Principal principal) {
-        if (principal == null) {
-            throw new RuntimeException("Unauthorized");
-        }
+        ValidationUtils.checkPrincipal(principal);
         tradePostRepository.deleteById(id);
     }
 

@@ -15,6 +15,7 @@ import com.exe.itsharing.interfaces.DtoMapping;
 import com.exe.itsharing.repository.trade.TradeRepository;
 import com.exe.itsharing.service.user.UserService;
 import com.exe.itsharing.util.Utils;
+import com.exe.itsharing.util.ValidationUtils;
 
 import lombok.RequiredArgsConstructor;
 
@@ -68,17 +69,13 @@ public class TradeService implements DtoMapping<Trade, TradeDto> {
     }
 
     public void save(Trade trade) {
-        if (trade == null) {
-            throw new IllegalArgumentException("Trade cannot be null");
-        }
+        ValidationUtils.checkNotNull(trade, "Trade");
         tradeRepository.save(trade);
     }
 
     public Trade createIfYetAndReturn(Long tradePostId, Principal principal) {
-        TradePost tradePost = tradePostService.findById(tradePostId);
-        if (tradePost == null) {
-            throw new RuntimeException("Trade post not found: " + tradePostId);
-        }
+        TradePost tradePost = ValidationUtils.checkNotNull(
+                tradePostService.findById(tradePostId), "TradePost", tradePostId);
 
         
         String postUser = tradePost.getUser().getUsername();
@@ -94,11 +91,10 @@ public class TradeService implements DtoMapping<Trade, TradeDto> {
         String toUsername = postType == TradePostType.REQUEST ? principalUsername : postUser;
 
 
-        User fromUser = userService.findById(fromUsername);
-        User toUser = userService.findById(toUsername);
-        if (fromUser == null || toUser == null) {
-            throw new RuntimeException("User not found: " + fromUsername + " or " +toUsername);
-        }
+        User fromUser = ValidationUtils.checkNotNull(
+                userService.findById(fromUsername), "User", fromUsername);
+        User toUser = ValidationUtils.checkNotNull(
+                userService.findById(toUsername), "User", toUsername);
         TradeBusinessStep businessStep = TradeBusinessStep.APPLICATION;
         Trade trade = Trade.builder()
                 .tradePost(tradePost)
@@ -111,10 +107,8 @@ public class TradeService implements DtoMapping<Trade, TradeDto> {
 
     public void updateTradeBusinessStep(Long tradePostId, TradeBusinessStep currentStep,
             TradeBusinessAction action) {
-        Trade trade = tradeRepository.findByTradePost_Id(tradePostId);
-        if (trade == null) {
-            throw new RuntimeException("Trade not found for trade post: " + tradePostId);
-        }
+        Trade trade = ValidationUtils.checkNotNull(
+                tradeRepository.findByTradePost_Id(tradePostId), "Trade", "post " + tradePostId);
         TradeBusinessStep nextStep = tradeBusinessService.getNextBusinessStep(tradePostId, currentStep, action);
         trade.setBusinessStep(nextStep);
         tradeRepository.save(trade);

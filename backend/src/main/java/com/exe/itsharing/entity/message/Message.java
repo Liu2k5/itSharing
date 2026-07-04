@@ -31,6 +31,10 @@ public class Message implements Serializable {
     private Long id;
 
     @ManyToOne
+    @JoinColumn(name = "conversation_id")
+    private Conversation conversation;
+
+    @ManyToOne
     @JoinColumn(name = "username")
     private User user;
 

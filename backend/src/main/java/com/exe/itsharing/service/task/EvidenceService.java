@@ -8,14 +8,13 @@ import org.springframework.stereotype.Service;
 import com.exe.itsharing.dto.task.EvidenceDto;
 import com.exe.itsharing.entity.task.Evidence;
 import com.exe.itsharing.entity.trade.Trade;
-import com.exe.itsharing.entity.trade.TradePost;
 import com.exe.itsharing.enums.TradeBusinessAction;
 import com.exe.itsharing.enums.TradeBusinessStep;
-import com.exe.itsharing.enums.entity.TradePostType;
 import com.exe.itsharing.interfaces.DtoMapping;
 import com.exe.itsharing.repository.task.EvidenceRepository;
 import com.exe.itsharing.service.trade.TradeService;
 import com.exe.itsharing.util.Utils;
+import com.exe.itsharing.util.ValidationUtils;
 
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
@@ -63,9 +62,7 @@ public class EvidenceService implements DtoMapping<Evidence, EvidenceDto> {
     
     @Transactional
     public void send(Long tradePostId, EvidenceDto evidenceDto, Principal principal) {
-        if (principal == null) {
-            throw new IllegalArgumentException("Principal cannot be null");
-        }
+        ValidationUtils.checkPrincipal(principal);
         Evidence evidence = toEntity(evidenceDto);
 
         try {
@@ -87,12 +84,10 @@ public class EvidenceService implements DtoMapping<Evidence, EvidenceDto> {
 
     @Transactional
     public void approve(Long evidenceId, boolean yesOrNo, Principal principal) {
-        if (principal == null) {
-            throw new RuntimeException("Unauthorized");
-        }
-
-        Evidence evidence = taskEvidenceRepository.findById(evidenceId)
-                .orElseThrow(() -> new RuntimeException("Evidence not found with id: " + evidenceId));
+        ValidationUtils.checkPrincipal(principal);
+        Evidence evidence = ValidationUtils.checkNotNull(
+                taskEvidenceRepository.findById(evidenceId).orElse(null),
+                "Evidence", evidenceId);
 
         try {
             evidence.setApproved(yesOrNo);

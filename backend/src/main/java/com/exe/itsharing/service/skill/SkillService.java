@@ -10,6 +10,7 @@ import com.exe.itsharing.entity.skill.Category;
 import com.exe.itsharing.entity.skill.Skill;
 import com.exe.itsharing.interfaces.DtoMapping;
 import com.exe.itsharing.repository.skill.SkillRepository;
+import com.exe.itsharing.util.ValidationUtils;
 
 import lombok.RequiredArgsConstructor;
 
@@ -116,8 +117,8 @@ public class SkillService implements DtoMapping<Skill, SkillDto> {
     }
 
     public Skill update(Long id, SkillDto dto) {
-        Skill skill = skillRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Skill not found: " + id));
+        Skill skill = ValidationUtils.checkNotNull(
+                skillRepository.findById(id).orElse(null), "Skill", id);
         if (dto.getName() != null) {
             skill.setName(dto.getName());
         }
@@ -130,9 +131,8 @@ public class SkillService implements DtoMapping<Skill, SkillDto> {
     }
 
     public void delete(Long id) {
-        if (!skillRepository.existsById(id)) {
-            throw new RuntimeException("Skill not found: " + id);
-        }
+        ValidationUtils.checkExists(
+                () -> skillRepository.existsById(id), "Skill", id);
         skillRepository.deleteById(id);
     }
 }

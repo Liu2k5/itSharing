@@ -12,6 +12,7 @@ import com.exe.itsharing.entity.user.User;
 import com.exe.itsharing.interfaces.DtoMapping;
 import com.exe.itsharing.repository.notification.NotificationRepository;
 import com.exe.itsharing.service.user.UserService;
+import com.exe.itsharing.util.ValidationUtils;
 
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
@@ -138,30 +139,26 @@ public class NotificationService implements DtoMapping<Notification, Notificatio
         return notificationRepository.findByUser_Username(username);
     }
 
-    @Transactional
-    public void markAsRead(Principal principal, Long id) throws RuntimeException {
-        if (principal == null) {
-            throw new RuntimeException("User not authenticated");
-        }
+    private void checkUser(Principal principal) {
+        ValidationUtils.checkPrincipal(principal, "User not authenticated");
         if (userService.existsByUsername(principal.getName()) == null) {
             throw new RuntimeException("User not found");
         }
-        Notification notification = notificationRepository.findById(id).orElse(null);
-        if (notification == null) {
-            throw new RuntimeException("Notification not found");
-        }
+    }
+
+    @Transactional
+    public void markAsRead(Principal principal, Long id) throws RuntimeException {
+        checkUser(principal);
+        Notification notification = ValidationUtils.checkNotNull(
+                notificationRepository.findById(id).orElse(null),
+                "Notification", id);
         notification.setIsRead(true);
         notificationRepository.save(notification);
     }
 
     @Transactional
     public void markAllAsRead(Principal principal) {
-        if (principal == null) {
-            throw new RuntimeException("User not authenticated");
-        }
-        if (userService.existsByUsername(principal.getName()) == null) {
-            throw new RuntimeException("User not found");
-        }
+        checkUser(principal);
         List<Notification> notifications = notificationRepository.findByUser_Username(principal.getName());
         for (Notification notification : notifications) {
             notification.setIsRead(true);

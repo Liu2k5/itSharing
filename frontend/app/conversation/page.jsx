@@ -1,0 +1,516 @@
+'use client';
+
+import React, { useState, useEffect, useRef, useCallback } from 'react';
+import AppShell, { useAppShell } from '../AppShell';
+import { conversationsApi } from '../../src/api';
+
+const PAGE_SIZE = 20;
+
+export default function ConversationPage() {
+  return (
+    <AppShell>
+      <ConversationInner />
+    </AppShell>
+  );
+}
+
+function ConversationInner() {
+  const { currentUser, loadingUser } = useAppShell();
+  return <ConversationView currentUser={currentUser} loadingUser={loadingUser} />;
+}
+
+function ConversationView({ currentUser, loadingUser }) {
+  const [conversations, setConversations] = useState([]);
+  const [activeConvId, setActiveConvId] = useState(null);
+  const [messages, setMessages] = useState([]);
+  const [messagePage, setMessagePage] = useState(0);
+  const [hasMoreMessages, setHasMoreMessages] = useState(true);
+  const [loadingMessages, setLoadingMessages] = useState(false);
+  const [newMessage, setNewMessage] = useState('');
+  const [loading, setLoading] = useState(true);
+  const [showCreate, setShowCreate] = useState(false);
+  const [convName, setConvName] = useState('');
+  const [convMembers, setConvMembers] = useState('');
+
+  const [showSettings, setShowSettings] = useState(false);
+  const [participants, setParticipants] = useState([]);
+  const [editingName, setEditingName] = useState(false);
+  const [newName, setNewName] = useState('');
+  const [addMemberInput, setAddMemberInput] = useState('');
+  const [transferOwnerInput, setTransferOwnerInput] = useState('');
+
+  const messagesContainerRef = useRef(null);
+  const messagesEndRef = useRef(null);
+  const prevScrollHeightRef = useRef(0);
+  const isLoadingOlderRef = useRef(false);
+
+  // ─── Fetch conversations ──────────────────────
+  const fetchConversations = useCallback(() => {
+    conversationsApi.getMyConversations()
+      .then(res => {
+        const list = res.data;
+        setConversations(list);
+        if (list.length > 0 && !activeConvId) {
+          setActiveConvId(list[0].id);
+        }
+      })
+      .catch(err => console.error('Lỗi khi tải hội thoại:', err))
+      .finally(() => setLoading(false));
+  }, [activeConvId]);
+
+  useEffect(() => { fetchConversations(); }, []);
+
+  // ─── Reset messages khi đổi conversation ──────
+  useEffect(() => {
+    if (activeConvId) {
+      setMessages([]);
+      setMessagePage(0);
+      setHasMoreMessages(true);
+      loadMessages(activeConvId, 0, true);
+    }
+  }, [activeConvId]);
+
+  // ─── Load messages ────────────────────────────
+  const loadMessages = async (convId, page, reset = false) => {
+    if (loadingMessages || (!reset && !hasMoreMessages)) return;
+    setLoadingMessages(true);
+
+    try {
+      const res = await conversationsApi.getMessages(convId, page, PAGE_SIZE);
+      const data = res.data;
+      const newMsgs = data.content || [];
+
+      if (reset) {
+        setMessages(newMsgs);
+      } else {
+        if (messagesContainerRef.current) {
+          prevScrollHeightRef.current = messagesContainerRef.current.scrollHeight;
+        }
+        setMessages(prev => [...newMsgs, ...prev]);
+      }
+
+      setMessagePage(page);
+      setHasMoreMessages(!data.last);
+    } catch (err) {
+      console.error('Lỗi khi tải tin nhắn:', err);
+    } finally {
+      setLoadingMessages(false);
+      isLoadingOlderRef.current = false;
+    }
+  };
+
+  // ─── Load older messages ──────────────────────
+  const loadOlderMessages = () => {
+    if (isLoadingOlderRef.current || !hasMoreMessages || !activeConvId) return;
+    isLoadingOlderRef.current = true;
+    loadMessages(activeConvId, messagePage + 1, false);
+  };
+
+  // ─── Restore scroll position sau khi load older ─
+  useEffect(() => {
+    if (prevScrollHeightRef.current > 0 && messagesContainerRef.current) {
+      const newHeight = messagesContainerRef.current.scrollHeight;
+      const diff = newHeight - prevScrollHeightRef.current;
+      messagesContainerRef.current.scrollTop = diff;
+      prevScrollHeightRef.current = 0;
+    }
+  }, [messages]);
+
+  // ─── Scroll to bottom khi gửi tin nhắn ────────
+  useEffect(() => {
+    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+  }, [messages[messages.length - 1]?.id]);
+
+  // ─── Handle scroll up (lazy load) ─────────────
+  const handleScroll = useCallback(() => {
+    const el = messagesContainerRef.current;
+    if (!el || isLoadingOlderRef.current || !hasMoreMessages) return;
+    if (el.scrollTop < 60) {
+      loadOlderMessages();
+    }
+  }, [hasMoreMessages, activeConvId, messagePage]);
+
+  // ─── Settings handlers ─────────────────────────
+  const fetchParticipants = useCallback(() => {
+    if (!activeConvId) return;
+    conversationsApi.getParticipants(activeConvId)
+      .then(res => setParticipants(res.data))
+      .catch(err => console.error('Lỗi tải participants:', err));
+  }, [activeConvId]);
+
+  // Fetch participants when opening settings
+  useEffect(() => {
+    if (showSettings && activeConvId) {
+      fetchParticipants();
+    }
+  }, [showSettings, activeConvId, fetchParticipants]);
+
+  const handleUpdateName = () => {
+    if (!newName.trim() || !activeConvId) return;
+    conversationsApi.updateName(activeConvId, newName)
+      .then(() => {
+        setEditingName(false);
+        setNewName('');
+        fetchConversations();
+      })
+      .catch(err => alert('Lỗi đổi tên: ' + (err.response?.data?.message || err.message)));
+  };
+
+  const handleDeleteConversation = () => {
+    if (!activeConvId || !confirm('Xóa cuộc hội thoại này?')) return;
+    conversationsApi.delete(activeConvId)
+      .then(() => {
+        setActiveConvId(null);
+        setShowSettings(false);
+        fetchConversations();
+      })
+      .catch(err => alert('Lỗi xóa: ' + (err.response?.data?.message || err.message)));
+  };
+
+  const handleLeaveConversation = () => {
+    if (!activeConvId || !confirm('Rời khỏi cuộc hội thoại này?')) return;
+    conversationsApi.leave(activeConvId)
+      .then(() => {
+        setActiveConvId(null);
+        setShowSettings(false);
+        fetchConversations();
+      })
+      .catch(err => alert('Lỗi rời nhóm: ' + (err.response?.data?.message || err.message)));
+  };
+
+  const handleAddParticipant = () => {
+    if (!addMemberInput.trim() || !activeConvId) return;
+    conversationsApi.addParticipant(activeConvId, addMemberInput.trim())
+      .then(() => {
+        setAddMemberInput('');
+        fetchConversations();
+      })
+      .catch(err => alert('Lỗi thêm thành viên: ' + (err.response?.data?.message || err.message)));
+  };
+
+  const handleRemoveParticipant = (username) => {
+    if (!activeConvId || !confirm(`Xóa ${username} khỏi nhóm?`)) return;
+    conversationsApi.removeParticipant(activeConvId, username)
+      .then(() => fetchConversations())
+      .catch(err => alert('Lỗi xóa thành viên: ' + (err.response?.data?.message || err.message)));
+  };
+
+  const handleTransferOwner = () => {
+    if (!transferOwnerInput.trim() || !activeConvId) return;
+    conversationsApi.updateOwner(activeConvId, transferOwnerInput.trim())
+      .then(() => {
+        setTransferOwnerInput('');
+        fetchConversations();
+      })
+      .catch(err => alert('Lỗi chuyển quyền: ' + (err.response?.data?.message || err.message)));
+  };
+
+  // ─── Gửi tin nhắn ─────────────────────────────
+  const handleSendMessage = (e) => {
+    e.preventDefault();
+    if (!newMessage.trim() || !activeConvId) return;
+    conversationsApi.sendMessage(activeConvId, newMessage)
+      .then(() => {
+        setNewMessage('');
+        loadMessages(activeConvId, 0, true);
+        fetchConversations();
+      })
+      .catch(err => alert('Lỗi khi gửi tin nhắn: ' + (err.response?.data?.message || err.message)));
+  };
+
+  // ─── Tạo hội thoại ────────────────────────────
+  const handleCreateConversation = (e) => {
+    e.preventDefault();
+    if (!convName.trim() || !convMembers.trim()) return;
+    const usernames = convMembers.split(',').map(s => s.trim()).filter(Boolean);
+    conversationsApi.create({ name: convName, usernames })
+      .then(res => {
+        setShowCreate(false);
+        setConvName('');
+        setConvMembers('');
+        fetchConversations();
+        setActiveConvId(res.data.id);
+      })
+      .catch(err => alert('Lỗi khi tạo hội thoại: ' + (err.response?.data?.message || err.message)));
+  };
+
+  if (loadingUser) {
+    return (
+      <div className="fade-in" style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: '50vh', color: 'var(--text-secondary)' }}>
+        <div className="gradient-text" style={{ fontSize: '1.2rem', fontWeight: 'bold' }}>Đang tải thông tin người dùng...</div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="fade-in" style={{ padding: '30px', height: 'calc(100vh - 130px)', display: 'flex', flexDirection: 'column' }}>
+      {/* Header */}
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
+        <div>
+          <h1 style={{ fontSize: '1.5rem', display: 'flex', alignItems: 'center', gap: '10px', margin: 0 }}>
+            <span style={{ color: 'var(--primary)' }}>
+              <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>
+            </span>
+            Trò chuyện
+          </h1>
+        </div>
+        <button className="btn btn-primary" onClick={() => setShowCreate(!showCreate)}>
+          {showCreate ? '✕ Hủy' : '+ Tạo nhóm'}
+        </button>
+      </div>
+
+      {/* Create form */}
+      {showCreate && (
+        <div className="glass-panel" style={{ padding: '20px', marginBottom: '16px' }}>
+          <h3 style={{ margin: '0 0 12px 0', fontSize: '1rem' }}>Tạo cuộc hội thoại mới</h3>
+          <form onSubmit={handleCreateConversation} style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+            <input
+              style={{ padding: '10px 14px', borderRadius: '10px', border: '1px solid var(--border-subtle)', background: 'rgba(255,255,255,0.03)', color: 'var(--text-primary)', fontSize: '0.9rem' }}
+              placeholder="Tên nhóm"
+              value={convName}
+              onChange={e => setConvName(e.target.value)}
+              required
+            />
+            <input
+              style={{ padding: '10px 14px', borderRadius: '10px', border: '1px solid var(--border-subtle)', background: 'rgba(255,255,255,0.03)', color: 'var(--text-primary)', fontSize: '0.9rem' }}
+              placeholder="Thành viên (username1, username2, ...)"
+              value={convMembers}
+              onChange={e => setConvMembers(e.target.value)}
+              required
+            />
+            <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
+              <button type="submit" className="btn btn-primary">Tạo</button>
+            </div>
+          </form>
+        </div>
+      )}
+
+      {/* Chat area */}
+      <div style={{ display: 'flex', gap: '16px', flex: 1, minHeight: 0 }}>
+        {/* Sidebar list */}
+        <div className="glass-panel" style={{ width: '280px', flexShrink: 0, overflowY: 'auto', display: 'flex', flexDirection: 'column' }}>
+          {loading ? (
+            <div style={{ padding: '20px', textAlign: 'center', color: 'var(--text-secondary)', fontSize: '0.85rem' }}>Đang tải...</div>
+          ) : conversations.length === 0 ? (
+            <div style={{ padding: '20px', textAlign: 'center', color: 'var(--text-secondary)', fontSize: '0.85rem' }}>Chưa có hội thoại nào.</div>
+          ) : (
+            conversations.map(conv => (
+              <button
+                key={conv.id}
+                onClick={() => setActiveConvId(conv.id)}
+                style={{
+                  padding: '14px 18px', textAlign: 'left', border: 'none', borderBottom: '1px solid var(--border-subtle)',
+                  background: activeConvId === conv.id ? 'rgba(6,182,212,0.1)' : 'transparent',
+                  color: activeConvId === conv.id ? 'var(--primary)' : 'var(--text-primary)',
+                  cursor: 'pointer', fontSize: '0.9rem', fontWeight: activeConvId === conv.id ? '600' : '400',
+                  transition: 'all 0.2s', display: 'flex', alignItems: 'center', gap: '10px',
+                }}
+                onMouseOver={e => { if (activeConvId !== conv.id) e.currentTarget.style.background = 'rgba(255,255,255,0.03)'; }}
+                onMouseOut={e => { if (activeConvId !== conv.id) e.currentTarget.style.background = 'transparent'; }}
+              >
+                <div style={{
+                  width: '36px', height: '36px', borderRadius: '50%', background: 'rgba(6,182,212,0.15)',
+                  display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0,
+                  color: 'var(--primary)', fontSize: '1rem', fontWeight: '700',
+                }}>
+                  {conv.name?.charAt(0)?.toUpperCase() || '#'}
+                </div>
+                <div style={{ overflow: 'hidden' }}>
+                  <div style={{ fontSize: '0.9rem', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                    {conv.name || `Hội thoại #${conv.id}`}
+                  </div>
+                  <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>
+                    Đã tạo {conv.createdAt ? new Date(conv.createdAt).toLocaleDateString() : ''}
+                  </div>
+                </div>
+              </button>
+            ))
+          )}
+        </div>
+
+        {/* Chat panel */}
+        <div className="glass-panel" style={{ flex: 1, display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
+          {activeConvId ? (
+            <>
+              {/* Chat header */}
+              <div style={{ padding: '12px 20px', borderBottom: '1px solid var(--border-subtle)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                <div style={{ fontWeight: '600', fontSize: '1rem' }}>
+                  {conversations.find(c => c.id === activeConvId)?.name || `Hội thoại #${activeConvId}`}
+                </div>
+                <button
+                  className="btn btn-sm btn-ghost"
+                  onClick={() => setShowSettings(!showSettings)}
+                  title="Cài đặt nhóm"
+                >
+                  <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
+                </button>
+              </div>
+
+              {/* Settings panel */}
+              {showSettings && (
+                <div style={{ padding: '16px 20px', borderBottom: '1px solid var(--border-subtle)', background: 'rgba(255,255,255,0.02)', display: 'flex', flexDirection: 'column', gap: '14px' }}>
+                  {/* Đổi tên nhóm */}
+                  <div>
+                    <label style={{ fontSize: '0.8rem', color: 'var(--text-secondary)', display: 'block', marginBottom: '4px' }}>Tên nhóm</label>
+                    {editingName ? (
+                      <div style={{ display: 'flex', gap: '8px' }}>
+                        <input style={{ flex: 1, padding: '8px 12px', borderRadius: '8px', border: '1px solid var(--border-subtle)', background: 'rgba(255,255,255,0.03)', color: 'var(--text-primary)', fontSize: '0.85rem' }}
+                          value={newName}
+                          onChange={e => setNewName(e.target.value)}
+                        />
+                        <button className="btn btn-sm btn-primary" onClick={handleUpdateName}>Lưu</button>
+                        <button className="btn btn-sm btn-ghost" onClick={() => setEditingName(false)}>Hủy</button>
+                      </div>
+                    ) : (
+                      <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
+                        <span style={{ fontSize: '0.9rem' }}>{conversations.find(c => c.id === activeConvId)?.name || ''}</span>
+                        <button className="btn btn-sm btn-ghost" onClick={() => { setEditingName(true); setNewName(conversations.find(c => c.id === activeConvId)?.name || ''); }}>Sửa</button>
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Danh sách thành viên */}
+                  <div>
+                    <label style={{ fontSize: '0.8rem', color: 'var(--text-secondary)', display: 'block', marginBottom: '6px' }}>Thành viên ({participants.length})</label>
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
+                      {participants.map(p => (
+                        <div key={p} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '6px 10px', borderRadius: '8px', background: 'rgba(255,255,255,0.03)' }}>
+                          <span style={{ fontSize: '0.85rem' }}>
+                            {p} {p === currentUser?.username ? '(bạn)' : ''}
+                          </span>
+                          {p !== currentUser?.username && (
+                            <button className="btn btn-sm btn-ghost" style={{ color: 'var(--error)', padding: '2px 6px', fontSize: '0.75rem' }}
+                              onClick={() => handleRemoveParticipant(p)}>Xóa</button>
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* Thêm thành viên */}
+                  <div>
+                    <label style={{ fontSize: '0.8rem', color: 'var(--text-secondary)', display: 'block', marginBottom: '4px' }}>Thêm thành viên</label>
+                    <div style={{ display: 'flex', gap: '8px' }}>
+                      <input style={{ flex: 1, padding: '8px 12px', borderRadius: '8px', border: '1px solid var(--border-subtle)', background: 'rgba(255,255,255,0.03)', color: 'var(--text-primary)', fontSize: '0.85rem' }}
+                        placeholder="username"
+                        value={addMemberInput}
+                        onChange={e => setAddMemberInput(e.target.value)}
+                      />
+                      <button className="btn btn-sm btn-primary" onClick={handleAddParticipant}>Thêm</button>
+                    </div>
+                  </div>
+
+                  {/* Chuyển quyền sở hữu */}
+                  <div>
+                    <label style={{ fontSize: '0.8rem', color: 'var(--text-secondary)', display: 'block', marginBottom: '4px' }}>Chuyển quyền sở hữu</label>
+                    <div style={{ display: 'flex', gap: '8px' }}>
+                      <input style={{ flex: 1, padding: '8px 12px', borderRadius: '8px', border: '1px solid var(--border-subtle)', background: 'rgba(255,255,255,0.03)', color: 'var(--text-primary)', fontSize: '0.85rem' }}
+                        placeholder="username mới"
+                        value={transferOwnerInput}
+                        onChange={e => setTransferOwnerInput(e.target.value)}
+                      />
+                      <button className="btn btn-sm btn-secondary" onClick={handleTransferOwner}>Chuyển</button>
+                    </div>
+                  </div>
+
+                  {/* Nút Xóa / Rời nhóm */}
+                  <div style={{ display: 'flex', gap: '10px', paddingTop: '6px', borderTop: '1px solid var(--border-subtle)' }}>
+                    <button className="btn btn-sm" style={{ background: 'rgba(244,63,94,0.12)', border: '1px solid rgba(244,63,94,0.25)', color: 'var(--error)' }} onClick={handleDeleteConversation}>
+                      Xóa nhóm
+                    </button>
+                    <button className="btn btn-sm btn-ghost" style={{ color: 'var(--text-secondary)' }} onClick={handleLeaveConversation}>
+                      Rời nhóm
+                    </button>
+                  </div>
+                </div>
+              )}
+
+              {/* Messages with lazy load */}
+              <div
+                ref={messagesContainerRef}
+                onScroll={handleScroll}
+                style={{ flex: 1, overflowY: 'auto', padding: '16px 20px', display: 'flex', flexDirection: 'column', gap: '12px' }}
+              >
+                {/* Loading indicator */}
+                {loadingMessages && messages.length > 0 && (
+                  <div style={{ textAlign: 'center', color: 'var(--text-muted)', fontSize: '0.8rem', padding: '8px' }}>
+                    Đang tải tin nhắn cũ hơn...
+                  </div>
+                )}
+
+                {/* Load more button */}
+                {hasMoreMessages && !loadingMessages && (
+                  <div style={{ textAlign: 'center', marginBottom: '8px' }}>
+                    <button
+                      className="btn btn-sm btn-ghost"
+                      onClick={loadOlderMessages}
+                      style={{ fontSize: '0.8rem', color: 'var(--primary)' }}
+                    >
+                      ↑ Tải tin nhắn cũ hơn
+                    </button>
+                  </div>
+                )}
+
+                {messages.length === 0 && !loadingMessages ? (
+                  <div style={{ textAlign: 'center', color: 'var(--text-muted)', padding: '40px', fontSize: '0.9rem' }}>
+                    Chưa có tin nhắn nào. Hãy bắt đầu cuộc trò chuyện!
+                  </div>
+                ) : (
+                  messages.map((msg, idx) => {
+                    const isMe = msg.username === currentUser?.username;
+                    const showSender = idx === 0 || messages[idx - 1]?.username !== msg.username;
+                    return (
+                      <div key={msg.id || idx} style={{
+                        display: 'flex', flexDirection: 'column',
+                        alignItems: isMe ? 'flex-end' : 'flex-start',
+                      }}>
+                        {showSender && (
+                          <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)', marginBottom: '4px', padding: '0 4px' }}>
+                            {msg.username}
+                            {msg.createdAt && (
+                              <span style={{ marginLeft: '8px', fontSize: '0.7rem', color: 'var(--text-muted)' }}>
+                                {new Date(msg.createdAt).toLocaleString()}
+                              </span>
+                            )}
+                          </div>
+                        )}
+                        <div style={{
+                          maxWidth: '70%', padding: '10px 14px', borderRadius: '14px',
+                          background: isMe ? 'var(--primary)' : 'rgba(255,255,255,0.06)',
+                          color: isMe ? '#fff' : 'var(--text-primary)',
+                          fontSize: '0.9rem', lineHeight: '1.4',
+                          borderBottomRightRadius: isMe ? '4px' : '14px',
+                          borderBottomLeftRadius: isMe ? '14px' : '4px',
+                        }}>
+                          {msg.content}
+                        </div>
+                      </div>
+                    );
+                  })
+                )}
+                <div ref={messagesEndRef} />
+              </div>
+
+              {/* Input */}
+              <form onSubmit={handleSendMessage} style={{ padding: '14px 20px', borderTop: '1px solid var(--border-subtle)', display: 'flex', gap: '10px' }}>
+                <input
+                  style={{ flex: 1, padding: '10px 14px', borderRadius: '10px', border: '1px solid var(--border-subtle)', background: 'rgba(255,255,255,0.03)', color: 'var(--text-primary)', fontSize: '0.9rem' }}
+                  placeholder="Nhập tin nhắn..."
+                  value={newMessage}
+                  onChange={e => setNewMessage(e.target.value)}
+                />
+                <button type="submit" className="btn btn-primary" disabled={!newMessage.trim()}>
+                  <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="22" y1="2" x2="11" y2="13"></line><polygon points="22 2 15 22 11 13 2 9 22 2"></polygon></svg>
+                </button>
+              </form>
+            </>
+          ) : (
+            <div style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--text-muted)', fontSize: '1rem' }}>
+              Chọn một hội thoại để bắt đầu trò chuyện
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}

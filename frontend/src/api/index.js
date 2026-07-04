@@ -17,4 +17,5 @@ export { default as complaintsApi } from './complaints';
 export { default as rolePermissionsApi } from './rolePermissions';
 export { default as categorySkillsApi } from './categorySkills';
 export { default as userProfileApi } from './userProfile';
+export { default as conversationsApi } from './conversations';
 export { default as apiClient } from './client';

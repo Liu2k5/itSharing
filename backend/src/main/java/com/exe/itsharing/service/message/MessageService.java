@@ -1,11 +1,20 @@
 package com.exe.itsharing.service.message;
 
+import java.time.LocalDateTime;
+import java.util.List;
+
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 
 import com.exe.itsharing.dto.message.MessageDto;
+import com.exe.itsharing.entity.message.Conversation;
 import com.exe.itsharing.entity.message.Message;
 import com.exe.itsharing.entity.user.User;
 import com.exe.itsharing.interfaces.DtoMapping;
+import com.exe.itsharing.repository.message.ConversationRepository;
 import com.exe.itsharing.repository.message.MessageRepository;
 import com.exe.itsharing.service.user.UserService;
 import com.exe.itsharing.util.Utils;
@@ -16,6 +25,7 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 public class MessageService implements DtoMapping<Message, MessageDto> {
     private final MessageRepository messageRepository;
+    private final ConversationRepository conversationRepository;
     private final UserService userService;
     private final Utils utils;
 
@@ -26,6 +36,7 @@ public class MessageService implements DtoMapping<Message, MessageDto> {
         }
         return MessageDto.builder()
                 .id(entity.getId())
+                .conversationId(utils.safe(() -> entity.getConversation().getId()))
                 .username(entity.getUser().getUsername())
                 .content(entity.getContent())
                 .createdAt(entity.getCreatedAt())
@@ -39,11 +50,43 @@ public class MessageService implements DtoMapping<Message, MessageDto> {
         }
 
         User user = userService.findById(dto.getUsername());
+        Conversation conversation = dto.getConversationId() != null
+                ? conversationRepository.findById(dto.getConversationId()).orElse(null)
+                : null;
         return Message.builder()
                 .id(dto.getId())
-                .content(dto.getContent())
+                .conversation(conversation)
                 .user(user)
+                .content(dto.getContent())
                 .build();
     }
 
+    public List<Message> findByConversation_Id(Long id) {
+        return messageRepository.findByConversation_Id(id);
+    }
+
+    /** Lấy messages phân trang, sắp xếp mới nhất trước */
+    public Page<Message> findByConversation_IdPaginated(Long conversationId, int page, int size) {
+        Long totalMessages = messageRepository.countByConversation_Id(conversationId);
+        int totalPages = (int) Math.ceil((double) totalMessages / size);
+        List<Message> messages = messageRepository.findByConversation_Id(conversationId, PageRequest.of(totalPages - 1 - page, size)).getContent();
+        return new PageImpl<>(messages, PageRequest.of(page, size), totalMessages);
+    }
+
+    /** Tạo và lưu message mới */
+    public Message createMessage(Long conversationId, String content, User sender) {
+        Conversation conversation = conversationRepository.findById(conversationId)
+                .orElseThrow(() -> new RuntimeException("Conversation not found: " + conversationId));
+        Message message = Message.builder()
+                .conversation(conversation)
+                .user(sender)
+                .content(content)
+                .createdAt(LocalDateTime.now())
+                .build();
+        return messageRepository.save(message);
+    }
+
+    public void delete(Message message) {
+        messageRepository.delete(message);
+    }
 }

@@ -18,13 +18,13 @@ function SurveyInner() {
 }
 
 function SurveyView({ currentUser, addNotification, loadingUser }) {
-  const [activeSubTab, setActiveSubTab] = useState('requests'); // requests, provisions
+  const [activeSubTab, setActiveSubTab] = useState('requests'); // requests, Offers
   const [showRequestForm, setShowRequestForm] = useState(false);
-  const [showProvisionForm, setShowProvisionForm] = useState(false);
+  const [showOfferForm, setShowOfferForm] = useState(false);
   const [filter, setFilter] = useState('all'); // all, active, filled
 
   const [surveyRequests, setSurveyRequests] = useState([]);
-  const [surveyProvisions, setSurveyProvisions] = useState([]);
+  const [surveyOffers, setSurveyOffers] = useState([]);
   const [completedSurveyIds, setCompletedSurveyIds] = useState([]);
 
   const handleFetchSurveyRequests = async () => {
@@ -33,9 +33,9 @@ function SurveyView({ currentUser, addNotification, loadingUser }) {
       .catch(err => console.error('Lỗi khi tải dữ liệu khảo sát:', err));
   };
 
-  const handleFetchProvisions = async () => {
+  const handleFetchOffers = async () => {
     tradePostsApi.getSurveyOffers()
-      .then(res => setSurveyProvisions(res.data))
+      .then(res => setSurveyOffers(res.data))
       .catch(err => console.error('Lỗi khi tải dữ liệu cung cấp khảo sát:', err));
   };
 
@@ -52,7 +52,7 @@ function SurveyView({ currentUser, addNotification, loadingUser }) {
     }
 
     handleFetchSurveyRequests();
-    handleFetchProvisions();
+    handleFetchOffers();
   }, []);
 
   // New Request Form State
@@ -63,7 +63,7 @@ function SurveyView({ currentUser, addNotification, loadingUser }) {
   const [responsesNeeded, setResponsesNeeded] = useState(50);
   const [link, setLink] = useState('');
 
-  // New Provision Form State
+  // New Offer Form State
   const [provTitle, setProvTitle] = useState('');
   const [provDesc, setProvDesc] = useState('');
   const [provCost, setProvCost] = useState(200);
@@ -138,7 +138,7 @@ function SurveyView({ currentUser, addNotification, loadingUser }) {
     });
   };
 
-  const handleCreateProvision = (e) => {
+  const handleCreateOffer = (e) => {
     e.preventDefault();
 
     tradePostsApi.create({
@@ -158,13 +158,13 @@ function SurveyView({ currentUser, addNotification, loadingUser }) {
         time: "Vừa xong",
         read: false
       });
-      handleFetchProvisions();
+      handleFetchOffers();
 
       setProvTitle('');
       setProvDesc('');
       setProvCost(200);
       setProvLimit(100);
-      setShowProvisionForm(false);
+      setShowOfferForm(false);
     })
     .catch(err => {
       alert("Lỗi khi đăng tin cung cấp: " + (err.response?.data?.message || err.message));
@@ -231,7 +231,7 @@ function SurveyView({ currentUser, addNotification, loadingUser }) {
         time: "Vừa xong",
         read: false
       });
-      handleFetchProvisions();
+      handleFetchOffers();
       alert("Thuê thành công! Nhà cung cấp sẽ liên hệ với bạn để thu thập thông tin khảo sát.");
     })
     .catch(err => {
@@ -273,8 +273,8 @@ function SurveyView({ currentUser, addNotification, loadingUser }) {
               {showRequestForm ? 'Đóng Form' : 'Yêu cầu Khảo sát mới'}
             </button>
           ) : (
-            <button className="btn btn-secondary" onClick={() => setShowProvisionForm(!showProvisionForm)}>
-              {showProvisionForm ? 'Đóng Form' : 'Đăng tin Cung cấp'}
+            <button className="btn btn-secondary" onClick={() => setShowOfferForm(!showOfferForm)}>
+              {showOfferForm ? 'Đóng Form' : 'Đăng tin Cung cấp'}
             </button>
           )}
         </div>
@@ -381,10 +381,10 @@ function SurveyView({ currentUser, addNotification, loadingUser }) {
       )}
 
       {/* Form Đăng tin Cung cấp */}
-      {showProvisionForm && activeSubTab === 'provisions' && (
+      {showOfferForm && activeSubTab === 'Offers' && (
         <div className="glass-panel" style={{ padding: '24px', marginBottom: '30px', animation: 'slideUp 0.3s ease' }}>
           <h2 style={{ fontSize: '1.3rem', marginBottom: '20px' }}>Đăng tin cung cấp dịch vụ / panel khảo sát (Nhận điểm)</h2>
-          <form onSubmit={handleCreateProvision}>
+          <form onSubmit={handleCreateOffer}>
             <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr', gap: '16px', marginBottom: '16px' }}>
               <div>
                 <label>Tên dịch vụ / Panel khảo sát</label>
@@ -432,7 +432,7 @@ function SurveyView({ currentUser, addNotification, loadingUser }) {
             </div>
 
             <div style={{ display: 'flex', gap: '12px', justifyContent: 'flex-end' }}>
-              <button type="button" className="btn btn-outline" onClick={() => setShowProvisionForm(false)}>Hủy</button>
+              <button type="button" className="btn btn-outline" onClick={() => setShowOfferForm(false)}>Hủy</button>
               <button type="submit" className="btn btn-secondary">Đăng tin Cung cấp</button>
             </div>
           </form>
@@ -467,7 +467,7 @@ function SurveyView({ currentUser, addNotification, loadingUser }) {
         </div>
       )}
 
-      {/* Tab select between Requests and Provisions */}
+      {/* Tab select between Requests and Offers */}
       <div style={{ display: 'flex', borderBottom: '1px solid var(--border-subtle)', marginBottom: '30px', gap: '20px' }}>
         <button 
           onClick={() => { setActiveSubTab('requests'); }}
@@ -486,12 +486,12 @@ function SurveyView({ currentUser, addNotification, loadingUser }) {
           Yêu cầu Khảo sát ({surveyRequests.length})
         </button>
         <button 
-          onClick={() => { setActiveSubTab('provisions'); }}
+          onClick={() => { setActiveSubTab('Offers'); }}
           style={{
             background: 'none',
             border: 'none',
-            borderBottom: activeSubTab === 'provisions' ? '2px solid var(--secondary)' : '2px solid transparent',
-            color: activeSubTab === 'provisions' ? 'var(--secondary)' : 'var(--text-secondary)',
+            borderBottom: activeSubTab === 'Offers' ? '2px solid var(--secondary)' : '2px solid transparent',
+            color: activeSubTab === 'Offers' ? 'var(--secondary)' : 'var(--text-secondary)',
             padding: '12px 6px',
             fontSize: '1.05rem',
             fontWeight: 600,
@@ -499,7 +499,7 @@ function SurveyView({ currentUser, addNotification, loadingUser }) {
             transition: 'var(--transition-fast)'
           }}
         >
-          Cung cấp Khảo sát ({surveyProvisions.length})
+          Cung cấp Khảo sát ({surveyOffers.length})
         </button>
       </div>
 
@@ -620,7 +620,7 @@ function SurveyView({ currentUser, addNotification, loadingUser }) {
         </div>
       ) : (
         <div className="grid-2">
-          {surveyProvisions.map((prov) => {
+          {surveyOffers.map((prov) => {
             const isOwner = prov.username === currentUser.username;
             return (
               <div key={prov.id} className="glass-panel" style={{ padding: '24px', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', minHeight: '250px' }}>

@@ -97,6 +97,7 @@ public class UserController {
                 .username(user.getUsername())
                 .fullname(user.getFullname())
                 .avatarUrl(user.getAvatarUrl())
+                .bannerUrl(user.getBannerUrl())
                 .skills(skills)
                 .totalRating(reputation != null ? reputation.getTotalRating() : null)
                 .completedTasks(reputation != null ? reputation.getCompletedTasks() : null)

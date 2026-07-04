@@ -10,6 +10,7 @@ import com.exe.itsharing.entity.review.Review;
 import com.exe.itsharing.interfaces.DtoMapping;
 import com.exe.itsharing.repository.review.ReviewRepository;
 import com.exe.itsharing.util.Utils;
+import com.exe.itsharing.util.ValidationUtils;
 
 import lombok.RequiredArgsConstructor;
 
@@ -54,12 +55,8 @@ public class ReviewService implements DtoMapping<Review, ReviewDto> {
     }
 
     public ReviewDto create(Long postId, ReviewDto reviewDto, Principal principal) {
-        if (principal == null) {
-            throw new IllegalArgumentException("User must be authenticated to create a review.");
-        }
-        if (reviewDto == null) {
-            throw new IllegalArgumentException("Review data must not be null.");
-        }
+        ValidationUtils.checkPrincipal(principal, "User must be authenticated to create a review.");
+        ValidationUtils.checkNotNull(reviewDto, "Review data");
         Review review = toEntity(reviewDto);
         reviewRepository.save(review);
         return reviewDto;

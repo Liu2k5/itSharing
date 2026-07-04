@@ -14,6 +14,7 @@ import com.exe.itsharing.enums.entity.TradeType;
 import com.exe.itsharing.interfaces.DtoMapping;
 import com.exe.itsharing.repository.trade.TradeBusinessRepository;
 import com.exe.itsharing.util.Utils;
+import com.exe.itsharing.util.ValidationUtils;
 
 import lombok.RequiredArgsConstructor;
 
@@ -490,10 +491,8 @@ public class TradeBusinessService implements DtoMapping<TradeBusiness, TradeBusi
 
     public TradeBusinessStep getNextBusinessStep(Long tradePostId, TradeBusinessStep currentStep,
             TradeBusinessAction action) {
-        TradePost tradePost = tradePostService.findById(tradePostId);
-        if (tradePost == null) {
-            throw new RuntimeException("Trade post not found: " + tradePostId);
-        }
+        TradePost tradePost = ValidationUtils.checkNotNull(
+                tradePostService.findById(tradePostId), "TradePost", tradePostId);
         return tradeBusinessRepository.findByPostTypeAndTradeTypeAndCurrentStepAndAction(
                 tradePost.getPostType(), tradePost.getType(), currentStep, action)
                 .map(TradeBusiness::getNextStep)

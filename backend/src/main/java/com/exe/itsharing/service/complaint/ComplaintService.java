@@ -14,6 +14,7 @@ import com.exe.itsharing.repository.complaint.ComplaintRepository;
 import com.exe.itsharing.service.message.MessageService;
 import com.exe.itsharing.service.trade.TradeService;
 import com.exe.itsharing.util.Utils;
+import com.exe.itsharing.util.ValidationUtils;
 
 import lombok.RequiredArgsConstructor;
 
@@ -59,30 +60,25 @@ public class ComplaintService implements DtoMapping<Complaint, ComplaintDto> {
     }
 
     public void create(ComplaintDto complaintDto, Principal principal) {
-        if (principal == null) {
-            throw new IllegalArgumentException("Unauthorised");
-        }
+        ValidationUtils.checkPrincipal(principal);
         Complaint complaint = toEntity(complaintDto);
         complaintRepository.save(complaint);
     }
 
     public void update(Long complaintId, ComplaintDto complaintDto, Principal principal) {
-        if (principal == null) {
-            throw new IllegalArgumentException("Unauthorised");
-        }
+        ValidationUtils.checkPrincipal(principal);
         Complaint complaint = toEntity(complaintDto);
         complaintRepository.save(complaint);
     }
 
     public void delete(Long complaintId, Principal principal) {
-        if (principal == null) {
-            throw new IllegalArgumentException("Unauthorised");
-        }
+        ValidationUtils.checkPrincipal(principal);
         complaintRepository.deleteById(complaintId);
     }
 
     public Complaint findById(Long complaintId) {
-        return complaintRepository.findById(complaintId)
-                .orElseThrow(() -> new IllegalArgumentException("Complaint not found"));
+        return ValidationUtils.checkNotNull(
+                complaintRepository.findById(complaintId).orElse(null),
+                "Complaint", complaintId);
     }
 }

@@ -68,6 +68,7 @@ public class SecurityConfig {
                     .requestMatchers(LOGGED_IN_ALLOWED).authenticated()
                     .requestMatchers(Urls.USER + "/**", Urls.API + Urls.USER + "/**").authenticated()
                     .requestMatchers(Urls.DASHBOARD + "/**", Urls.API + Urls.DASHBOARD + "/**").authenticated()
+                    .requestMatchers(Urls.CONVERSATION + "/**", Urls.API + Urls.CONVERSATION + "/**").authenticated()
 
                 // phạm vi quản trị viên
                     .requestMatchers(Urls.ROLE_PERMISSION + "/**", Urls.API + Urls.ROLE_PERMISSION + "/**").hasAuthority(Permission.ROLE_PERMISSION.name())

@@ -119,6 +119,7 @@ const pathToTab = {
   '/role-permission': 'role-permission',
   '/category-skill': 'category-skill',
   '/user': 'user',
+  '/conversation': 'conversation',
 };
 
 // Handle dynamic routes like /member/username
@@ -139,6 +140,7 @@ const tabTitles = {
   'category-skill': 'Danh mục & Kỹ năng',
   'user': 'Cài đặt tài khoản',
   'member': 'Hồ sơ thành viên',
+  'conversation': 'Trò chuyện',
 };
 
 /* ─── AppShell ────────────────────────────────────────── */

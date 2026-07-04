@@ -21,6 +21,7 @@ import com.exe.itsharing.service.trade.TradePostService;
 import com.exe.itsharing.service.trade.TradeService;
 import com.exe.itsharing.service.user.UserService;
 import com.exe.itsharing.util.Utils;
+import com.exe.itsharing.util.ValidationUtils;
 
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
@@ -82,9 +83,7 @@ public class TaskService implements DtoMapping<Task, TaskDto> {
 
     @Transactional
     public void send(Long tradePostId, TaskDto taskDto, Principal principal) {
-        if (principal == null) {
-            throw new RuntimeException("Unauthorized");
-        }
+        ValidationUtils.checkPrincipal(principal);
 
 
         try {
@@ -107,21 +106,11 @@ public class TaskService implements DtoMapping<Task, TaskDto> {
 
     @Transactional
     public void approve(Long taskId, boolean yesOrNo, Principal principal) {
-        if (principal == null) {
-            throw new RuntimeException("Unauthorized");
-        }
-
-        Task task = taskRepository.findById(taskId).orElse(null);
-
-        if (task == null) {
-            throw new RuntimeException("Task khong ton tai");
-        }
-
-        User user = userService.findById(principal.getName());
-
-        if (user == null) {
-            throw new RuntimeException("User not found");
-        }
+        ValidationUtils.checkPrincipal(principal);
+        Task task = ValidationUtils.checkNotNull(
+                taskRepository.findById(taskId).orElse(null), "Task", taskId);
+        ValidationUtils.checkNotNull(
+                userService.findById(principal.getName()), "User");
 
         if (task.getApproved()) {
             throw new RuntimeException("Task has already been approved");
@@ -142,21 +131,11 @@ public class TaskService implements DtoMapping<Task, TaskDto> {
     }
 
     public List<Task> findByTrade_Id(Long tradeId, Principal principal) {
-        if (principal == null) {
-            throw new RuntimeException("Unauthorized");
-        }
-
-        Trade trade = tradeService.findById(tradeId);
-
-        if (trade == null) {
-            throw new RuntimeException("Bai dang khong ton tai");
-        }
-
-        User user = userService.findById(principal.getName());
-
-        if (user == null) {
-            throw new RuntimeException("User not found");
-        }
+        ValidationUtils.checkPrincipal(principal);
+        ValidationUtils.checkNotNull(
+                tradeService.findById(tradeId), "Trade", tradeId);
+        User user = ValidationUtils.checkNotNull(
+                userService.findById(principal.getName()), "User");
 
         if (user.getRole().contains(Role.ADMIN) || user.getRole().contains(Role.MODERATOR)) {
             return taskRepository.findByTrade_Id(tradeId);
@@ -170,15 +149,9 @@ public class TaskService implements DtoMapping<Task, TaskDto> {
     }
 
     public List<Task> findAll(Principal principal) {
-        if (principal == null) {
-            throw new RuntimeException("Unauthorized");
-        }
-
-        User user = userService.findById(principal.getName());
-
-        if (user == null) {
-            throw new RuntimeException("User not found");
-        }
+        ValidationUtils.checkPrincipal(principal);
+        User user = ValidationUtils.checkNotNull(
+                userService.findById(principal.getName()), "User");
 
         if (user.getRole().contains(Role.ADMIN) || user.getRole().contains(Role.MODERATOR)) {
             return taskRepository.findAll();
@@ -193,21 +166,10 @@ public class TaskService implements DtoMapping<Task, TaskDto> {
     }
 
     public void update(Long taskId, TaskDto taskDto, Principal principal) {
-        if (principal == null) {
-            throw new RuntimeException("Unauthorized");
-        }
-
-        Task task = toEntity(taskDto);
-
-        if (task == null) {
-            throw new RuntimeException("Task khong ton tai");
-        }
-
-        User user = userService.findById(principal.getName());
-
-        if (user == null) {
-            throw new RuntimeException("User not found");
-        }
+        ValidationUtils.checkPrincipal(principal);
+        Task task = ValidationUtils.checkNotNull(toEntity(taskDto), "Task");
+        User user = ValidationUtils.checkNotNull(
+                userService.findById(principal.getName()), "User");
 
         if (!task.getTrade().getTradePost().getUser().getUsername().equals(user.getUsername())) {
             throw new RuntimeException("Unauthorized: User is not the owner of the task");

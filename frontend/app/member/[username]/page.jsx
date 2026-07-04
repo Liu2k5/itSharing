@@ -66,7 +66,13 @@ function MemberProfileView({ username, currentUser, loadingUser }) {
       ) : (
         <>
           {/* Profile Header */}
-          <div className="glass-panel" style={{ padding: '32px', textAlign: 'center', marginBottom: '24px' }}>
+          <div className="glass-panel" 
+          style={{ padding: '32px', textAlign: 'center', marginBottom: '24px',
+              backgroundImage: `url(${profile.bannerUrl || 'https://via.placeholder.com/800x200'})`,
+              backgroundSize: 'cover',
+              backgroundPosition: 'center',
+           }}
+          >
             <img
               src={profile.avatarUrl || 'https://via.placeholder.com/120'}
               alt={profile.fullname}

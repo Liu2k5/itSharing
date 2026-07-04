@@ -8,6 +8,7 @@ import com.exe.itsharing.dto.skill.CategoryDto;
 import com.exe.itsharing.entity.skill.Category;
 import com.exe.itsharing.interfaces.DtoMapping;
 import com.exe.itsharing.repository.skill.CategoryRepository;
+import com.exe.itsharing.util.ValidationUtils;
 
 import lombok.RequiredArgsConstructor;
 
@@ -62,8 +63,8 @@ public class CategoryService implements DtoMapping<Category, CategoryDto> {
     }
 
     public Category update(Long id, CategoryDto dto) {
-        Category category = categoryRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Category not found: " + id));
+        Category category = ValidationUtils.checkNotNull(
+                categoryRepository.findById(id).orElse(null), "Category", id);
         if (dto.getName() != null) {
             category.setName(dto.getName());
         }
@@ -71,9 +72,8 @@ public class CategoryService implements DtoMapping<Category, CategoryDto> {
     }
 
     public void delete(Long id) {
-        if (!categoryRepository.existsById(id)) {
-            throw new RuntimeException("Category not found: " + id);
-        }
+        ValidationUtils.checkExists(
+                () -> categoryRepository.existsById(id), "Category", id);
         categoryRepository.deleteById(id);
     }
 }

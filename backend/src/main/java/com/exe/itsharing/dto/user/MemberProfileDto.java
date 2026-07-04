@@ -19,6 +19,7 @@ public class MemberProfileDto {
     private String username;
     private String fullname;
     private String avatarUrl;
+    private String bannerUrl;
     private List<UserSkillDto> skills;
     private Float totalRating;
     private Integer completedTasks;

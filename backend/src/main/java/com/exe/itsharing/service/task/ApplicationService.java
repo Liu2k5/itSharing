@@ -19,6 +19,7 @@ import com.exe.itsharing.service.trade.TradePostService;
 import com.exe.itsharing.service.trade.TradeService;
 import com.exe.itsharing.service.user.UserService;
 import com.exe.itsharing.util.Utils;
+import com.exe.itsharing.util.ValidationUtils;
 
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
@@ -84,21 +85,11 @@ public class ApplicationService implements DtoMapping<Application, ApplicationDt
     }
 
     public List<Application> findByPost_Id(Long tradePostId, Principal principal) {
-        if (principal == null) {
-            throw new RuntimeException("Unauthorized");
-        }
-
-        TradePost post = tradePostService.findById(tradePostId);
-
-        if (post == null) {
-            throw new RuntimeException("Bai dang khong ton tai");
-        }
-
-        User user = userService.findById(principal.getName());
-
-        if (user == null) {
-            throw new RuntimeException("User khong ton tai");
-        }
+        ValidationUtils.checkPrincipal(principal);
+        TradePost post = ValidationUtils.checkNotNull(
+                tradePostService.findById(tradePostId), "TradePost", tradePostId);
+        User user = ValidationUtils.checkNotNull(
+                userService.findById(principal.getName()), "User");
 
         if (post.getUser().getUsername().equals(user.getUsername()) ||
             user.getRole().contains(Role.ADMIN) || 
@@ -113,13 +104,9 @@ public class ApplicationService implements DtoMapping<Application, ApplicationDt
     }
 
     public List<Application> findAll(Principal principal) {
-        if (principal == null) {
-            throw new RuntimeException("Unauthorized");
-        }
-        User user = userService.findById(principal.getName());
-        if (user == null) {
-            throw new RuntimeException("User not found");
-        }
+        ValidationUtils.checkPrincipal(principal);
+        User user = ValidationUtils.checkNotNull(
+                userService.findById(principal.getName()), "User");
 
         if (user.getRole().contains(Role.ADMIN) || user.getRole().contains(Role.MODERATOR)) {
             return applicationRepository.findAll();
@@ -136,14 +123,9 @@ public class ApplicationService implements DtoMapping<Application, ApplicationDt
 
     @Transactional
     public void send(Long tradePostId, ApplicationDto applicationDto, Principal principal) {
-        if (principal == null) {
-            throw new RuntimeException("Unauthorized");
-        }
-        TradePost tradePost = tradePostService.findById(tradePostId);
-
-        if (tradePost == null) {
-            throw new RuntimeException("Bai dang khong ton tai");
-        }
+        ValidationUtils.checkPrincipal(principal);
+        TradePost tradePost = ValidationUtils.checkNotNull(
+                tradePostService.findById(tradePostId), "TradePost", tradePostId);
 
         if (tradePost.getApplicationCount() >= tradePost.getApplicationLimit()) {
             throw new RuntimeException("Het so luong ung tuyen");
@@ -175,21 +157,11 @@ public class ApplicationService implements DtoMapping<Application, ApplicationDt
 
     @Transactional
     public void approve(Long applicationId, boolean yesOrNo, Principal principal) {
-        if (principal == null) {
-            throw new RuntimeException("Unauthorized");
-        }
-
-        Application application = findById(applicationId);
-
-        if (application == null) {
-            throw new RuntimeException("Application not found");
-        }
-
-        User user = userService.findById(principal.getName());
-
-        if (user == null) {
-            throw new RuntimeException("User not found");
-        }
+        ValidationUtils.checkPrincipal(principal);
+        Application application = ValidationUtils.checkNotNull(
+                findById(applicationId), "Application", applicationId);
+        User user = ValidationUtils.checkNotNull(
+                userService.findById(principal.getName()), "User");
 
         if (!application.getPost().getUser().getUsername().equals(user.getUsername())) {
             throw new RuntimeException("Unauthorized: Only the post owner can approve or reject applications");
