@@ -1,13 +1,13 @@
 import Link from "next/link";
 
 export default function Sidebar(props) {
-    const { activeTab, setActiveTab, roles, permissions, currentUser } = props;
+    const { activeTab, roles, permissions, currentUser } = props;
     return (
         <>
             {/* Sidebar Navigation */}
             <aside className="sidebar-nav">
                 {/* App Title Logo */}
-                <Link href={"/"} onClick={() => setActiveTab(currentUser ? 'dashboard' : 'introduction')} style={{ cursor: 'pointer' }}>
+                <Link href={"/"} style={{ cursor: 'pointer' }}>
                     <div className="logo-glow-dot"></div>
                     <span className="logo-text">IT<span className="gradient-text">Sharing</span></span>
                 </Link>
@@ -15,48 +15,44 @@ export default function Sidebar(props) {
                 {/* Navigation list */}
                 <nav className="nav-menu">
 
-                    <Link href={"/survey"} className={`nav-item ${activeTab === 'survey' ? 'active' : ''}`}
-                        onClick={() => setActiveTab('survey')}
-                    >
+                    <Link href={"/trade-post/survey"} className={`nav-item ${activeTab === 'survey' ? 'active' : ''}`}>
                         <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line><polyline points="10 9 9 9 8 9"></polyline></svg>
                         <span>Khảo sát</span>
                     </Link>
 
-                    <Link href={"/resource"} className={`nav-item ${activeTab === 'resource' ? 'active' : ''}`}
-                        onClick={() => setActiveTab('resource')}
-                    >
+                    <Link href={"/trade-post/resource"} className={`nav-item ${activeTab === 'resource' ? 'active' : ''}`}>
                         <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><ellipse cx="12" cy="5" rx="9" ry="3"></ellipse><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"></path><path d="M3 12c0 1.66 4 3 9 3s9-1.34 9-3"></path></svg>
                         <span>Tài nguyên</span>
                     </Link>
 
-                    <Link href={"/support"} className={`nav-item ${activeTab === 'support' ? 'active' : ''}`}
-                        onClick={() => setActiveTab('support')}
-                    >
+                    <Link href={"/trade-post/support"} className={`nav-item ${activeTab === 'support' ? 'active' : ''}`}>
                         <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="2" y="7" width="20" height="14" rx="2" ry="2"></rect><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"></path></svg>
                         <span>Hỗ trợ</span>
                     </Link>
 
-                    <Link href={"/consultation"} className={`nav-item ${activeTab === 'consultation' ? 'active' : ''}`}
-                        onClick={() => setActiveTab('consultation')}
-                        >
+                    <Link href={"/trade-post/consultation"} className={`nav-item ${activeTab === 'consultation' ? 'active' : ''}`}>
                         <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>
                         <span>Tư vấn</span>
                     </Link>
 
-                    <Link href={"/collaboration"} className={`nav-item ${activeTab === 'collaboration' ? 'active' : ''}`}
-                        onClick={() => setActiveTab('collaboration')}
-                        >
+                    <Link href={"/trade-post/collaboration"} className={`nav-item ${activeTab === 'collaboration' ? 'active' : ''}`}>
                         <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>
                         <span>Hợp tác</span>
                     </Link>
 
                     {/* Conversation link - for all logged-in users */}
                     {currentUser && (
-                        <Link href={"/conversation"} className={`nav-item ${activeTab === 'conversation' ? 'active' : ''}`}
-                            onClick={() => setActiveTab('conversation')}
-                        >
+                        <Link href={"/conversation"} className={`nav-item ${activeTab === 'conversation' ? 'active' : ''}`}>
                             <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>
                             <span>Trò chuyện</span>
+                        </Link>
+                    )}
+
+                    {/* Project link - for all logged-in users */}
+                    {currentUser && roles.includes('MEMBER') && (
+                        <Link href={"/project"} className={`nav-item ${activeTab === 'project' ? 'active' : ''}`}>
+                            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect><line x1="3" y1="9" x2="21" y2="9"></line><line x1="9" y1="21" x2="9" y2="9"></line></svg>
+                            <span>Dự án</span>
                         </Link>
                     )}
 
@@ -68,25 +64,19 @@ export default function Sidebar(props) {
                                 Quản trị
                             </div>
                             {permissions.includes('ROLE_PERMISSION') && (
-                                <Link href={"/role-permission"} className={`nav-item ${activeTab === 'role-permission' ? 'active' : ''}`}
-                                    onClick={() => setActiveTab('role-permission')}
-                                >
+                                <Link href={"/role-permission"} className={`nav-item ${activeTab === 'role-permission' ? 'active' : ''}`}>
                                     <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>
                                     <span>Phân quyền</span>
                                 </Link>
                             )}
                             {permissions.includes('CATEGORY_SKILL') && (
-                                <Link href={"/category-skill"} className={`nav-item ${activeTab === 'category-skill' ? 'active' : ''}`}
-                                    onClick={() => setActiveTab('category-skill')}
-                                >
+                                <Link href={"/category-skill"} className={`nav-item ${activeTab === 'category-skill' ? 'active' : ''}`}>
                                     <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="16 18 22 12 16 6"></polyline><polyline points="8 6 2 12 8 18"></polyline></svg>
                                     <span>Danh mục</span>
                                 </Link>
                             )}
                             {permissions.includes('USER_MANAGEMENT') && (
-                                <Link href={"/user-management"} className={`nav-item ${activeTab === 'user-management' ? 'active' : ''}`}
-                                    onClick={() => setActiveTab('user-management')}
-                                >
+                                <Link href={"/user-management"} className={`nav-item ${activeTab === 'user-management' ? 'active' : ''}`}>
                                     <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>
                                     <span>Người dùng</span>
                                 </Link>
@@ -98,7 +88,7 @@ export default function Sidebar(props) {
                 {/* Sidebar Footer Account */}
                 <div className="sidebar-footer">
                     {currentUser ? (
-                        <Link href={"/user"} className="sidebar-footer-link" onClick={() => setActiveTab('user')}>
+                        <Link href={"/user"} className="sidebar-footer-link">
                             <img 
                                 src={currentUser.avatarUrl} 
                                 alt="User Avatar" 

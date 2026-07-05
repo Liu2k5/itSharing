@@ -69,6 +69,9 @@ public class MessageService implements DtoMapping<Message, MessageDto> {
     public Page<Message> findByConversation_IdPaginated(Long conversationId, int page, int size) {
         Long totalMessages = messageRepository.countByConversation_Id(conversationId);
         int totalPages = (int) Math.ceil((double) totalMessages / size);
+        if (totalPages == 0) {
+            return Page.empty();
+        }
         List<Message> messages = messageRepository.findByConversation_Id(conversationId, PageRequest.of(totalPages - 1 - page, size)).getContent();
         return new PageImpl<>(messages, PageRequest.of(page, size), totalMessages);
     }

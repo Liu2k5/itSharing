@@ -1,8 +1,9 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
-import AppShell, { useAppShell } from '../AppShell';
-import { tradePostsApi } from '../../src/api';
+import AppShell, { useAppShell } from '../../AppShell';
+import { tradePostsApi, tradeResourcesApi } from '../../../src/api';
+import TradePostFormOptions from '../TradePostFormOptions';
 
 export default function ResourcePage() {
   return (
@@ -49,27 +50,41 @@ function ResourceView({ currentUser, addNotification, loadingUser }) {
   const [size, setSize] = useState('1.5 MB');
   const [pointsCost, setPointsCost] = useState(100);
   const [categories, setCategories] = useState('');
+  const [uploading, setUploading] = useState(false);
+  const [selectedFile, setSelectedFile] = useState(null);
+  const [offerSkillIds, setOfferSkillIds] = useState([]);
+  const [offerProjectId, setOfferProjectId] = useState(null);
 
   // Request Form States
   const [reqTitle, setReqTitle] = useState('');
   const [reqTarget, setReqTarget] = useState('');
   const [reqReward, setReqReward] = useState(150);
   const [reqDescription, setReqDescription] = useState('');
+  const [reqSkillIds, setReqSkillIds] = useState([]);
+  const [reqProjectId, setReqProjectId] = useState(null);
 
-  const handleUploadResource = (e) => {
+  const handleUploadResource = async (e) => {
     e.preventDefault();
+    setUploading(true);
 
-    tradePostsApi.create({
-      title,
-      content: `Format: ${format} | Size: ${size} | Desc: ${description}`,
-      price: parseInt(pointsCost),
-      applicationLimit: 1, // Default application limit for resource download/purchase
-      postTypeId: 1, // OFFER
-      typeId: 2, // RESOURCE
-      username: currentUser.username,
-      skillId: []
-    })
-    .then(() => {
+    try {
+      // 1. Upload file → tạo TradeResource
+      if (selectedFile) {
+        await tradeResourcesApi.upload(selectedFile, 'PAID');
+      }
+
+      // 2. Tạo bài đăng OFFER + RESOURCE
+      await tradePostsApi.create({
+        title,
+        content: `Format: ${format} | Size: ${size} | Desc: ${description}`,
+        price: parseInt(pointsCost),
+        applicationLimit: 1,
+        postType: "OFFER",
+        tradeType: "RESOURCE",
+        username: currentUser.username,
+        skillId: []
+      });
+
       addNotification({
         title: "Đã đăng tải tài nguyên",
         text: `Bạn đã chia sẻ tài nguyên "${title}" thành công.`,
@@ -82,11 +97,13 @@ function ResourceView({ currentUser, addNotification, loadingUser }) {
       setDescription('');
       setPointsCost(100);
       setCategories('');
+      setSelectedFile(null);
       setShowUploadForm(false);
-    })
-    .catch(err => {
+    } catch (err) {
       alert("Lỗi khi đăng tài nguyên: " + (err.response?.data?.message || err.message));
-    });
+    } finally {
+      setUploading(false);
+    }
   };
 
   const handleCreateRequest = (e) => {
@@ -103,12 +120,15 @@ function ResourceView({ currentUser, addNotification, loadingUser }) {
       content: `Target: ${reqTarget} | Desc: ${reqDescription}`,
       price: cost,
       applicationLimit: 1,
-      postTypeId: 2, // REQUEST
-      typeId: 2, // RESOURCE
+      postType: "REQUEST",
+      tradeType: "RESOURCE",
       username: currentUser.username,
-      skillId: []
+      skillId: offerSkillIds,
+      projectId: offerProjectId
     })
     .then(() => {
+      setOfferSkillIds([]);
+      setOfferProjectId(null);
       addNotification({
         title: "Đã đăng yêu cầu tài nguyên",
         text: `Bạn đã đăng yêu cầu "${reqTitle}" và đóng băng ${cost} Pts.`,
@@ -128,61 +148,58 @@ function ResourceView({ currentUser, addNotification, loadingUser }) {
     });
   };
 
-  const handleDownloadResource = (res) => {
+  const handleDownloadResource = async (res) => {
     const isOwner = res.username === currentUser.username;
-    
+
     if (!isOwner && currentUser.bucket < res.price) {
       alert(`Không đủ điểm! Tải tài nguyên này cần ${res.price} điểm nhưng bạn chỉ có ${currentUser.bucket} điểm.`);
       return;
     }
 
     const confirmDownload = window.confirm(
-      isOwner 
+      isOwner
         ? `Bạn là tác giả. Tải xuống tài nguyên "${res.title}" miễn phí?`
         : `Tải xuống tài nguyên "${res.title}" sẽ tiêu tốn của bạn ${res.price} điểm. Bạn có muốn tiếp tục?`
     );
-
     if (!confirmDownload) return;
 
-    tradePostsApi.apply(res.id, {
-      supporterUsername: currentUser.username,
-      postId: res.id,
-      message: "Tải xuống tài nguyên"
-    })
-    .then(() => {
-      // Simulate file download
-      const mockFileContent = JSON.stringify({
-        resourceId: res.id,
-        title: res.title,
-        author: res.username,
-        license: "MIT - Distributed via ITSharing platform",
-        extractedAt: new Date().toISOString(),
-        content: "This is mock data content representing sanitized resource downloaded from ITSharing."
-      }, null, 2);
+    try {
+      // Apply trước
+      await tradePostsApi.apply(res.id, {
+        supporterUsername: currentUser.username,
+        postId: res.id,
+        message: "Tải xuống tài nguyên"
+      });
 
-      const blob = new Blob([mockFileContent], { type: 'application/json' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `${res.title.toLowerCase().replace(/[^a-z0-9]+/g, '_')}.json`;
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      URL.revokeObjectURL(url);
+      // Tải file từ API nếu có tradeResource
+      const firstResource = res.tradeResource?.[0];
+      if (firstResource?.id) {
+        const response = await tradeResourcesApi.download(firstResource.id);
+        const blob = response.data;
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = firstResource.name || `resource_${firstResource.id}`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+      } else {
+        alert('Tài nguyên chưa có tệp đính kèm.');
+      }
 
       if (!isOwner) {
         addNotification({
           title: "Tải xuống tài nguyên thành công",
-          text: `Tải xuống "${res.title}" thành công. Số điểm bị trừ: -${res.price} Pts.`,
+          text: `Tải xuống "${res.title}" thành công. -${res.price} Pts.`,
           time: "Vừa xong",
           read: false
         });
       }
       handleFetchProvisions();
-    })
-    .catch(err => {
+    } catch (err) {
       alert("Lỗi khi tải tài nguyên: " + (err.response?.data?.message || err.message));
-    });
+    };
   };
 
   const handleApplyRequest = (req) => {
@@ -263,15 +280,17 @@ function ResourceView({ currentUser, addNotification, loadingUser }) {
           <p style={{ color: 'var(--text-secondary)' }}>Chia sẻ các file mã nguồn, dataset đã sanitize hoặc đăng yêu cầu tài nguyên bạn đang cần tìm.</p>
         </div>
         <div style={{ display: 'flex', gap: '10px' }}>
-          {activeSubTab === 'requests' ? (
-            <button className="btn btn-primary" onClick={() => { setShowRequestForm(!showRequestForm); }}>
-              {showRequestForm ? 'Đóng Form' : 'Yêu cầu Tài nguyên mới'}
-            </button>
-          ) : (
-            <button className="btn btn-secondary" onClick={() => { setShowUploadForm(!showUploadForm); }}>
+          {
+          currentUser?.permissions?.includes('TRADE_POST_CREATE') && (
+            activeSubTab === 'requests' ? (
+              <button className="btn btn-primary" onClick={() => { setShowRequestForm(!showRequestForm); }}>
+                {showRequestForm ? 'Đóng Form' : 'Yêu cầu Tài nguyên mới'}
+              </button>
+            ) : (
+                <button className="btn btn-secondary" onClick={() => { setShowUploadForm(!showUploadForm); }}>
               {showUploadForm ? 'Đóng Form' : 'Chia sẻ Tài nguyên'}
             </button>
-          )}
+          ))}
         </div>
       </div>
 
@@ -368,6 +387,17 @@ function ResourceView({ currentUser, addNotification, loadingUser }) {
                   onChange={(e) => setTitle(e.target.value)} 
                   required 
                 />
+              </div>
+              <div>
+                <label>Tệp tài nguyên *</label>
+                <input type="file" onChange={e => setSelectedFile(e.target.files[0])}
+                  style={{ width: '100%', padding: '8px', borderRadius: '10px', border: '1px solid var(--border-subtle)', background: 'rgba(255,255,255,0.03)', color: 'var(--text-primary)', fontSize: '0.85rem' }} 
+                  required />
+                {selectedFile && (
+                  <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)', marginTop: '4px' }}>
+                    {(selectedFile.size / 1024).toFixed(1)} KB
+                  </div>
+                )}
               </div>
               <div>
                 <label>Định dạng file</label>

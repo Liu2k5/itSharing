@@ -14,7 +14,7 @@ import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
-import jakarta.persistence.OneToOne;
+import jakarta.persistence.ManyToOne;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -44,7 +44,7 @@ public class Project implements Serializable {
     @Enumerated(EnumType.STRING)
     private Stage stage;
 
-    @OneToOne
+    @ManyToOne
     @JoinColumn(name = "conversation_id")
     private Conversation conversation;
 }

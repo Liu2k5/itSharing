@@ -34,12 +34,12 @@ public class TradePost implements Serializable {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @Enumerated(EnumType.STRING)
-    private TradePostType postType;
-
     @ManyToOne
     @JoinColumn(name = "username")
     private User user;
+    
+    @Enumerated(EnumType.STRING)
+    private TradePostType postType;
         
     @Enumerated(EnumType.STRING)
     private TradeType type;
@@ -68,7 +68,7 @@ public class TradePost implements Serializable {
     @OneToMany(cascade = {jakarta.persistence.CascadeType.MERGE, jakarta.persistence.CascadeType.REMOVE, jakarta.persistence.CascadeType.REFRESH, jakarta.persistence.CascadeType.DETACH}, orphanRemoval = true, fetch = FetchType.EAGER)
     private List<TradeResource> tradeResource;
 
-    private boolean approved;
+    private Boolean approved;
 
     private LocalDateTime createdAt;
 }

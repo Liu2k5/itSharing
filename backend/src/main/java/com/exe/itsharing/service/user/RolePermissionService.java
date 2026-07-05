@@ -53,14 +53,12 @@ public class RolePermissionService implements DtoMapping<RolePermission, RolePer
             };
             Permission[] moderatorPermissions = {
                 Permission.TRADE_POST_APPROVE,
-                Permission.TRADE_POST_VIEW,
             };
             Permission[] memberPermissions = {
-                Permission.TRADE_POST_VIEW,
                 Permission.TRADE_POST_CREATE,
                 Permission.TRADE_POST_UPDATE,
                 Permission.TRADE_POST_DELETE,
-                Permission.TRADE_POST_APPLY,
+                Permission.APPLICATION,
                 Permission.RESOURCE_DOWNLOAD,
             };
             Role adminRole = Role.ADMIN;

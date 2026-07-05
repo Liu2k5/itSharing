@@ -1,8 +1,9 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
-import AppShell, { useAppShell } from '../AppShell';
-import { tradePostsApi, evidenceApi } from '../../src/api';
+import AppShell, { useAppShell } from '../../AppShell';
+import { tradePostsApi, evidenceApi } from '../../../src/api';
+import TradePostFormOptions from '../TradePostFormOptions';
 
 export default function SurveyPage() {
   return (
@@ -62,12 +63,16 @@ function SurveyView({ currentUser, addNotification, loadingUser }) {
   const [reward, setReward] = useState(50);
   const [responsesNeeded, setResponsesNeeded] = useState(50);
   const [link, setLink] = useState('');
+  const [reqSkillIds, setReqSkillIds] = useState([]);
+  const [reqProjectId, setReqProjectId] = useState(null);
 
   // New Offer Form State
   const [provTitle, setProvTitle] = useState('');
   const [provDesc, setProvDesc] = useState('');
   const [provCost, setProvCost] = useState(200);
   const [provLimit, setProvLimit] = useState(100);
+  const [offerSkillIds, setOfferSkillIds] = useState([]);
+  const [offerProjectId, setOfferProjectId] = useState(null);
 
   // Active survey processing
   const [completingSurvey, setCompletingSurvey] = useState(null);
@@ -110,12 +115,15 @@ function SurveyView({ currentUser, addNotification, loadingUser }) {
       content: contentString,
       price: parseInt(reward),
       applicationLimit: parseInt(responsesNeeded),
-      postTypeId: 2, // REQUEST
-      typeId: 1, // SURVEY
+      postType: "REQUEST",
+      tradeType: "SURVEY",
       username: currentUser.username,
-      skillId: []
+      skillId: reqSkillIds,
+      projectId: reqProjectId
     })
     .then(() => {
+      setReqSkillIds([]);
+      setReqProjectId(null);
       addNotification({
         title: "Đã đăng yêu cầu khảo sát",
         text: `Bạn đã tạo thành công yêu cầu khảo sát "${title}" và chi ${cost} điểm thưởng.`,
@@ -146,12 +154,15 @@ function SurveyView({ currentUser, addNotification, loadingUser }) {
       content: provDesc,
       price: parseInt(provCost),
       applicationLimit: parseInt(provLimit),
-      postTypeId: 1, // OFFER
-      typeId: 1, // SURVEY
+      postType: "OFFER",
+      tradeType: "SURVEY",
       username: currentUser.username,
-      skillId: []
+      skillId: offerSkillIds,
+      projectId: offerProjectId
     })
     .then(() => {
+      setOfferSkillIds([]);
+      setOfferProjectId(null);
       addNotification({
         title: "Đăng tin cung cấp khảo sát",
         text: `Bạn đã đăng tin cung cấp dịch vụ khảo sát "${provTitle}" thành công.`,
@@ -268,15 +279,16 @@ function SurveyView({ currentUser, addNotification, loadingUser }) {
           <p style={{ color: 'var(--text-secondary)' }}>Thực hiện khảo sát tích lũy điểm thưởng hoặc trả điểm thuê cộng đồng điền khảo sát của bạn.</p>
         </div>
         <div style={{ display: 'flex', gap: '10px' }}>
-          {activeSubTab === 'requests' ? (
-            <button className="btn btn-primary" onClick={() => setShowRequestForm(!showRequestForm)}>
-              {showRequestForm ? 'Đóng Form' : 'Yêu cầu Khảo sát mới'}
-            </button>
-          ) : (
-            <button className="btn btn-secondary" onClick={() => setShowOfferForm(!showOfferForm)}>
-              {showOfferForm ? 'Đóng Form' : 'Đăng tin Cung cấp'}
-            </button>
-          )}
+          {currentUser?.permissions?.includes('TRADE_POST_CREATE') && (
+            activeSubTab === 'requests' ? (
+              <button className="btn btn-primary" onClick={() => setShowRequestForm(!showRequestForm)}>
+                {showRequestForm ? 'Đóng Form' : 'Yêu cầu Khảo sát mới'}
+              </button>
+            ) : (
+              <button className="btn btn-secondary" onClick={() => setShowOfferForm(!showOfferForm)}>
+                {showOfferForm ? 'Đóng Form' : 'Đăng tin Cung cấp'}
+              </button>
+          ))}
         </div>
       </div>
 
@@ -352,6 +364,14 @@ function SurveyView({ currentUser, addNotification, loadingUser }) {
                 required 
               />
             </div>
+
+            {/* Skills & Project */}
+            <TradePostFormOptions
+              selectedSkillIds={reqSkillIds}
+              onSkillChange={setReqSkillIds}
+              selectedProjectId={reqProjectId}
+              onProjectChange={setReqProjectId}
+            />
 
             <div style={{ 
               background: 'rgba(255,255,255,0.02)', 
@@ -430,6 +450,14 @@ function SurveyView({ currentUser, addNotification, loadingUser }) {
                 required
               />
             </div>
+
+            {/* Skills & Project */}
+            <TradePostFormOptions
+              selectedSkillIds={offerSkillIds}
+              onSkillChange={setOfferSkillIds}
+              selectedProjectId={offerProjectId}
+              onProjectChange={setOfferProjectId}
+            />
 
             <div style={{ display: 'flex', gap: '12px', justifyContent: 'flex-end' }}>
               <button type="button" className="btn btn-outline" onClick={() => setShowOfferForm(false)}>Hủy</button>

@@ -15,7 +15,7 @@ const tabRouteMap = {
   forum: '/collaboration',
 };
 
-export default function Dashboard({ db }) {
+export default function Dashboard() {
   const { currentUser, loadingUser } = useAppShell();
   const router = useRouter();
 
@@ -35,9 +35,9 @@ export default function Dashboard({ db }) {
   return (
     <div className="dashboard">
       {!currentUser && <Introduction />}
-      {currentUser?.roles?.includes('MEMBER') && <MemberDashboard currentUser={currentUser} db={db} setTab={setTab} />}
-      {currentUser?.roles?.includes('MODERATOR') && <ModeratorDashboard currentUser={currentUser} db={db} setTab={setTab} />}
-      {currentUser?.roles?.includes('ADMIN') && <AdminDashboard currentUser={currentUser} db={db} setTab={setTab} />}
+      {currentUser?.roles?.includes('MEMBER') && <MemberDashboard currentUser={currentUser} setTab={setTab} />}
+      {currentUser?.roles?.includes('MODERATOR') && <ModeratorDashboard currentUser={currentUser} setTab={setTab} />}
+      {currentUser?.roles?.includes('ADMIN') && <AdminDashboard currentUser={currentUser} setTab={setTab} />}
     </div>
   );
 }

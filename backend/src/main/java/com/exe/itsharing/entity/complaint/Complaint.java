@@ -37,7 +37,7 @@ public class Complaint implements Serializable {
     @Enumerated(EnumType.STRING)
     private ComplaintStatus status;
 
-    @OneToOne
+    @ManyToOne
     @JoinColumn(name = "conversation_id")
     private Conversation conversation;
 }

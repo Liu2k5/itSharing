@@ -6,11 +6,17 @@ import java.util.List;
 import com.exe.itsharing.enums.entity.TradePostType;
 import com.exe.itsharing.enums.entity.TradeType;
 
+import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
 
 @Builder
 @Getter
+@Setter
+@NoArgsConstructor
+@AllArgsConstructor
 public class TradePostDto {
     private Long id;
     private String username;
@@ -26,7 +32,7 @@ public class TradePostDto {
     private Integer applicationCount;
     private Long price;
     private List<TradeResourceDto> tradeResource;
-    private boolean approved;
+    private Boolean approved;
     private LocalDateTime createdAt;
 
     private String userFullName;

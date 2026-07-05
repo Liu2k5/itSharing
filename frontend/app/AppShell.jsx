@@ -110,16 +110,17 @@ function HeaderActions({ currentUser, setCurrentUser, loadingUser, setLoadingUse
 /* ─── Map path → tab name ─────────────────────────────── */
 const pathToTab = {
   '/': 'dashboard',
-  '/survey': 'survey',
-  '/resource': 'resource',
-  '/support': 'support',
-  '/consultation': 'consultation',
-  '/collaboration': 'collaboration',
+  '/trade-post/survey': 'survey',
+  '/trade-post/resource': 'resource',
+  '/trade-post/support': 'support',
+  '/trade-post/consultation': 'consultation',
+  '/trade-post/collaboration': 'collaboration',
   '/user-management': 'user-management',
   '/role-permission': 'role-permission',
   '/category-skill': 'category-skill',
   '/user': 'user',
   '/conversation': 'conversation',
+  '/project': 'project',
 };
 
 // Handle dynamic routes like /member/username
@@ -141,6 +142,7 @@ const tabTitles = {
   'user': 'Cài đặt tài khoản',
   'member': 'Hồ sơ thành viên',
   'conversation': 'Trò chuyện',
+  'project': 'Dự án',
 };
 
 /* ─── AppShell ────────────────────────────────────────── */
@@ -177,7 +179,7 @@ export default function AppShell({ children }) {
   return (
     <AppShellContext.Provider value={{ currentUser, addNotification, loadingUser }}>
       <div className="app-container">
-        <Sidebar activeTab={activeTab} setActiveTab={() => {}} roles={roles} permissions={permissions} currentUser={currentUser} />
+        <Sidebar activeTab={activeTab} roles={roles} permissions={permissions} currentUser={currentUser} />
         <main className="main-content">
           <header className="main-header glass-panel">
             <div className="header-title-wrapper">

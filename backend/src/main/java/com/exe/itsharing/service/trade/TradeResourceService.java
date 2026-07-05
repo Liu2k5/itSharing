@@ -54,6 +54,18 @@ public class TradeResourceService implements DtoMapping<TradeResource, TradeReso
         return attachmentRepository.findAll();
     }
 
+    public TradeResource findById(Long id) {
+        return attachmentRepository.findById(id).orElse(null);
+    }
+
+    public TradeResource save(TradeResource resource) {
+        return attachmentRepository.save(resource);
+    }
+
+    public void delete(Long id) {
+        attachmentRepository.deleteById(id);
+    }
+
     public void init() {
         if (attachmentRepository.count() == 0) {
             LocalDateTime now = LocalDateTime.now();

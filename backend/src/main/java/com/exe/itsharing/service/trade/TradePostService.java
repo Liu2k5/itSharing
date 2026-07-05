@@ -60,7 +60,7 @@ public class TradePostService implements DtoMapping<TradePost, TradePostDto> {
                 .applicationCount(entity.getApplicationCount())
                 .price(entity.getPrice())
                 .tradeResource(tradeResourceDtos)
-                .approved(entity.isApproved())
+                .approved(entity.getApproved())
                 .createdAt(entity.getCreatedAt())
                 .userFullName(utils.safe(() -> entity.getUser().getFullname()))
                 .postTypeString(utils.safe(() -> entity.getPostType().name()))
@@ -81,8 +81,12 @@ public class TradePostService implements DtoMapping<TradePost, TradePostDto> {
                                 .stream()
                                 .map(skillService::findById)
                                 .toList();
-        Project project = projectService.findById(dto.getProjectId());  
-        List<TradeResource> tradeResources = dto.getTradeResource()
+        Project project = dto.getProjectId() != null 
+            ? projectService.findById(dto.getProjectId()) 
+            : null;
+        List<TradeResource> tradeResources = dto.getTradeResource() == null 
+                                ? List.of() 
+                                : dto.getTradeResource()
                                 .stream()
                                 .map(tradeResourceService::toEntity)
                                 .toList();
@@ -102,7 +106,7 @@ public class TradePostService implements DtoMapping<TradePost, TradePostDto> {
                 .applicationCount(dto.getApplicationCount())
                 .price(dto.getPrice())
                 .tradeResource(tradeResources)
-                .approved(dto.isApproved())
+                .approved(dto.getApproved())
                 .createdAt(dto.getCreatedAt())
                 .build();
     }

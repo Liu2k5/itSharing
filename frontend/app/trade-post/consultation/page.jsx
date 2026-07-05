@@ -1,8 +1,9 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
-import AppShell, { useAppShell } from '../AppShell';
-import { tradePostsApi } from '../../src/api';
+import AppShell, { useAppShell } from '../../AppShell';
+import { tradePostsApi } from '../../../src/api';
+import TradePostFormOptions from '../TradePostFormOptions';
 
 export default function ConsultationPage() {
   return (
@@ -46,12 +47,16 @@ function ConsultationView({ currentUser, addNotification, loadingUser }) {
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
   const [reward, setReward] = useState(300);
+  const [reqSkillIds, setReqSkillIds] = useState([]);
+  const [reqProjectId, setReqProjectId] = useState(null);
 
   // New Provision Form States
   const [provRole, setProvRole] = useState('Senior Advisor');
   const [provSkills, setProvSkills] = useState('');
   const [provBio, setProvBio] = useState('');
   const [provCost, setProvCost] = useState(500);
+  const [offerSkillIds, setOfferSkillIds] = useState([]);
+  const [offerProjectId, setOfferProjectId] = useState(null);
 
   const handlePostRequest = (e) => {
     e.preventDefault();
@@ -67,12 +72,15 @@ function ConsultationView({ currentUser, addNotification, loadingUser }) {
       content: description,
       price: cost,
       applicationLimit: 1,
-      postTypeId: 2, // REQUEST
-      typeId: 4, // CONSULTATION
+      postType: "REQUEST",
+      tradeType: "CONSULTATION",
       username: currentUser.username,
-      skillId: []
+      skillId: reqSkillIds,
+      projectId: reqProjectId
     })
     .then(() => {
+      setReqSkillIds([]);
+      setReqProjectId(null);
       addNotification({
         title: "Đăng yêu cầu tư vấn thành công",
         text: `Yêu cầu tư vấn "${title}" đã được đăng. Ký quỹ: -${cost} Pts.`,
@@ -99,12 +107,15 @@ function ConsultationView({ currentUser, addNotification, loadingUser }) {
       content: `Skills: ${provSkills} | Bio: ${provBio}`,
       price: parseInt(provCost),
       applicationLimit: 1,
-      postTypeId: 1, // OFFER
-      typeId: 4, // CONSULTATION
+      postType: "OFFER",
+      tradeType: "CONSULTATION",
       username: currentUser.username,
-      skillId: []
+      skillId: offerSkillIds,
+      projectId: offerProjectId
     })
     .then(() => {
+      setOfferSkillIds([]);
+      setOfferProjectId(null);
       addNotification({
         title: "Đăng tin cung cấp tư vấn",
         text: `Gói tư vấn chuyên gia "${provRole}" của bạn đã được đăng với giá ${provCost} Pts.`,
@@ -224,15 +235,17 @@ function ConsultationView({ currentUser, addNotification, loadingUser }) {
           <p style={{ color: 'var(--text-secondary)' }}>Nhận giải pháp thiết kế hệ thống, review code từ chuyên gia hoặc cung cấp dịch vụ tư vấn 1-1 tích lũy điểm thưởng.</p>
         </div>
         <div style={{ display: 'flex', gap: '10px' }}>
-          {activeSubTab === 'requests' ? (
-            <button className="btn btn-primary" onClick={() => setShowRequestForm(!showRequestForm)}>
-              {showRequestForm ? 'Đóng Form' : 'Đăng yêu cầu Tư vấn'}
-            </button>
-          ) : (
-            <button className="btn btn-secondary" onClick={() => setShowProvisionForm(!showProvisionForm)}>
+          {
+          currentUser?.permissions?.includes('TRADE_POST_CREATE') && (
+            activeSubTab === 'requests' ? (
+              <button className="btn btn-primary" onClick={() => setShowRequestForm(!showRequestForm)}>
+                {showRequestForm ? 'Đóng Form' : 'Đăng yêu cầu Tư vấn'}
+              </button>
+            ) : (
+              <button className="btn btn-secondary" onClick={() => setShowProvisionForm(!showProvisionForm)}>
               {showProvisionForm ? 'Đóng Form' : 'Đăng tin Cung cấp'}
             </button>
-          )}
+          ))}
         </div>
       </div>
 
@@ -275,6 +288,13 @@ function ConsultationView({ currentUser, addNotification, loadingUser }) {
                 required
               />
             </div>
+
+            <TradePostFormOptions
+              selectedSkillIds={reqSkillIds}
+              onSkillChange={setReqSkillIds}
+              selectedProjectId={reqProjectId}
+              onProjectChange={setReqProjectId}
+            />
 
             <div style={{ display: 'flex', gap: '12px', justifyContent: 'flex-end' }}>
               <button type="button" className="btn btn-outline" onClick={() => setShowRequestForm(false)}>Hủy</button>
@@ -334,6 +354,13 @@ function ConsultationView({ currentUser, addNotification, loadingUser }) {
                 required
               />
             </div>
+
+            <TradePostFormOptions
+              selectedSkillIds={offerSkillIds}
+              onSkillChange={setOfferSkillIds}
+              selectedProjectId={offerProjectId}
+              onProjectChange={setOfferProjectId}
+            />
 
             <div style={{ display: 'flex', gap: '12px', justifyContent: 'flex-end' }}>
               <button type="button" className="btn btn-outline" onClick={() => setShowProvisionForm(false)}>Hủy</button>

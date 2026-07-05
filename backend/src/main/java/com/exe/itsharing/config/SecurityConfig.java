@@ -69,6 +69,8 @@ public class SecurityConfig {
                     .requestMatchers(Urls.USER + "/**", Urls.API + Urls.USER + "/**").authenticated()
                     .requestMatchers(Urls.DASHBOARD + "/**", Urls.API + Urls.DASHBOARD + "/**").authenticated()
                     .requestMatchers(Urls.CONVERSATION + "/**", Urls.API + Urls.CONVERSATION + "/**").authenticated()
+                    .requestMatchers(Urls.PROJECT + "/**", Urls.API + Urls.PROJECT + "/**").authenticated()
+                    .requestMatchers(Urls.TRADE_RESOURCE + "/**", Urls.API + Urls.TRADE_RESOURCE + "/**").hasAuthority(Permission.RESOURCE_DOWNLOAD.name())
 
                 // phạm vi quản trị viên
                     .requestMatchers(Urls.ROLE_PERMISSION + "/**", Urls.API + Urls.ROLE_PERMISSION + "/**").hasAuthority(Permission.ROLE_PERMISSION.name())
@@ -79,7 +81,7 @@ public class SecurityConfig {
                     .requestMatchers(HttpMethod.POST, Urls.TRADE_POST + "/approve/**", Urls.API + Urls.TRADE_POST + "/approve/**").hasAuthority(Permission.TRADE_POST_APPROVE.name())
 
                 // phạm vi quyền cho thành viên
-                    .requestMatchers(HttpMethod.POST, Urls.TRADE_POST + "/apply/**", Urls.API + Urls.TRADE_POST + "/apply/**").hasAuthority(Permission.TRADE_POST_APPLY.name())
+                    .requestMatchers(HttpMethod.POST, Urls.APPLICATION + "/**", Urls.API + Urls.APPLICATION + "/**").hasAuthority(Permission.APPLICATION.name())
                     .requestMatchers(HttpMethod.POST, Urls.TRADE_POST + "/**", Urls.API + Urls.TRADE_POST + "/**").hasAuthority(Permission.TRADE_POST_CREATE.name())
                     .requestMatchers(HttpMethod.GET, Urls.TRADE_POST + "/**", Urls.API + Urls.TRADE_POST + "/**").permitAll()
                     .requestMatchers(HttpMethod.PUT, Urls.TRADE_POST + "/**", Urls.API + Urls.TRADE_POST + "/**").hasAuthority(Permission.TRADE_POST_UPDATE.name())

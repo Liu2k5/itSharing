@@ -1,13 +1,10 @@
 import React from 'react';
 
-function AdminDashboard({ db, setTab }) {
-    // CẬP NHẬT: Thêm giá trị mặc định (default values)
-    const {
-        usersCount = 1254,
-        pendingResources = 12,
-        reportedPosts = 5,
-        activeSurveys = 45
-    } = db?.adminStats || {};
+function AdminDashboard({ setTab }) {
+    const usersCount = 1254;
+    const pendingResources = 12;
+    const reportedPosts = 5;
+    const activeSurveys = 45;
 
     return (
         <div className="admin-dashboard fade-in" style={{ padding: '30px' }}>

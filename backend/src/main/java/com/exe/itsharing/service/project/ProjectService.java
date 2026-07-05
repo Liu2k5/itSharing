@@ -10,8 +10,12 @@ import com.exe.itsharing.entity.project.Project;
 import com.exe.itsharing.enums.entity.ProjectType;
 import com.exe.itsharing.interfaces.DtoMapping;
 import com.exe.itsharing.repository.project.ProjectRepository;
+import java.security.Principal;
+import java.time.LocalDate;
+
 import com.exe.itsharing.service.message.ConversationService;
 import com.exe.itsharing.util.Utils;
+import com.exe.itsharing.util.ValidationUtils;
 
 import lombok.RequiredArgsConstructor;
 
@@ -69,6 +73,42 @@ public class ProjectService implements DtoMapping<Project, ProjectDto> {
     public Project findByName(String name) {
         return projectRepository.findByName(name)
                 .orElse(null);
+    }
+
+    public List<Project> findAll() {
+        return projectRepository.findAll();
+    }
+
+    public Project create(ProjectDto dto, Principal principal) {
+        ValidationUtils.checkPrincipal(principal);
+        Project project = Project.builder()
+                .type(dto.getType())
+                .name(dto.getName())
+                .description(dto.getDescription())
+                .website(dto.getWebsite())
+                .stage(dto.getStage())
+                .createdAt(LocalDate.now())
+                .build();
+        return projectRepository.save(project);
+    }
+
+    public Project update(Long id, ProjectDto dto, Principal principal) {
+        ValidationUtils.checkPrincipal(principal);
+        Project project = ValidationUtils.checkNotNull(
+                projectRepository.findById(id).orElse(null), "Project", id);
+        if (dto.getName() != null) project.setName(dto.getName());
+        if (dto.getDescription() != null) project.setDescription(dto.getDescription());
+        if (dto.getWebsite() != null) project.setWebsite(dto.getWebsite());
+        if (dto.getType() != null) project.setType(dto.getType());
+        if (dto.getStage() != null) project.setStage(dto.getStage());
+        return projectRepository.save(project);
+    }
+
+    public void delete(Long id, Principal principal) {
+        ValidationUtils.checkPrincipal(principal);
+        Project project = ValidationUtils.checkNotNull(
+                projectRepository.findById(id).orElse(null), "Project", id);
+        projectRepository.delete(project);
     }
 
     public void init() {

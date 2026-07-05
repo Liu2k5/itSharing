@@ -2,7 +2,7 @@
 
 import React, { useEffect } from 'react';
 
-function MemberDashboard({ auth, currentUser, db, setTab }) {
+function MemberDashboard({ currentUser, setTab }) {
   useEffect(() => {
     const handleMouseOver = (e) => {
       const target = e.target.closest('.action-row');
@@ -31,73 +31,12 @@ function MemberDashboard({ auth, currentUser, db, setTab }) {
     };
   }, []);
 
-  // CẬP NHẬT: Thêm giá trị mặc định (default values) để tránh lỗi undefined
-  // và fallback datasets về resourceProvisions nếu cần
-  const {
-    surveys = [],
-    datasets = db?.resourceProvisions || [],
-    gigs = [],
-    forumThreads = [],
-    // currentUser = {}
-  } = db || {};
-
-  // Compute metrics
-  const activeSurveys = surveys.filter(s => s.responsesCount < s.responsesNeeded).length;
-  const sharedDataCount = datasets.length;
-  const activeGigsCount = gigs.filter(g => g.status === 'Open').length;
-  const totalPosts = forumThreads.length;
-
-  // Compile recent activities (sorted by mock events)
-  const activities = [
-    {
-      type: 'survey',
-      user: 'an_nguyen',
-      action: 'đã yêu cầu khảo sát mới:',
-      target: surveys[0]?.title || 'Khảo sát ẩn',
-      time: '10 phút trước',
-      icon: (
-        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="activity-icon-svg"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line><polyline points="10 9 9 9 8 9"></polyline></svg>
-      ),
-      badgeColor: 'badge-primary',
-      tabTarget: 'surveys'
-    },
-    {
-      type: 'gig',
-      user: 'ngoc_anh',
-      action: 'đang tìm Frontend dev cho dự án:',
-      target: gigs[0]?.title || 'Dự án mới',
-      time: '45 phút trước',
-      icon: (
-        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="activity-icon-svg"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path><line x1="12" y1="11" x2="12" y2="17"></line><line x1="9" y1="14" x2="15" y2="14"></line></svg>
-      ),
-      badgeColor: 'badge-secondary',
-      tabTarget: 'gigs'
-    },
-    {
-      type: 'data',
-      user: 'thao_vy',
-      action: 'đã chia sẻ dataset mới:',
-      target: datasets[0]?.title || 'Dataset mới',
-      time: '2 giờ trước',
-      icon: (
-        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="activity-icon-svg"><ellipse cx="12" cy="5" rx="9" ry="3"></ellipse><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"></path><path d="M3 12c0 1.66 4 3 9 3s9-1.34 9-3"></path></svg>
-      ),
-      badgeColor: 'badge-success',
-      tabTarget: 'data'
-    },
-    {
-      type: 'forum',
-      user: 'dev_chay_bo',
-      action: 'đã tạo chủ đề thảo luận mới:',
-      target: forumThreads[1]?.title || forumThreads[0]?.title || 'Chủ đề mới',
-      time: '5 giờ trước',
-      icon: (
-        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="activity-icon-svg"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>
-      ),
-      badgeColor: 'badge-primary',
-      tabTarget: 'forum'
-    }
-  ];
+  // Static placeholder values (data sẽ được fetch từ API sau)
+  const activeSurveys = 0;
+  const sharedDataCount = 0;
+  const activeGigsCount = 0;
+  const totalPosts = 0;
+  const activities = [];
 
   return (
     <div className="dashboard-view fade-in" style={{ padding: '30px' }}>
