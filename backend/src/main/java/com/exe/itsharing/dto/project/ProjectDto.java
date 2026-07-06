@@ -5,11 +5,17 @@ import java.time.LocalDate;
 import com.exe.itsharing.enums.entity.ProjectType;
 import com.exe.itsharing.enums.entity.Stage;
 
+import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
 
 @Builder
 @Getter
+@Setter
+@NoArgsConstructor
+@AllArgsConstructor
 public class ProjectDto {
     private Long id;
     private ProjectType type;

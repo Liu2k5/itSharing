@@ -1,6 +1,9 @@
 package com.exe.itsharing.service.task;
 
 import com.exe.itsharing.repository.task.TaskRepository;
+import com.exe.itsharing.repository.trade.TradeRepository;
+import com.exe.itsharing.repository.user.UserRepository;
+
 import java.security.Principal;
 import java.util.List;
 
@@ -20,7 +23,7 @@ import com.exe.itsharing.service.resource.ResourceService;
 import com.exe.itsharing.service.trade.TradePostService;
 import com.exe.itsharing.service.trade.TradeService;
 import com.exe.itsharing.service.user.UserService;
-import com.exe.itsharing.util.Utils;
+import com.exe.itsharing.util.SafeUtils;
 import com.exe.itsharing.util.ValidationUtils;
 
 import jakarta.transaction.Transactional;
@@ -35,7 +38,10 @@ public class TaskService implements DtoMapping<Task, TaskDto> {
     private final UserService userService;
     private final ResourceService resourceService;
     private final TradeService tradeService;
-    private final Utils utils;
+    private final SafeUtils safeUtils;
+    private final ValidationUtils validationUtils;
+    private final TradeRepository tradeRepository;
+    private final UserRepository userRepository;
 
     @Override
     public TaskDto toDto(Task entity) {
@@ -49,7 +55,7 @@ public class TaskService implements DtoMapping<Task, TaskDto> {
 
         return TaskDto.builder()
                 .id(entity.getId())
-                .tradeId(utils.safe(() -> entity.getTrade().getId()))
+                .tradeId(safeUtils.safe(() -> entity.getTrade().getId()))
                 .price(entity.getPrice())
                 .deadline(entity.getDeadline())
                 .resource(resourceDtos)
@@ -77,14 +83,13 @@ public class TaskService implements DtoMapping<Task, TaskDto> {
     }
 
     public Task findById(Long id) {
-        return taskRepository.findById(id).orElse(null);
+        return validationUtils.checkExists(id, taskRepository, "Khong tim thay task voi id: " + id);
     }
 
 
     @Transactional
-    public void send(Long tradePostId, TaskDto taskDto, Principal principal) {
-        ValidationUtils.checkPrincipal(principal);
-
+    public void add(Long tradePostId, TaskDto taskDto, Principal principal) {
+        validationUtils.checkPrincipal(principal);
 
         try {
             Trade trade = tradeService.createIfYetAndReturn(tradePostId, principal);
@@ -95,7 +100,7 @@ public class TaskService implements DtoMapping<Task, TaskDto> {
             taskRepository.save(task);
 
             tradeService.updateTradeBusinessStep(
-                utils.safe(() -> task.getTrade().getTradePost().getId()), 
+                safeUtils.safe(() -> task.getTrade().getTradePost().getId()), 
                 TradeBusinessStep.APPLICATION, 
                 TradeBusinessAction.SEND_TASK
             );
@@ -106,11 +111,9 @@ public class TaskService implements DtoMapping<Task, TaskDto> {
 
     @Transactional
     public void approve(Long taskId, boolean yesOrNo, Principal principal) {
-        ValidationUtils.checkPrincipal(principal);
-        Task task = ValidationUtils.checkNotNull(
-                taskRepository.findById(taskId).orElse(null), "Task", taskId);
-        ValidationUtils.checkNotNull(
-                userService.findById(principal.getName()), "User");
+        validationUtils.checkPrincipal(principal);
+        Task task = validationUtils.checkExists(taskId, taskRepository, "Khong tim thay task voi id: " + taskId);
+        validationUtils.checkExists(principal.getName(), userRepository, "Khong tim thay user voi ten: " + principal.getName());
 
         if (task.getApproved()) {
             throw new RuntimeException("Task has already been approved");
@@ -121,7 +124,7 @@ public class TaskService implements DtoMapping<Task, TaskDto> {
             taskRepository.save(task);
 
             tradeService.updateTradeBusinessStep(
-                utils.safe(() -> task.getTrade().getTradePost().getId()), 
+                safeUtils.safe(() -> task.getTrade().getTradePost().getId()), 
                 TradeBusinessStep.TASK_PENDING, 
                 TradeBusinessAction.SEND_TASK
             );
@@ -131,11 +134,9 @@ public class TaskService implements DtoMapping<Task, TaskDto> {
     }
 
     public List<Task> findByTrade_Id(Long tradeId, Principal principal) {
-        ValidationUtils.checkPrincipal(principal);
-        ValidationUtils.checkNotNull(
-                tradeService.findById(tradeId), "Trade", tradeId);
-        User user = ValidationUtils.checkNotNull(
-                userService.findById(principal.getName()), "User");
+        validationUtils.checkPrincipal(principal);
+        validationUtils.checkExists(tradeId, tradeRepository, "Khong tim thay trade voi id: " + tradeId);
+        User user = validationUtils.checkExists(principal.getName(), userRepository, "Khong tim thay user voi ten: " + principal.getName());
 
         if (user.getRole().contains(Role.ADMIN) || user.getRole().contains(Role.MODERATOR)) {
             return taskRepository.findByTrade_Id(tradeId);
@@ -149,9 +150,8 @@ public class TaskService implements DtoMapping<Task, TaskDto> {
     }
 
     public List<Task> findAll(Principal principal) {
-        ValidationUtils.checkPrincipal(principal);
-        User user = ValidationUtils.checkNotNull(
-                userService.findById(principal.getName()), "User");
+        validationUtils.checkPrincipal(principal);
+        User user = validationUtils.checkExists(principal.getName(), userRepository, "Khong tim thay user voi ten: " + principal.getName());
 
         if (user.getRole().contains(Role.ADMIN) || user.getRole().contains(Role.MODERATOR)) {
             return taskRepository.findAll();
@@ -166,10 +166,9 @@ public class TaskService implements DtoMapping<Task, TaskDto> {
     }
 
     public void update(Long taskId, TaskDto taskDto, Principal principal) {
-        ValidationUtils.checkPrincipal(principal);
-        Task task = ValidationUtils.checkNotNull(toEntity(taskDto), "Task");
-        User user = ValidationUtils.checkNotNull(
-                userService.findById(principal.getName()), "User");
+        validationUtils.checkPrincipal(principal);
+        Task task = validationUtils.checkExists(taskId, taskRepository, "Khong tim thay task voi id: " + taskId);
+        User user = validationUtils.checkExists(principal.getName(), userRepository, "Khong tim thay user voi ten: " + principal.getName());
 
         if (!task.getTrade().getTradePost().getUser().getUsername().equals(user.getUsername())) {
             throw new RuntimeException("Unauthorized: User is not the owner of the task");

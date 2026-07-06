@@ -14,9 +14,11 @@ import com.exe.itsharing.entity.user.User;
 import com.exe.itsharing.interfaces.DtoMapping;
 import com.exe.itsharing.repository.message.ConversationParticipantRepository;
 import com.exe.itsharing.repository.message.ConversationRepository;
+import com.exe.itsharing.repository.user.UserRepository;
 import com.exe.itsharing.service.user.UserService;
 import com.exe.itsharing.util.ValidationUtils;
 
+import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 
 @Service
@@ -26,6 +28,8 @@ public class ConversationService implements DtoMapping<Conversation, Conversatio
     private final ConversationParticipantRepository conversationParticipantRepository;
     private final MessageService messageService;
     private final UserService userService;
+    private final UserRepository userRepository;
+    private final ValidationUtils validationUtils;
     
     @Override
     public ConversationDto toDto(Conversation entity) {
@@ -64,6 +68,7 @@ public class ConversationService implements DtoMapping<Conversation, Conversatio
     }
 
     /** Tạo cuộc hội thoại mới với danh sách participants */
+    @Transactional
     public Conversation create(String name, List<User> participants, User creator) {
         Conversation conversation = Conversation.builder()
                 .name(name)
@@ -99,16 +104,17 @@ public class ConversationService implements DtoMapping<Conversation, Conversatio
     }
 
     /** Thêm tin nhắn vào cuộc hội thoại */
+    @Transactional
     public Conversation addMessage(Long conversationId, String content, User sender) {
-        messageService.createMessage(conversationId, content, sender);
+        messageService.create(conversationId, content, sender);
         return conversationRepository.findById(conversationId)
                 .orElseThrow(() -> new RuntimeException("Conversation not found: " + conversationId));
     }
 
+    @Transactional
     public Conversation updateName(Long id, String newName, Principal principal) {
-        Conversation conversation = ValidationUtils.checkNotNull(
-                findById(id), "Conversation", id);
-        ValidationUtils.checkPrincipal(principal);
+        Conversation conversation = validationUtils.checkExists(id, conversationRepository, "Conversation not found");
+        validationUtils.checkPrincipal(principal);
         User owner = conversationParticipantRepository.findByConversation_IdAndIsOwner(id, true).stream()
                 .map(ConversationParticipant::getUser)
                 .findFirst()
@@ -120,10 +126,10 @@ public class ConversationService implements DtoMapping<Conversation, Conversatio
         return conversationRepository.save(conversation);
     }
 
-    public void deleteConversation(Long id, Principal principal) {
-        Conversation conversation = ValidationUtils.checkNotNull(
-                findById(id), "Conversation", id);
-        ValidationUtils.checkPrincipal(principal);
+    @Transactional
+    public void delete(Long id, Principal principal) {
+        Conversation conversation = validationUtils.checkExists(id, conversationRepository, "Conversation not found");
+        validationUtils.checkPrincipal(principal);
         User owner = conversationParticipantRepository.findByConversation_IdAndIsOwner(id, true).stream()
                 .map(ConversationParticipant::getUser)
                 .findFirst()
@@ -143,10 +149,11 @@ public class ConversationService implements DtoMapping<Conversation, Conversatio
         conversationRepository.delete(conversation);
     }
 
-    public void leaveConversation(Long id, Principal principal) {
-        checkConversationId(id);
-        checkPrincipal(principal);
-        
+    @Transactional
+    public void leave(Long id, Principal principal) {
+        validationUtils.checkExists(id, conversationRepository, "Conversation not found");
+        validationUtils.checkPrincipal(principal);
+
         ConversationParticipant participant = conversationParticipantRepository
                 .findByConversation_IdAndUser_Username(id, principal.getName())
                 .orElseThrow(() -> new RuntimeException("User is not a participant of the conversation"));
@@ -173,20 +180,20 @@ public class ConversationService implements DtoMapping<Conversation, Conversatio
     }
 
     /** Thêm participant vào cuộc hội thoại (chỉ owner) */
+    @Transactional
     public void addParticipant(Long conversationId, String username, Principal principal) {
-        checkConversationId(conversationId);
-        checkPrincipal(principal);
+        validationUtils.checkExists(conversationId, conversationRepository, "Conversation not found");
+        validationUtils.checkPrincipal(principal);
         if (!isOwner(conversationId, principal.getName())) {
             throw new RuntimeException("Only the owner can add participants");
         }
-        User user = ValidationUtils.checkNotNull(
-                userService.findById(username), "User", username);
+        User user = validationUtils.checkExists(username, userRepository, "User not found");
         // Kiểm tra đã là participant chưa
         if (conversationParticipantRepository
                 .findByConversation_IdAndUser_Username(conversationId, username).isPresent()) {
             throw new RuntimeException("User is already a participant");
         }
-        Conversation conversation = findById(conversationId);
+        Conversation conversation = validationUtils.checkExists(conversationId, conversationRepository, "Conversation not found");
         ConversationParticipant cp = ConversationParticipant.builder()
                 .conversationParticipantId(ConversationParticipantId.builder()
                         .conversationId(conversationId)
@@ -200,9 +207,10 @@ public class ConversationService implements DtoMapping<Conversation, Conversatio
     }
 
     /** Xóa participant khỏi cuộc hội thoại (chỉ owner) */
+    @Transactional
     public void removeParticipant(Long conversationId, String username, Principal principal) {
-        checkConversationId(conversationId);
-        checkPrincipal(principal);
+        validationUtils.checkExists(conversationId, conversationRepository, "Conversation not found");
+        validationUtils.checkPrincipal(principal);
         if (!isOwner(conversationId, principal.getName())) {
             throw new RuntimeException("Only the owner can remove participants");
         }
@@ -216,9 +224,10 @@ public class ConversationService implements DtoMapping<Conversation, Conversatio
     }
 
     /** Chuyển quyền owner cho participant khác (chỉ owner hiện tại) */
+    @Transactional
     public void updateOwner(Long conversationId, String newOwnerUsername, Principal principal) {
-        checkConversationId(conversationId);
-        checkPrincipal(principal);
+        validationUtils.checkExists(conversationId, conversationRepository, "Conversation not found");
+        validationUtils.checkPrincipal(principal);
         if (!isOwner(conversationId, principal.getName())) {
             throw new RuntimeException("Only the owner can transfer ownership");
         }
@@ -235,15 +244,6 @@ public class ConversationService implements DtoMapping<Conversation, Conversatio
         newOwner.setIsOwner(true);
         conversationParticipantRepository.save(currentOwner);
         conversationParticipantRepository.save(newOwner);
-    }
-
-    private void checkConversationId(Long id) {
-        ValidationUtils.checkExists(
-                () -> conversationRepository.existsById(id), "Conversation", id);
-    }
-
-    private void checkPrincipal(Principal principal) {
-        ValidationUtils.checkPrincipal(principal);
     }
 
 }

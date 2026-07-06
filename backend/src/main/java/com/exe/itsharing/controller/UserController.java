@@ -62,21 +62,21 @@ public class UserController {
     }
 
     @PostMapping("/skill")
-    public UserSkillDto addSkill(@RequestBody UserSkillDto dto, Principal principal) {
+    public UserSkillDto add(@RequestBody UserSkillDto dto, Principal principal) {
         if (principal == null) return null;
         dto.setUsername(principal.getName());
-        return userSkillService.toDto(userSkillService.save(dto));
+        return userSkillService.toDto(userSkillService.add(dto));
     }
 
     @PutMapping("/skill")
-    public UserSkillDto updateSkill(@RequestBody UserSkillDto dto, Principal principal) {
+    public UserSkillDto update(@RequestBody UserSkillDto dto, Principal principal) {
         if (principal == null) return null;
         dto.setUsername(principal.getName());
         return userSkillService.toDto(userSkillService.update(dto));
     }
 
     @DeleteMapping("/skill/{skillId}")
-    public void removeSkill(@PathVariable Long skillId, Principal principal) {
+    public void delete(@PathVariable Long skillId, Principal principal) {
         if (principal == null) return;
         userSkillService.delete(principal.getName(), skillId);
     }

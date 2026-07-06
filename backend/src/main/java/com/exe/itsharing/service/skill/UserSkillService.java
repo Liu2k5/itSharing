@@ -12,8 +12,10 @@ import com.exe.itsharing.entity.user.User;
 import com.exe.itsharing.interfaces.DtoMapping;
 import com.exe.itsharing.repository.skill.UserSkillRepository;
 import com.exe.itsharing.service.user.UserService;
-import com.exe.itsharing.util.Utils;
+import com.exe.itsharing.util.SafeUtils;
+import com.exe.itsharing.util.ValidationUtils;
 
+import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 
 @Service
@@ -22,7 +24,8 @@ public class UserSkillService implements DtoMapping<UserSkill, UserSkillDto> {
     private final UserSkillRepository userSkillRepository;
     private final UserService userService;
     private final SkillService skillService;
-    private final Utils utils;
+    private final ValidationUtils validationUtils;
+    private final SafeUtils safeUtils;
 
     @Override
     public UserSkillDto toDto(UserSkill entity) {
@@ -30,9 +33,9 @@ public class UserSkillService implements DtoMapping<UserSkill, UserSkillDto> {
             return null;
         }
         return UserSkillDto.builder()
-                .username(utils.safe(() -> entity.getUser().getUsername()))
-                .skillId(utils.safe(() -> entity.getSkill().getId()))
-                .skillName(utils.safe(() -> entity.getSkill().getName()))
+                .username(safeUtils.safe(() -> entity.getUser().getUsername()))
+                .skillId(safeUtils.safe(() -> entity.getSkill().getId()))
+                .skillName(safeUtils.safe(() -> entity.getSkill().getName()))
                 .level(entity.getLevel())
                 .yearOfExperience(entity.getYearOfExperience())
                 .build();
@@ -52,46 +55,6 @@ public class UserSkillService implements DtoMapping<UserSkill, UserSkillDto> {
                 .level(dto.getLevel())
                 .yearOfExperience(dto.getYearOfExperience())
                 .build();
-    }
-
-    public List<UserSkill> findByUsername(String username) {
-        return userSkillRepository.findByUserUsername(username);
-    }
-
-    public UserSkill save(UserSkillDto dto) {
-        UserSkill userSkill = toEntity(dto);
-        userSkill.setId(UserSkillId.builder()
-                .username(dto.getUsername())
-                .skillId(dto.getSkillId())
-                .build());
-        return userSkillRepository.save(userSkill);
-    }
-
-    public UserSkill update(UserSkillDto dto) {
-        UserSkillId id = UserSkillId.builder()
-                .username(dto.getUsername())
-                .skillId(dto.getSkillId())
-                .build();
-        UserSkill userSkill = userSkillRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("User skill not found"));
-        if (dto.getLevel() != null) {
-            userSkill.setLevel(dto.getLevel());
-        }
-        if (dto.getYearOfExperience() != null) {
-            userSkill.setYearOfExperience(dto.getYearOfExperience());
-        }
-        return userSkillRepository.save(userSkill);
-    }
-
-    public void delete(String username, Long skillId) {
-        UserSkillId id = UserSkillId.builder()
-                .username(username)
-                .skillId(skillId)
-                .build();
-        if (!userSkillRepository.existsById(id)) {
-            throw new RuntimeException("User skill not found");
-        }
-        userSkillRepository.deleteById(id);
     }
 
     public void init() {
@@ -192,4 +155,38 @@ public class UserSkillService implements DtoMapping<UserSkill, UserSkillDto> {
                     .level(3).yearOfExperience(3).build());
         }
     }
+
+    public List<UserSkill> findByUsername(String username) {
+        return userSkillRepository.findByUserUsername(username);
+    }
+
+    @Transactional
+    public UserSkill add(UserSkillDto dto) {
+        UserSkill userSkill = toEntity(dto);
+        return userSkillRepository.save(userSkill);
+    }
+
+    @Transactional
+    public UserSkill update(UserSkillDto dto) {
+        UserSkillId id = UserSkillId.builder()
+                .username(dto.getUsername())
+                .skillId(dto.getSkillId())
+                .build();
+        UserSkill userSkill = validationUtils.checkExists(
+                id, userSkillRepository, "User skill not found");
+        return userSkillRepository.save(userSkill);
+    }
+
+    @Transactional
+    public void delete(String username, Long skillId) {
+        UserSkillId id = UserSkillId.builder()
+                .username(username)
+                .skillId(skillId)
+                .build();
+        if (!userSkillRepository.existsById(id)) {
+            throw new RuntimeException("User skill not found");
+        }
+        userSkillRepository.deleteById(id);
+    }
+
 }

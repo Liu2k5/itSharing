@@ -13,18 +13,20 @@ import com.exe.itsharing.interfaces.DtoMapping;
 import com.exe.itsharing.repository.complaint.ComplaintRepository;
 import com.exe.itsharing.service.message.MessageService;
 import com.exe.itsharing.service.trade.TradeService;
-import com.exe.itsharing.util.Utils;
+import com.exe.itsharing.util.SafeUtils;
 import com.exe.itsharing.util.ValidationUtils;
 
+import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 
 @Service
 @RequiredArgsConstructor
 public class ComplaintService implements DtoMapping<Complaint, ComplaintDto> {
+    private final ValidationUtils validationUtils;
     private final ComplaintRepository complaintRepository;
     private final TradeService tradeService;
     private final MessageService messageService;
-    private final Utils utils;
+    private final SafeUtils safeUtils;
 
     @Override
     public ComplaintDto toDto(Complaint entity) {
@@ -35,9 +37,9 @@ public class ComplaintService implements DtoMapping<Complaint, ComplaintDto> {
         Conversation conversation = entity.getConversation();
         return ComplaintDto.builder()
                 .id(entity.getId())
-                .tradeId(utils.safe(() -> entity.getTrade().getId()))
+                .tradeId(safeUtils.safe(() -> entity.getTrade().getId()))
                 .status(entity.getStatus())
-                .conversationId(utils.safe(() -> conversation.getId()))
+                .conversationId(safeUtils.safe(() -> conversation.getId()))
                 .build();
     }
 
@@ -59,26 +61,29 @@ public class ComplaintService implements DtoMapping<Complaint, ComplaintDto> {
         return complaintRepository.findAll();
     }
 
+    @Transactional
     public void create(ComplaintDto complaintDto, Principal principal) {
-        ValidationUtils.checkPrincipal(principal);
+        validationUtils.checkPrincipal(principal);
         Complaint complaint = toEntity(complaintDto);
+        complaint.setId(null);
         complaintRepository.save(complaint);
     }
 
+    @Transactional
     public void update(Long complaintId, ComplaintDto complaintDto, Principal principal) {
-        ValidationUtils.checkPrincipal(principal);
+        validationUtils.checkPrincipal(principal);
         Complaint complaint = toEntity(complaintDto);
+        complaint.setId(complaintId);
         complaintRepository.save(complaint);
     }
 
+    @Transactional
     public void delete(Long complaintId, Principal principal) {
-        ValidationUtils.checkPrincipal(principal);
+        validationUtils.checkPrincipal(principal);
         complaintRepository.deleteById(complaintId);
     }
 
     public Complaint findById(Long complaintId) {
-        return ValidationUtils.checkNotNull(
-                complaintRepository.findById(complaintId).orElse(null),
-                "Complaint", complaintId);
+        return validationUtils.checkExists(complaintId, complaintRepository, "Khong tìm thấy khiếu nại: " + complaintId);
     }
 }

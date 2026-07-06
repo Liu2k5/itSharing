@@ -25,8 +25,8 @@ public class ProjectController {
     private final ProjectService projectService;
 
     @GetMapping
-    public List<ProjectDto> getProjects() {
-        return projectService.findAll().stream()
+    public List<ProjectDto> getProjects(Principal principal) {
+        return projectService.findByPrincipal(principal).stream()
                 .map(projectService::toDto)
                 .toList();
     }
@@ -49,5 +49,23 @@ public class ProjectController {
     @DeleteMapping("/{id}")
     public void deleteProject(@PathVariable Long id, Principal principal) {
         projectService.delete(id, principal);
+    }
+
+    /** GET /api/project/{id}/members — Danh sách thành viên */
+    @GetMapping("/{id}/members")
+    public List<String> getMembers(@PathVariable Long id) {
+        return projectService.getMembers(id);
+    }
+
+    /** POST /api/project/{id}/members — Thêm thành viên */
+    @PostMapping("/{id}/members")
+    public void addMember(@PathVariable Long id, @RequestBody String username, Principal principal) {
+        projectService.addMember(id, username, principal);
+    }
+
+    /** DELETE /api/project/{id}/members/{username} — Xóa thành viên */
+    @DeleteMapping("/{id}/members/{username}")
+    public void removeMember(@PathVariable Long id, @PathVariable String username, Principal principal) {
+        projectService.removeMember(id, username, principal);
     }
 }

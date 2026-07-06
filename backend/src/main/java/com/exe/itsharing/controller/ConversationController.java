@@ -82,12 +82,12 @@ public class ConversationController {
 
     @DeleteMapping("/{id}")
     public void deleteConversation(@PathVariable Long id, Principal principal) {
-        conversationService.deleteConversation(id, principal);
+        conversationService.delete(id, principal);
     }
 
     @PostMapping("/{id}/leave")
     public void leaveConversation(@PathVariable Long id, Principal principal) {
-        conversationService.leaveConversation(id, principal);
+        conversationService.leave(id, principal);
     }
 
     @PostMapping("/{id}/participant")

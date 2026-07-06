@@ -12,6 +12,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import com.exe.itsharing.config.Urls;
 import com.exe.itsharing.dto.task.ApplicationDto;
+import com.exe.itsharing.entity.task.ApplicationId;
 import com.exe.itsharing.service.task.ApplicationService;
 
 import lombok.RequiredArgsConstructor;
@@ -42,7 +43,7 @@ public class ApplicationController {
     }
 
     @PostMapping("/approve/{applicationId}/{yesOrNo}")
-    public void approve(@PathVariable Long applicationId, @PathVariable boolean yesOrNo, Principal principal) {
+    public void approve(@PathVariable ApplicationId applicationId, @PathVariable boolean yesOrNo, Principal principal) {
         applicationService.approve(applicationId, yesOrNo, principal);
     }
 }

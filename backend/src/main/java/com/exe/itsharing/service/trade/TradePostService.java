@@ -19,7 +19,7 @@ import com.exe.itsharing.repository.trade.TradePostRepository;
 import com.exe.itsharing.service.project.ProjectService;
 import com.exe.itsharing.service.skill.SkillService;
 import com.exe.itsharing.service.user.UserService;
-import com.exe.itsharing.util.Utils;
+import com.exe.itsharing.util.SafeUtils;
 import com.exe.itsharing.util.ValidationUtils;
 
 import jakarta.transaction.Transactional;
@@ -34,8 +34,9 @@ public class TradePostService implements DtoMapping<TradePost, TradePostDto> {
     private final UserService userService;
     private final SkillService skillService;
     private final ProjectService projectService;
+    private final ValidationUtils validationUtils;
     private final TradeResourceService tradeResourceService;
-    private final Utils utils;
+    private final SafeUtils safeUtils;
 
     @Override
     public TradePostDto toDto(TradePost entity) {
@@ -47,14 +48,15 @@ public class TradePostService implements DtoMapping<TradePost, TradePostDto> {
             .toList();
         return TradePostDto.builder()
                 .id(entity.getId())
-                .postType(utils.safe(() -> entity.getPostType()))
+                .postType(safeUtils.safe(() -> entity.getPostType()))
                 .username(entity.getUser().getUsername())
-                .tradeType(utils.safe(() -> entity.getType()))
-                .skillId(entity.getSkill().stream().map(skill -> utils.safe(() -> skill.getId())).toList())
+                .tradeType(safeUtils.safe(() -> entity.getType()))
+                .skillId(entity.getSkill().stream().map(skill -> safeUtils.safe(() -> skill.getId())).toList())
                 .minutes(entity.getMinutes())
                 .title(entity.getTitle())
                 .content(entity.getContent())
-                .projectId(utils.safe(() -> entity.getProject().getId()))
+                .url(entity.getUrl())
+                .projectId(safeUtils.safe(() -> entity.getProject().getId()))
                 .deadline(entity.getDeadline())
                 .applicationLimit(entity.getApplicationLimit())
                 .applicationCount(entity.getApplicationCount())
@@ -62,10 +64,10 @@ public class TradePostService implements DtoMapping<TradePost, TradePostDto> {
                 .tradeResource(tradeResourceDtos)
                 .approved(entity.getApproved())
                 .createdAt(entity.getCreatedAt())
-                .userFullName(utils.safe(() -> entity.getUser().getFullname()))
-                .postTypeString(utils.safe(() -> entity.getPostType().name()))
-                .tradeTypeString(utils.safe(() -> entity.getType().name()))
-                .skillName(entity.getSkill().stream().map(skill -> utils.safe(() -> skill.getName())).toList())
+                .userFullName(safeUtils.safe(() -> entity.getUser().getFullname()))
+                .postTypeString(safeUtils.safe(() -> entity.getPostType().name()))
+                .tradeTypeString(safeUtils.safe(() -> entity.getType().name()))
+                .skillName(entity.getSkill().stream().map(skill -> safeUtils.safe(() -> skill.getName())).toList())
                 .build();
     }
 
@@ -99,6 +101,7 @@ public class TradePostService implements DtoMapping<TradePost, TradePostDto> {
                 .skill(skills)
                 .title(dto.getTitle())
                 .content(dto.getContent())
+                .url(dto.getUrl())
                 .minutes(dto.getMinutes())
                 .project(project)
                 .deadline(dto.getDeadline())
@@ -353,7 +356,7 @@ public class TradePostService implements DtoMapping<TradePost, TradePostDto> {
 
     @Transactional
     public TradePostDto create(TradePostDto tradePostDto, Principal principal) {
-        ValidationUtils.checkPrincipal(principal);
+        validationUtils.checkPrincipal(principal);
         if (tradePostDto.getPrice() == null) {
             throw new RuntimeException("Chi phi khong duoc de trong");
         }
@@ -379,6 +382,7 @@ public class TradePostService implements DtoMapping<TradePost, TradePostDto> {
             user.setKeptBucket(keptBucket + requiredBucket);
     
             TradePost tradePost = toEntity(tradePostDto);
+            tradePost.setId(null);
             tradePostRepository.save(tradePost);
         } catch (Exception e) {
             throw new RuntimeException("Loi khi tao bai dang: " + e.getMessage());
@@ -387,15 +391,16 @@ public class TradePostService implements DtoMapping<TradePost, TradePostDto> {
     }
 
     public TradePostDto update(Long id, TradePostDto tradePostDto, Principal principal) {
-        ValidationUtils.checkPrincipal(principal);
+        validationUtils.checkPrincipal(principal);
         TradePost tradePost = toEntity(tradePostDto);
+        tradePost.setId(id);
         tradePostRepository.save(tradePost);
         return tradePostDto;
     }
 
     @Transactional
     public void delete(Long id, Principal principal) {
-        ValidationUtils.checkPrincipal(principal);
+        validationUtils.checkPrincipal(principal);
         tradePostRepository.deleteById(id);
     }
 

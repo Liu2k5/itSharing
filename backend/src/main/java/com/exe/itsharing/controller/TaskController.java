@@ -36,8 +36,8 @@ public class TaskController {
     }
 
     @PostMapping("/{tradePostId}")
-    public void send(@PathVariable Long tradePostId, @RequestBody TaskDto taskDto, Principal principal) {
-        taskService.send(tradePostId, taskDto, principal);
+    public void add(@PathVariable Long tradePostId, @RequestBody TaskDto taskDto, Principal principal) {
+        taskService.add(tradePostId, taskDto, principal);
     }
 
     @PostMapping("/approve/{taskId}/{yesOrNo}")

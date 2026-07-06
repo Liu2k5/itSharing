@@ -13,7 +13,7 @@ import com.exe.itsharing.enums.TradeBusinessStep;
 import com.exe.itsharing.interfaces.DtoMapping;
 import com.exe.itsharing.repository.task.EvidenceRepository;
 import com.exe.itsharing.service.trade.TradeService;
-import com.exe.itsharing.util.Utils;
+import com.exe.itsharing.util.SafeUtils;
 import com.exe.itsharing.util.ValidationUtils;
 
 import jakarta.transaction.Transactional;
@@ -22,9 +22,10 @@ import lombok.RequiredArgsConstructor;
 @Service
 @RequiredArgsConstructor
 public class EvidenceService implements DtoMapping<Evidence, EvidenceDto> {
+    private final ValidationUtils validationUtils;
     private final EvidenceRepository taskEvidenceRepository;
     private final TradeService tradeService;
-    private final Utils utils;
+    private final SafeUtils safeUtils;
 
     @Override
     public EvidenceDto toDto(Evidence entity) {
@@ -33,7 +34,7 @@ public class EvidenceService implements DtoMapping<Evidence, EvidenceDto> {
         }
         return EvidenceDto.builder()
                 .id(entity.getId())
-                .tradeId(utils.safe(() -> entity.getTrade().getId()))
+                .tradeId(safeUtils.safe(() -> entity.getTrade().getId()))
                 .submittedAt(entity.getSubmittedAt())
                 .build();
     }
@@ -43,7 +44,7 @@ public class EvidenceService implements DtoMapping<Evidence, EvidenceDto> {
         if (dto == null) {
             return null;
         }
-        Trade trade = tradeService.findById(dto.getTradeId());
+        Trade trade = tradeService.findById(safeUtils.safe(() -> dto.getTradeId()));
 
         return Evidence.builder()
                 .id(dto.getId())
@@ -62,7 +63,7 @@ public class EvidenceService implements DtoMapping<Evidence, EvidenceDto> {
     
     @Transactional
     public void send(Long tradePostId, EvidenceDto evidenceDto, Principal principal) {
-        ValidationUtils.checkPrincipal(principal);
+        validationUtils.checkPrincipal(principal);
         Evidence evidence = toEntity(evidenceDto);
 
         try {
@@ -84,17 +85,16 @@ public class EvidenceService implements DtoMapping<Evidence, EvidenceDto> {
 
     @Transactional
     public void approve(Long evidenceId, boolean yesOrNo, Principal principal) {
-        ValidationUtils.checkPrincipal(principal);
-        Evidence evidence = ValidationUtils.checkNotNull(
-                taskEvidenceRepository.findById(evidenceId).orElse(null),
-                "Evidence", evidenceId);
+        validationUtils.checkPrincipal(principal);
+        Evidence evidence = validationUtils.checkExists(
+                evidenceId, taskEvidenceRepository, "Evidence not found: " + evidenceId);
 
         try {
             evidence.setApproved(yesOrNo);
             taskEvidenceRepository.save(evidence);
 
             tradeService.updateTradeBusinessStep(
-                utils.safe(() -> evidence.getTrade().getTradePost().getId()), 
+                safeUtils.safe(() -> evidence.getTrade().getTradePost().getId()), 
                 TradeBusinessStep.COMPLETION_PENDING, 
                 (yesOrNo ? TradeBusinessAction.APPROVE_EVIDENCE : TradeBusinessAction.REJECT_EVIDENCE)
             );

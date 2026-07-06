@@ -32,4 +32,6 @@ public class ProjectMember implements Serializable {
     @MapsId("username")
     @JoinColumn(name = "username")
     private User user;
+
+    private Boolean isOwner;
 }

@@ -6,7 +6,6 @@ import java.util.List;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
-import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 
 import com.exe.itsharing.dto.message.MessageDto;
@@ -17,8 +16,9 @@ import com.exe.itsharing.interfaces.DtoMapping;
 import com.exe.itsharing.repository.message.ConversationRepository;
 import com.exe.itsharing.repository.message.MessageRepository;
 import com.exe.itsharing.service.user.UserService;
-import com.exe.itsharing.util.Utils;
+import com.exe.itsharing.util.SafeUtils;
 
+import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 
 @Service
@@ -27,7 +27,7 @@ public class MessageService implements DtoMapping<Message, MessageDto> {
     private final MessageRepository messageRepository;
     private final ConversationRepository conversationRepository;
     private final UserService userService;
-    private final Utils utils;
+    private final SafeUtils safeUtils;
 
     @Override
     public MessageDto toDto(Message entity) {
@@ -36,9 +36,9 @@ public class MessageService implements DtoMapping<Message, MessageDto> {
         }
         return MessageDto.builder()
                 .id(entity.getId())
-                .conversationId(utils.safe(() -> entity.getConversation().getId()))
-                .username(entity.getUser().getUsername())
-                .content(entity.getContent())
+                .conversationId(safeUtils.safe(() -> entity.getConversation().getId()))
+                .username(safeUtils.safe(() -> entity.getUser().getUsername()))
+                .content(safeUtils.safe(() -> entity.getContent()))
                 .createdAt(entity.getCreatedAt())
                 .build();
     }
@@ -77,7 +77,8 @@ public class MessageService implements DtoMapping<Message, MessageDto> {
     }
 
     /** Tạo và lưu message mới */
-    public Message createMessage(Long conversationId, String content, User sender) {
+    @Transactional
+    public Message create(Long conversationId, String content, User sender) {
         Conversation conversation = conversationRepository.findById(conversationId)
                 .orElseThrow(() -> new RuntimeException("Conversation not found: " + conversationId));
         Message message = Message.builder()
@@ -89,6 +90,7 @@ public class MessageService implements DtoMapping<Message, MessageDto> {
         return messageRepository.save(message);
     }
 
+    @Transactional
     public void delete(Message message) {
         messageRepository.delete(message);
     }

@@ -17,6 +17,7 @@ import com.exe.itsharing.repository.user.UserRepository;
 
 import com.exe.itsharing.util.ValidationUtils;
 
+import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
@@ -27,6 +28,7 @@ public class UserService implements UserDetailsService, DtoMapping<User, UserDto
     private final PasswordEncoder passwordEncoder;
     private final UserRepository userRepository;
     private final RolePermissionService rolePermissionService;
+    private final ValidationUtils validationUtils;
 
     @Override
     public UserDto toDto(User entity) {
@@ -195,10 +197,9 @@ public class UserService implements UserDetailsService, DtoMapping<User, UserDto
         return null;
     }
 
+    @Transactional
     public User create(UserDto userDto) {
-        ValidationUtils.checkNotDuplicate(
-                () -> userRepository.existsById(userDto.getUsername()),
-                "Username", userDto.getUsername());
+        validationUtils.checkNotDuplicate(userDto.getUsername(), userRepository, "Username already exists: " + userDto.getUsername());
         User user = toEntity(userDto);
         user.setPassword(passwordEncoder.encode(userDto.getPassword() != null ? userDto.getPassword() : "default"));
         if (user.getEnabled() == null) {
@@ -217,8 +218,8 @@ public class UserService implements UserDetailsService, DtoMapping<User, UserDto
     }
 
     public User update(String username, UserDto userDto) {
-        User user = ValidationUtils.checkNotNull(
-                userRepository.findById(username).orElse(null), "User", username);
+        User user = validationUtils.checkExists(
+                username, userRepository, "User not found: " + username);
         if (userDto.getFullname() != null) {
             user.setFullname(userDto.getFullname());
         }
@@ -241,14 +242,14 @@ public class UserService implements UserDetailsService, DtoMapping<User, UserDto
     }
 
     public void delete(String username) {
-        ValidationUtils.checkExists(
-                () -> userRepository.existsById(username), "User", username);
+        validationUtils.checkExists(
+                username, userRepository, "User not found: " + username);
         userRepository.deleteById(username);
     }
 
     public void changePassword(String username, String oldPassword, String newPassword) {
-        User user = ValidationUtils.checkNotNull(
-                userRepository.findById(username).orElse(null), "User", username);
+        User user = validationUtils.checkExists(
+                username, userRepository, "User not found: " + username);
         if (!passwordEncoder.matches(oldPassword, user.getPassword())) {
             throw new RuntimeException("Mật khẩu cũ không đúng");
         }
@@ -257,8 +258,8 @@ public class UserService implements UserDetailsService, DtoMapping<User, UserDto
     }
 
     public User updateProfile(String username, UserDto userDto) {
-        User user = ValidationUtils.checkNotNull(
-                userRepository.findById(username).orElse(null), "User", username);
+        User user = validationUtils.checkExists(
+                username, userRepository, "User not found: " + username);
         if (userDto.getFullname() != null) {
             user.setFullname(userDto.getFullname());
         }

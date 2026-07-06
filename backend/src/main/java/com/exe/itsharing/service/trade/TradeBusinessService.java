@@ -13,7 +13,8 @@ import com.exe.itsharing.enums.entity.TradePostType;
 import com.exe.itsharing.enums.entity.TradeType;
 import com.exe.itsharing.interfaces.DtoMapping;
 import com.exe.itsharing.repository.trade.TradeBusinessRepository;
-import com.exe.itsharing.util.Utils;
+import com.exe.itsharing.repository.trade.TradePostRepository;
+import com.exe.itsharing.util.SafeUtils;
 import com.exe.itsharing.util.ValidationUtils;
 
 import lombok.RequiredArgsConstructor;
@@ -23,7 +24,9 @@ import lombok.RequiredArgsConstructor;
 public class TradeBusinessService implements DtoMapping<TradeBusiness, TradeBusinessDto> {
     private final TradeBusinessRepository tradeBusinessRepository;
     private final TradePostService tradePostService;
-    private final Utils utils;
+    private final TradePostRepository tradePostRepository;
+    private final SafeUtils safeUtils;
+    private final ValidationUtils validationUtils;
 
     @Override
     public TradeBusinessDto toDto(TradeBusiness entity) {
@@ -491,8 +494,7 @@ public class TradeBusinessService implements DtoMapping<TradeBusiness, TradeBusi
 
     public TradeBusinessStep getNextBusinessStep(Long tradePostId, TradeBusinessStep currentStep,
             TradeBusinessAction action) {
-        TradePost tradePost = ValidationUtils.checkNotNull(
-                tradePostService.findById(tradePostId), "TradePost", tradePostId);
+        TradePost tradePost = validationUtils.checkExists(tradePostId, tradePostRepository, "TradePost not found: " + tradePostId);
         return tradeBusinessRepository.findByPostTypeAndTradeTypeAndCurrentStepAndAction(
                 tradePost.getPostType(), tradePost.getType(), currentStep, action)
                 .map(TradeBusiness::getNextStep)

@@ -9,7 +9,7 @@ import com.exe.itsharing.entity.resource.Resource;
 import com.exe.itsharing.interfaces.DtoMapping;
 import com.exe.itsharing.repository.resource.ResourceRepository;
 import com.exe.itsharing.service.user.UserService;
-import com.exe.itsharing.util.Utils;
+import com.exe.itsharing.util.SafeUtils;
 
 import lombok.RequiredArgsConstructor;
 
@@ -18,7 +18,7 @@ import lombok.RequiredArgsConstructor;
 public class ResourceService implements DtoMapping<Resource, ResourceDto> {
     private final ResourceRepository resourceRepository;
     private final UserService userService;
-        private final Utils utils;
+        private final SafeUtils safeUtils;
 
     @Override
     public ResourceDto toDto(Resource entity) {
@@ -42,7 +42,7 @@ public class ResourceService implements DtoMapping<Resource, ResourceDto> {
         }
         return Resource.builder()
                 .id(dto.getId())
-                .mimeType(utils.safe(() -> dto.getMimeType()))
+                .mimeType(safeUtils.safe(() -> dto.getMimeType()))
                 .url(dto.getUrl())
                 .name(dto.getName())
                 .size(dto.getSize())

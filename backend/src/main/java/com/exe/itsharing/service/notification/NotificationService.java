@@ -22,6 +22,7 @@ import lombok.RequiredArgsConstructor;
 public class NotificationService implements DtoMapping<Notification, NotificationDto> {
     private final UserService userService;
     private final NotificationRepository notificationRepository;
+    private final ValidationUtils validationUtils;
 
     @Override
     public NotificationDto toDto(Notification entity) {
@@ -140,7 +141,7 @@ public class NotificationService implements DtoMapping<Notification, Notificatio
     }
 
     private void checkUser(Principal principal) {
-        ValidationUtils.checkPrincipal(principal, "User not authenticated");
+        validationUtils.checkPrincipal(principal, "User not authenticated");
         if (userService.existsByUsername(principal.getName()) == null) {
             throw new RuntimeException("User not found");
         }
@@ -148,10 +149,12 @@ public class NotificationService implements DtoMapping<Notification, Notificatio
 
     @Transactional
     public void markAsRead(Principal principal, Long id) throws RuntimeException {
-        checkUser(principal);
-        Notification notification = ValidationUtils.checkNotNull(
-                notificationRepository.findById(id).orElse(null),
-                "Notification", id);
+        validationUtils.checkPrincipal(principal, "User not authenticated");
+        Notification notification = validationUtils.checkExists(
+                id,
+                notificationRepository,
+                "Notification not found"
+        );
         notification.setIsRead(true);
         notificationRepository.save(notification);
     }

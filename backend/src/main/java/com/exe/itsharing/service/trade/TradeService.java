@@ -12,9 +12,11 @@ import com.exe.itsharing.enums.TradeBusinessAction;
 import com.exe.itsharing.enums.TradeBusinessStep;
 import com.exe.itsharing.enums.entity.TradePostType;
 import com.exe.itsharing.interfaces.DtoMapping;
+import com.exe.itsharing.repository.trade.TradePostRepository;
 import com.exe.itsharing.repository.trade.TradeRepository;
+import com.exe.itsharing.repository.user.UserRepository;
 import com.exe.itsharing.service.user.UserService;
-import com.exe.itsharing.util.Utils;
+import com.exe.itsharing.util.SafeUtils;
 import com.exe.itsharing.util.ValidationUtils;
 
 import lombok.RequiredArgsConstructor;
@@ -25,8 +27,11 @@ public class TradeService implements DtoMapping<Trade, TradeDto> {
     private final TradeRepository tradeRepository;
     private final UserService userService;
     private final TradePostService tradePostService;
+    private final ValidationUtils validationUtils;
     private final TradeBusinessService tradeBusinessService;
-    private final Utils utils;
+    private final TradePostRepository tradePostRepository;
+    private final UserRepository userRepository;
+    private final SafeUtils safeUtils;
 
     @Override
     public TradeDto toDto(Trade entity) {
@@ -69,13 +74,13 @@ public class TradeService implements DtoMapping<Trade, TradeDto> {
     }
 
     public void save(Trade trade) {
-        ValidationUtils.checkNotNull(trade, "Trade");
+        validationUtils.checkNotNull(trade, "Trade");
         tradeRepository.save(trade);
     }
 
     public Trade createIfYetAndReturn(Long tradePostId, Principal principal) {
-        TradePost tradePost = ValidationUtils.checkNotNull(
-                tradePostService.findById(tradePostId), "TradePost", tradePostId);
+        TradePost tradePost = validationUtils.checkExists(
+                tradePostId, tradePostRepository, "TradePost not found: " + tradePostId);
 
         
         String postUser = tradePost.getUser().getUsername();
@@ -91,10 +96,10 @@ public class TradeService implements DtoMapping<Trade, TradeDto> {
         String toUsername = postType == TradePostType.REQUEST ? principalUsername : postUser;
 
 
-        User fromUser = ValidationUtils.checkNotNull(
-                userService.findById(fromUsername), "User", fromUsername);
-        User toUser = ValidationUtils.checkNotNull(
-                userService.findById(toUsername), "User", toUsername);
+        User fromUser = validationUtils.checkExists(
+                fromUsername, userRepository, "User not found: " + fromUsername);
+        User toUser = validationUtils.checkExists(
+                toUsername, userRepository, "User not found: " + toUsername);
         TradeBusinessStep businessStep = TradeBusinessStep.APPLICATION;
         Trade trade = Trade.builder()
                 .tradePost(tradePost)
@@ -107,8 +112,10 @@ public class TradeService implements DtoMapping<Trade, TradeDto> {
 
     public void updateTradeBusinessStep(Long tradePostId, TradeBusinessStep currentStep,
             TradeBusinessAction action) {
-        Trade trade = ValidationUtils.checkNotNull(
-                tradeRepository.findByTradePost_Id(tradePostId), "Trade", "post " + tradePostId);
+        Trade trade = validationUtils.checkNotNull(
+                tradeRepository.
+                findByTradePost_Id(tradePostId), 
+                "Trade not found for post: " + tradePostId);
         TradeBusinessStep nextStep = tradeBusinessService.getNextBusinessStep(tradePostId, currentStep, action);
         trade.setBusinessStep(nextStep);
         tradeRepository.save(trade);

@@ -9,16 +9,18 @@ import com.exe.itsharing.dto.review.ReviewDto;
 import com.exe.itsharing.entity.review.Review;
 import com.exe.itsharing.interfaces.DtoMapping;
 import com.exe.itsharing.repository.review.ReviewRepository;
-import com.exe.itsharing.util.Utils;
+import com.exe.itsharing.util.SafeUtils;
 import com.exe.itsharing.util.ValidationUtils;
 
+import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 
 @Service
 @RequiredArgsConstructor
 public class ReviewService implements DtoMapping<Review, ReviewDto> {
+    private final ValidationUtils validationUtils;
     private final ReviewRepository reviewRepository;
-    private final Utils utils;
+    private final SafeUtils safeUtils;
 
     @Override
     public ReviewDto toDto(Review entity) {
@@ -28,11 +30,11 @@ public class ReviewService implements DtoMapping<Review, ReviewDto> {
         
         return ReviewDto.builder()
                 .id(entity.getId())
-                .postId(utils.safe(() -> entity.getPost().getId()))
+                .postId(safeUtils.safe(() -> entity.getPost().getId()))
                 .content(entity.getContent())
                 .rating(entity.getRating())
                 .createdAt(entity.getCreatedAt())
-                .postTitle(utils.safe(() -> entity.getPost().getTitle()))
+                .postTitle(safeUtils.safe(() -> entity.getPost().getTitle()))
                 .build();
     }
 
@@ -54,9 +56,10 @@ public class ReviewService implements DtoMapping<Review, ReviewDto> {
         return reviewRepository.findByPost_Id(postId);
     }
 
+    @Transactional
     public ReviewDto create(Long postId, ReviewDto reviewDto, Principal principal) {
-        ValidationUtils.checkPrincipal(principal, "User must be authenticated to create a review.");
-        ValidationUtils.checkNotNull(reviewDto, "Review data");
+        validationUtils.checkPrincipal(principal, "User must be authenticated to create a review.");
+        validationUtils.checkNotNull(reviewDto, "Review data mustnt be null.");
         Review review = toEntity(reviewDto);
         reviewRepository.save(review);
         return reviewDto;

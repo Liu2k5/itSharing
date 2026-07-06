@@ -12,11 +12,13 @@ import com.exe.itsharing.interfaces.DtoMapping;
 import com.exe.itsharing.repository.skill.SkillRepository;
 import com.exe.itsharing.util.ValidationUtils;
 
+import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 
 @Service
 @RequiredArgsConstructor
 public class SkillService implements DtoMapping<Skill, SkillDto> {
+    private final ValidationUtils validationUtils;
     private final SkillRepository skillRepository;
     private final CategoryService categoryService;
 
@@ -106,33 +108,33 @@ public class SkillService implements DtoMapping<Skill, SkillDto> {
         return skillRepository.findAll();
     }
 
+    @Transactional
     public Skill create(SkillDto dto) {
         List<Category> categories = dto.getCategoryId() != null
                 ? dto.getCategoryId().stream().map(categoryService::findById).toList()
                 : null;
-        return skillRepository.save(Skill.builder()
-                .name(dto.getName())
-                .category(categories)
-                .build());
-    }
-
-    public Skill update(Long id, SkillDto dto) {
-        Skill skill = ValidationUtils.checkNotNull(
-                skillRepository.findById(id).orElse(null), "Skill", id);
-        if (dto.getName() != null) {
-            skill.setName(dto.getName());
-        }
-        if (dto.getCategoryId() != null) {
-            List<Category> categories = dto.getCategoryId().stream()
-                    .map(categoryService::findById).toList();
-            skill.setCategory(categories);
-        }
+        Skill skill = toEntity(dto);
+        skill.setId(null);
+        skill.setCategory(categories);
         return skillRepository.save(skill);
     }
 
+    @Transactional
+    public Skill update(Long id, SkillDto dto) {
+        Skill skill = validationUtils.checkExists(
+                id, skillRepository, "Skill not found: " + id);
+        skill.setId(id);
+        List<Category> categories = dto.getCategoryId().stream()
+                .map(categoryService::findById).toList();
+        skill.setCategory(categories);
+    
+        return skillRepository.save(skill);
+    }
+
+    @Transactional
     public void delete(Long id) {
-        ValidationUtils.checkExists(
-                () -> skillRepository.existsById(id), "Skill", id);
+        validationUtils.checkExists(
+                id, skillRepository, "Skill not found: " + id);
         skillRepository.deleteById(id);
     }
 }

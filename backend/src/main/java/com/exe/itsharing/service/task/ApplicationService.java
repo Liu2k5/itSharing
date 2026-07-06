@@ -15,10 +15,12 @@ import com.exe.itsharing.enums.TradeBusinessStep;
 import com.exe.itsharing.enums.entity.Role;
 import com.exe.itsharing.interfaces.DtoMapping;
 import com.exe.itsharing.repository.task.ApplicationRepository;
+import com.exe.itsharing.repository.trade.TradePostRepository;
+import com.exe.itsharing.repository.user.UserRepository;
 import com.exe.itsharing.service.trade.TradePostService;
 import com.exe.itsharing.service.trade.TradeService;
 import com.exe.itsharing.service.user.UserService;
-import com.exe.itsharing.util.Utils;
+import com.exe.itsharing.util.SafeUtils;
 import com.exe.itsharing.util.ValidationUtils;
 
 import jakarta.transaction.Transactional;
@@ -27,11 +29,14 @@ import lombok.RequiredArgsConstructor;
 @Service
 @RequiredArgsConstructor
 public class ApplicationService implements DtoMapping<Application, ApplicationDto> {
+    private final ValidationUtils validationUtils;
     private final ApplicationRepository applicationRepository;
     private final UserService userService;
     private final TradePostService tradePostService;
     private final TradeService tradeService;
-    private final Utils utils;
+    private final TradePostRepository tradePostRepository;
+    private final UserRepository userRepository;
+    private final SafeUtils safeUtils;
 
     @Override
     public ApplicationDto toDto(Application entity) {
@@ -39,15 +44,15 @@ public class ApplicationService implements DtoMapping<Application, ApplicationDt
             return null;
         }
         return ApplicationDto.builder()
-                .applicantUsername(utils.safe(() -> entity.getApplicant().getUsername()))
-                .postId(entity.getPost().getId())
-                .message(entity.getMessage())
-                .price(entity.getPrice())
-                .deadline(entity.getDeadline())
-                .approved(entity.getApproved())
+                .applicantUsername(safeUtils.safe(() -> entity.getApplicant().getUsername()))
+                .postId(safeUtils.safe(() -> entity.getPost().getId()))
+                .message(safeUtils.safe(() -> entity.getMessage()))
+                .price(safeUtils.safe(() -> entity.getPrice()))
+                .deadline(safeUtils.safe(() -> entity.getDeadline()))
+                .approved(safeUtils.safe(() -> entity.getApproved()))
                 .createdAt(entity.getCreatedAt())
-                .applicantFullname(utils.safe(() -> entity.getApplicant().getFullname()))
-                .postTitle(utils.safe(() -> entity.getPost().getTitle()))
+                .applicantFullname(safeUtils.safe(() -> entity.getApplicant().getFullname()))
+                .postTitle(safeUtils.safe(() -> entity.getPost().getTitle()))
                 .build();
     }
 
@@ -61,8 +66,8 @@ public class ApplicationService implements DtoMapping<Application, ApplicationDt
                 .username(dto.getApplicantUsername())
                 .postId(dto.getPostId())
                 .build();
-        User applicant = userService.findById(utils.safe(() -> dto.getApplicantUsername()));
-        TradePost post = tradePostService.findById(utils.safe(() -> dto.getPostId()));
+        User applicant = userService.findById(safeUtils.safe(() -> dto.getApplicantUsername()));
+        TradePost post = tradePostService.findById(safeUtils.safe(() -> dto.getPostId()));
 
         return Application.builder()
                 .id(id)
@@ -85,11 +90,17 @@ public class ApplicationService implements DtoMapping<Application, ApplicationDt
     }
 
     public List<Application> findByPost_Id(Long tradePostId, Principal principal) {
-        ValidationUtils.checkPrincipal(principal);
-        TradePost post = ValidationUtils.checkNotNull(
-                tradePostService.findById(tradePostId), "TradePost", tradePostId);
-        User user = ValidationUtils.checkNotNull(
-                userService.findById(principal.getName()), "User");
+        validationUtils.checkPrincipal(principal);
+        TradePost post = validationUtils.checkExists(
+                tradePostId,
+                tradePostRepository,
+                "TradePost not found: " + tradePostId
+        );
+        User user = validationUtils.checkExists(
+                principal.getName(),
+                userRepository,
+                "User not found"
+        );
 
         if (post.getUser().getUsername().equals(user.getUsername()) ||
             user.getRole().contains(Role.ADMIN) || 
@@ -104,9 +115,8 @@ public class ApplicationService implements DtoMapping<Application, ApplicationDt
     }
 
     public List<Application> findAll(Principal principal) {
-        ValidationUtils.checkPrincipal(principal);
-        User user = ValidationUtils.checkNotNull(
-                userService.findById(principal.getName()), "User");
+        validationUtils.checkPrincipal(principal);
+        User user = validationUtils.checkExists(principal.getName(), userRepository, "User not found");
 
         if (user.getRole().contains(Role.ADMIN) || user.getRole().contains(Role.MODERATOR)) {
             return applicationRepository.findAll();
@@ -123,9 +133,12 @@ public class ApplicationService implements DtoMapping<Application, ApplicationDt
 
     @Transactional
     public void send(Long tradePostId, ApplicationDto applicationDto, Principal principal) {
-        ValidationUtils.checkPrincipal(principal);
-        TradePost tradePost = ValidationUtils.checkNotNull(
-                tradePostService.findById(tradePostId), "TradePost", tradePostId);
+        validationUtils.checkPrincipal(principal);
+        TradePost tradePost = validationUtils.checkExists(
+                tradePostId,
+                tradePostRepository,
+                "TradePost not found: " + tradePostId
+        );
 
         if (tradePost.getApplicationCount() >= tradePost.getApplicationLimit()) {
             throw new RuntimeException("Het so luong ung tuyen");
@@ -156,12 +169,18 @@ public class ApplicationService implements DtoMapping<Application, ApplicationDt
     }
 
     @Transactional
-    public void approve(Long applicationId, boolean yesOrNo, Principal principal) {
-        ValidationUtils.checkPrincipal(principal);
-        Application application = ValidationUtils.checkNotNull(
-                findById(applicationId), "Application", applicationId);
-        User user = ValidationUtils.checkNotNull(
-                userService.findById(principal.getName()), "User");
+    public void approve(ApplicationId applicationId, boolean yesOrNo, Principal principal) {
+        validationUtils.checkPrincipal(principal);
+        Application application = validationUtils.checkExists(
+                applicationId,
+                applicationRepository,
+                "Application not found: " + applicationId
+        );
+        User user = validationUtils.checkExists(
+                principal.getName(),
+                userRepository,
+                "User not found"
+        );
 
         if (!application.getPost().getUser().getUsername().equals(user.getUsername())) {
             throw new RuntimeException("Unauthorized: Only the post owner can approve or reject applications");

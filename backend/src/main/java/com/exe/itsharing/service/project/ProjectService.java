@@ -7,24 +7,31 @@ import org.springframework.stereotype.Service;
 import com.exe.itsharing.dto.project.ProjectDto;
 import com.exe.itsharing.entity.message.Conversation;
 import com.exe.itsharing.entity.project.Project;
+import com.exe.itsharing.entity.project.ProjectMember;
+import com.exe.itsharing.entity.project.ProjectMemberId;
+import com.exe.itsharing.entity.user.User;
 import com.exe.itsharing.enums.entity.ProjectType;
 import com.exe.itsharing.interfaces.DtoMapping;
+import com.exe.itsharing.repository.project.ProjectMemberRepository;
 import com.exe.itsharing.repository.project.ProjectRepository;
 import java.security.Principal;
 import java.time.LocalDate;
 
 import com.exe.itsharing.service.message.ConversationService;
-import com.exe.itsharing.util.Utils;
+import com.exe.itsharing.service.user.UserService;
+import com.exe.itsharing.util.SafeUtils;
 import com.exe.itsharing.util.ValidationUtils;
 
+import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 
 @Service
 @RequiredArgsConstructor
-public class ProjectService implements DtoMapping<Project, ProjectDto> {
-    private final ProjectRepository projectRepository;
+public class ProjectService implements DtoMapping<Project, ProjectDto> {    private final ValidationUtils validationUtils;    private final ProjectRepository projectRepository;
     private final ConversationService conversationService;
-    private final Utils utils;
+    private final ProjectMemberRepository projectMemberRepository;
+    private final UserService userService;
+    private final SafeUtils safeUtils;
 
     @Override
     public ProjectDto toDto(Project entity) {
@@ -40,9 +47,9 @@ public class ProjectService implements DtoMapping<Project, ProjectDto> {
                 .website(entity.getWebsite())
                 .createdAt(entity.getCreatedAt())
                 .stage(entity.getStage())
-                .conversationId(utils.safe(() -> entity.getConversation().getId()))
-                .typeString(utils.safe(() -> entity.getType().name()))
-                .stageString(utils.safe(() -> entity.getStage().name()))
+                .conversationId(safeUtils.safe(() -> entity.getConversation().getId()))
+                .typeString(safeUtils.safe(() -> entity.getType().name()))
+                .stageString(safeUtils.safe(() -> entity.getStage().name()))
                 .build();
     }
 
@@ -63,52 +70,6 @@ public class ProjectService implements DtoMapping<Project, ProjectDto> {
                 .type(dto.getType())
                 .conversation(conversation)
                 .build();
-    }
-
-    public Project findById(Long id) {
-        return projectRepository.findById(id)
-                .orElse(null);
-    }
-
-    public Project findByName(String name) {
-        return projectRepository.findByName(name)
-                .orElse(null);
-    }
-
-    public List<Project> findAll() {
-        return projectRepository.findAll();
-    }
-
-    public Project create(ProjectDto dto, Principal principal) {
-        ValidationUtils.checkPrincipal(principal);
-        Project project = Project.builder()
-                .type(dto.getType())
-                .name(dto.getName())
-                .description(dto.getDescription())
-                .website(dto.getWebsite())
-                .stage(dto.getStage())
-                .createdAt(LocalDate.now())
-                .build();
-        return projectRepository.save(project);
-    }
-
-    public Project update(Long id, ProjectDto dto, Principal principal) {
-        ValidationUtils.checkPrincipal(principal);
-        Project project = ValidationUtils.checkNotNull(
-                projectRepository.findById(id).orElse(null), "Project", id);
-        if (dto.getName() != null) project.setName(dto.getName());
-        if (dto.getDescription() != null) project.setDescription(dto.getDescription());
-        if (dto.getWebsite() != null) project.setWebsite(dto.getWebsite());
-        if (dto.getType() != null) project.setType(dto.getType());
-        if (dto.getStage() != null) project.setStage(dto.getStage());
-        return projectRepository.save(project);
-    }
-
-    public void delete(Long id, Principal principal) {
-        ValidationUtils.checkPrincipal(principal);
-        Project project = ValidationUtils.checkNotNull(
-                projectRepository.findById(id).orElse(null), "Project", id);
-        projectRepository.delete(project);
     }
 
     public void init() {
@@ -136,6 +97,111 @@ public class ProjectService implements DtoMapping<Project, ProjectDto> {
 
             projectRepository.saveAll(List.of(project, project2, project3));
         }
+    }
+
+    public Project findById(Long id) {
+        return projectRepository.findById(id)
+                .orElse(null);
+    }
+
+    public Project findByName(String name) {
+        return projectRepository.findByName(name)
+                .orElse(null);
+    }
+
+    public List<Project> findAll() {
+        return projectRepository.findAll();
+    }
+
+    @Transactional
+    public Project create(ProjectDto dto, Principal principal) {
+        validationUtils.checkPrincipal(principal);
+        Project project = toEntity(dto);
+        project.setId(null);
+        project.setCreatedAt(LocalDate.now());
+                
+        User user = userService.findById(principal.getName());
+        projectMemberRepository.save(ProjectMember.builder()
+                .project(project)
+                .user(user)
+                .isOwner(true)
+                .build());
+
+        return projectRepository.save(project);
+
+    }
+
+    @Transactional
+    public Project update(Long id, ProjectDto dto, Principal principal) {
+        validationUtils.checkNotNull(id, "Project ID must not be null");
+        validationUtils.checkNotNull(dto, "Project DTO must not be null");
+        validationUtils.checkPrincipal(principal);
+        validationUtils.checkExists(id, projectRepository, "Project not found: " + id);
+        validationUtils.checkProjectOwner(findById(id), principal, "User is not the owner of the project");
+        Project project = toEntity(dto);
+        project.setId(id);
+        return projectRepository.save(project);
+    }
+
+    @Transactional
+    public void delete(Long id, Principal principal) {
+        Project project = validationUtils.checkExists(id, projectRepository, "Project not found: " + id);
+        validationUtils.checkProjectOwner(project, principal, "User is not the owner of the project");
+        validationUtils.checkPrincipal(principal);
+        projectRepository.delete(project);
+    }
+
+    public List<Project> findByPrincipal(Principal principal) {
+        validationUtils.checkPrincipal(principal);
+        String username = principal.getName();
+        return projectMemberRepository
+                            .findByUser_Username(username)
+                            .stream()
+                            .map(projectMember -> projectMember.getProject())
+                            .toList();
+    }
+
+    /** Lấy danh sách username của các thành viên trong dự án */
+    public List<String> getMembers(Long projectId) {
+        return projectMemberRepository.findByProject_Id(projectId).stream()
+                .map(pm -> pm.getUser().getUsername())
+                .toList();
+    }
+
+    /** Thêm thành viên vào dự án (chỉ owner) */
+    @Transactional
+    public void addMember(Long projectId, String username, Principal principal) {
+        Project project = validationUtils.checkExists(projectId, projectRepository, "Project not found: " + projectId);
+        validationUtils.checkProjectOwner(project, principal, "Only the owner can add members");
+        User user = validationUtils.checkNotNull(userService.findById(username), "User not found: " + username);
+        
+        if (projectMemberRepository.findByProject_IdAndUser_Username(projectId, username).isPresent()) {
+            throw new RuntimeException("User is already a member of this project");
+        }
+        
+        projectMemberRepository.save(ProjectMember.builder()
+                .id(ProjectMemberId.builder().projectId(projectId).username(username).build())
+                .project(project)
+                .user(user)
+                .isOwner(false)
+                .build());
+    }
+
+    /** Xóa thành viên khỏi dự án (chỉ owner, không xóa được chính mình) */
+    @Transactional
+    public void removeMember(Long projectId, String username, Principal principal) {
+        Project project = validationUtils.checkExists(projectId, projectRepository, "Project not found: " + projectId);
+        validationUtils.checkProjectOwner(project, principal, "Only the owner can remove members");
+        
+        if (principal.getName().equals(username)) {
+            throw new RuntimeException("Owner cannot remove themselves. Delete the project instead.");
+        }
+        
+        ProjectMember member = projectMemberRepository
+                .findByProject_IdAndUser_Username(projectId, username)
+                .orElseThrow(() -> new RuntimeException("User is not a member of this project"));
+        
+        projectMemberRepository.delete(member);
     }
 
 }

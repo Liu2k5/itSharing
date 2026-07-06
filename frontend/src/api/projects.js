@@ -25,6 +25,23 @@ const projectsApi = {
   delete(id) {
     return apiClient.delete(`/project/${id}`);
   },
+
+  /** GET /api/project/{id}/members — Danh sách thành viên */
+  getMembers(id) {
+    return apiClient.get(`/project/${id}/members`);
+  },
+
+  /** POST /api/project/{id}/members — Thêm thành viên */
+  addMember(id, username) {
+    return apiClient.post(`/project/${id}/members`, username, {
+      headers: { 'Content-Type': 'text/plain' },
+    });
+  },
+
+  /** DELETE /api/project/{id}/members/{username} — Xóa thành viên */
+  removeMember(id, username) {
+    return apiClient.delete(`/project/${id}/members/${username}`);
+  },
 };
 
 export default projectsApi;

@@ -10,11 +10,13 @@ import com.exe.itsharing.interfaces.DtoMapping;
 import com.exe.itsharing.repository.skill.CategoryRepository;
 import com.exe.itsharing.util.ValidationUtils;
 
+import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 
 @Service
 @RequiredArgsConstructor
 public class CategoryService implements DtoMapping<Category, CategoryDto> {
+    private final ValidationUtils validationUtils;
     private final CategoryRepository categoryRepository;
 
     @Override
@@ -58,22 +60,25 @@ public class CategoryService implements DtoMapping<Category, CategoryDto> {
         return categoryRepository.findAll();
     }
 
+    @Transactional
     public Category create(CategoryDto dto) {
-        return categoryRepository.save(Category.builder().name(dto.getName()).build());
-    }
-
-    public Category update(Long id, CategoryDto dto) {
-        Category category = ValidationUtils.checkNotNull(
-                categoryRepository.findById(id).orElse(null), "Category", id);
-        if (dto.getName() != null) {
-            category.setName(dto.getName());
-        }
+        Category category = toEntity(dto);
+        category.setId(null);
         return categoryRepository.save(category);
     }
 
+    @Transactional
+    public Category update(Long id, CategoryDto dto) {
+        Category category = validationUtils.checkExists(
+                id, categoryRepository, "Category not found: " + id);
+        category.setId(id);
+        return categoryRepository.save(category);
+    }
+
+    @Transactional
     public void delete(Long id) {
-        ValidationUtils.checkExists(
-                () -> categoryRepository.existsById(id), "Category", id);
+        validationUtils.checkExists(
+                id, categoryRepository, "Category not found: " + id);
         categoryRepository.deleteById(id);
     }
 }

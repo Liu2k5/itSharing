@@ -58,11 +58,11 @@ function SurveyView({ currentUser, addNotification, loadingUser }) {
 
   // New Request Form State
   const [title, setTitle] = useState('');
-  const [target, setTarget] = useState('');
+  const [content, setContent] = useState('');
   const [time, setTime] = useState(5);
   const [reward, setReward] = useState(50);
   const [responsesNeeded, setResponsesNeeded] = useState(50);
-  const [link, setLink] = useState('');
+  const [url, setUrl] = useState('');
   const [reqSkillIds, setReqSkillIds] = useState([]);
   const [reqProjectId, setReqProjectId] = useState(null);
 
@@ -77,28 +77,6 @@ function SurveyView({ currentUser, addNotification, loadingUser }) {
   // Active survey processing
   const [completingSurvey, setCompletingSurvey] = useState(null);
 
-  // Helper to parse target/time/link from content
-  // const parseSurveyContent = (content) => {
-  //   let parsedTarget = "Tất cả mọi người";
-  //   let parsedTime = 5;
-  //   let parsedLink = "https://docs.google.com/forms";
-  //   let desc = content || "";
-
-  //   if (content && content.includes("Target:") && content.includes("Link:")) {
-  //     try {
-  //       const parts = content.split(" | ");
-  //       for (const part of parts) {
-  //         if (part.startsWith("Target: ")) parsedTarget = part.replace("Target: ", "");
-  //         else if (part.startsWith("Time: ")) parsedTime = parseInt(part.replace("Time: ", "").replace("m", "")) || 5;
-  //         else if (part.startsWith("Link: ")) parsedLink = part.replace("Link: ", "");
-  //       }
-  //     } catch (e) {
-  //       console.error(e);
-  //     }
-  //   }
-  //   return { target: parsedTarget, time: parsedTime, link: parsedLink, desc };
-  // };
-
   const handleCreateRequest = (e) => {
     e.preventDefault();
     const cost = reward * responsesNeeded;
@@ -108,11 +86,11 @@ function SurveyView({ currentUser, addNotification, loadingUser }) {
       return;
     }
 
-    const contentString = `Target: ${target} | Time: ${time}m | Link: ${link}`;
-
     tradePostsApi.create({
       title,
-      content: contentString,
+      content: content,
+      url: url,
+      minutes: parseInt(time),
       price: parseInt(reward),
       applicationLimit: parseInt(responsesNeeded),
       postType: "REQUEST",
@@ -134,11 +112,11 @@ function SurveyView({ currentUser, addNotification, loadingUser }) {
       
       // Reset form
       setTitle('');
-      setTarget('');
+      setContent('');
       setTime(5);
       setReward(50);
       setResponsesNeeded(50);
-      setLink('');
+      setUrl('');
       setShowRequestForm(false);
     })
     .catch(err => {
@@ -183,8 +161,7 @@ function SurveyView({ currentUser, addNotification, loadingUser }) {
   };
 
   const handleStartSurvey = (survey) => {
-    const { link: surveyLink } = survey.resourceUrl;
-    window.open(surveyLink, '_blank');
+    window.open(survey.url, '_blank');
     setCompletingSurvey(survey);
   };
 
@@ -297,8 +274,8 @@ function SurveyView({ currentUser, addNotification, loadingUser }) {
         <div className="glass-panel" style={{ padding: '24px', marginBottom: '30px', animation: 'slideUp 0.3s ease' }}>
           <h2 style={{ fontSize: '1.3rem', marginBottom: '20px' }}>Yêu cầu cộng đồng điền khảo sát (Chi trả điểm)</h2>
           <form onSubmit={handleCreateRequest}>
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px', marginBottom: '16px' }}>
-              <div>
+            <div style={{ display: 'flex', gap: '16px', marginBottom: '16px' }}>
+              <div style={{ flex: 1 }}>
                 <label>Tiêu đề khảo sát</label>
                 <input 
                   type="text" 
@@ -308,16 +285,28 @@ function SurveyView({ currentUser, addNotification, loadingUser }) {
                   required 
                 />
               </div>
-              <div>
-                <label>Đối tượng mục tiêu</label>
-                <input 
-                  type="text" 
-                  placeholder="Ví dụ: Sinh viên, học sinh tại Hà Nội" 
-                  value={target} 
-                  onChange={(e) => setTarget(e.target.value)} 
-                  required 
-                />
-              </div>
+            </div>
+
+            <div style={{ marginBottom: '16px' }}>
+              <label>Mô tả chi tiết</label>
+              <textarea 
+                rows="3"
+                placeholder="Mô tả mục tiêu khảo sát, đối tượng cần khảo sát, thông tin chi tiết..."
+                value={content}
+                onChange={(e) => setContent(e.target.value)}
+                required
+              />
+            </div>
+
+            <div style={{ marginBottom: '16px' }}>
+              <label>Link khảo sát</label>
+              <textarea 
+                rows="3"
+                placeholder="Nhập link khảo sát (ví dụ: Google Form, Typeform, SurveyMonkey...)"
+                value={url}
+                onChange={(e) => setUrl(e.target.value)}
+                required
+              />
             </div>
 
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '16px', marginBottom: '16px' }}>
@@ -352,17 +341,6 @@ function SurveyView({ currentUser, addNotification, loadingUser }) {
                   required 
                 />
               </div>
-            </div>
-
-            <div style={{ marginBottom: '20px' }}>
-              <label>Đường dẫn khảo sát (Google Form, Typeform,...)</label>
-              <input 
-                type="url" 
-                placeholder="https://docs.google.com/forms/..." 
-                value={link} 
-                onChange={(e) => setLink(e.target.value)} 
-                required 
-              />
             </div>
 
             {/* Skills & Project */}
@@ -563,7 +541,6 @@ function SurveyView({ currentUser, addNotification, loadingUser }) {
               const isCompleted = survey.applicationCount >= survey.applicationLimit;
               const progressPercent = Math.min(100, Math.round((survey.applicationCount / survey.applicationLimit) * 100));
               // const { target: parsedTarget, time: parsedTime } = parseSurveyContent(survey.content);
-              const parsedTarget = survey.content;
               const parsedTime = survey.minutes || 5; // Fallback to 5 minutes if not provided
 
               return (
@@ -599,7 +576,7 @@ function SurveyView({ currentUser, addNotification, loadingUser }) {
                     </h3>
 
                     <div style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', marginBottom: '16px' }}>
-                      <strong>Mục tiêu:</strong> {parsedTarget}
+                      {survey.target}
                     </div>
                   </div>
 
