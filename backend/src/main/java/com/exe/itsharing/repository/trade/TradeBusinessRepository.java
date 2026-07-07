@@ -1,5 +1,6 @@
 package com.exe.itsharing.repository.trade;
 
+import java.util.Collection;
 import java.util.Optional;
 
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -16,5 +17,8 @@ public interface TradeBusinessRepository extends JpaRepository<TradeBusiness, Lo
 
     Optional<TradeBusiness> findByPostTypeAndTradeTypeAndCurrentStepAndAction(TradePostType postType, TradeType type,
             TradeBusinessStep currentStep, TradeBusinessAction action);
+
+    Collection<TradeBusiness> findByPostTypeAndTradeTypeAndCurrentStep(TradePostType postType, TradeType type,
+            TradeBusinessStep currentStep);
 
 }

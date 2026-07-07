@@ -4,6 +4,7 @@ import React, { useState, useEffect } from 'react';
 import AppShell, { useAppShell } from '../../AppShell';
 import { tradePostsApi, evidenceApi } from '../../../src/api';
 import TradePostFormOptions from '../TradePostFormOptions';
+import TradePostActions from '../TradePostActions';
 
 export default function SurveyPage() {
   return (
@@ -23,6 +24,7 @@ function SurveyView({ currentUser, addNotification, loadingUser }) {
   const [showRequestForm, setShowRequestForm] = useState(false);
   const [showOfferForm, setShowOfferForm] = useState(false);
   const [filter, setFilter] = useState('all'); // all, active, filled
+  const [hoveredProject, setHoveredProject] = useState(null); // Track hovered project
 
   const [surveyRequests, setSurveyRequests] = useState([]);
   const [surveyOffers, setSurveyOffers] = useState([]);
@@ -168,7 +170,7 @@ function SurveyView({ currentUser, addNotification, loadingUser }) {
   const handleClaimReward = () => {
     if (!completingSurvey) return;
 
-    evidenceApi.submit({
+    evidenceApi.submit(completingSurvey.id, {
       supporterUsername: currentUser.username,
       postId: completingSurvey.id,
       message: "Hoàn thành khảo sát"
@@ -575,8 +577,51 @@ function SurveyView({ currentUser, addNotification, loadingUser }) {
                       {survey.title}
                     </h3>
 
+                    {/* Project Info — Mở rộng khi di chuột */}
+                    {survey.projectName && (
+                      <div
+                        style={{
+                          marginBottom: '8px',
+                          background: 'rgba(99, 102, 241, 0.15)',
+                          border: '1px solid rgba(99, 102, 241, 0.3)',
+                          borderRadius: '8px',
+                          padding: '8px 12px',
+                          cursor: 'pointer',
+                          transition: 'all 0.2s ease'
+                        }}
+                        onMouseEnter={() => setHoveredProject(`request-${survey.id}`)}
+                        onMouseLeave={() => setHoveredProject(null)}
+                      >
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '0.85rem', color: 'var(--primary)', fontWeight: 500 }}>
+                          📌 {survey.projectName}
+                          {survey.projectType && (
+                            <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)', fontWeight: 400 }}>
+                              ({survey.projectType})
+                            </span>
+                          )}
+                          <span style={{ marginLeft: 'auto', fontSize: '0.7rem', color: 'var(--text-muted)' }}>
+                            {hoveredProject === `request-${survey.id}` ? '▲' : '▼'}
+                          </span>
+                        </div>
+
+                        {/* Chi tiết mở rộng */}
+                        {hoveredProject === `request-${survey.id}` && survey.projectDescription && (
+                          <div style={{
+                            marginTop: '8px',
+                            paddingTop: '8px',
+                            borderTop: '1px solid rgba(99, 102, 241, 0.2)',
+                            fontSize: '0.85rem',
+                            color: 'var(--text-secondary)',
+                            lineHeight: '1.5'
+                          }}>
+                            {survey.projectDescription}
+                          </div>
+                        )}
+                      </div>
+                    )}
+
                     <div style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', marginBottom: '16px' }}>
-                      {survey.target}
+                      {survey.content}
                     </div>
                   </div>
 
@@ -617,6 +662,7 @@ function SurveyView({ currentUser, addNotification, loadingUser }) {
                         Làm khảo sát
                       </button>
                     )}
+                    <TradePostActions tradePost={survey} currentUser={currentUser} onActionDone={handleFetchSurveyRequests} />
                   </div>
                 </div>
               );
@@ -636,6 +682,50 @@ function SurveyView({ currentUser, addNotification, loadingUser }) {
                   </div>
 
                   <h3 style={{ fontSize: '1.2rem', marginBottom: '8px' }}>{prov.title}</h3>
+                  
+                  {/* Project Info — Mở rộng khi di chuột */}
+                  {prov.projectName && (
+                    <div
+                      style={{
+                        marginBottom: '8px',
+                        background: 'rgba(99, 102, 241, 0.15)',
+                        border: '1px solid rgba(99, 102, 241, 0.3)',
+                        borderRadius: '8px',
+                        padding: '8px 12px',
+                        cursor: 'pointer',
+                        transition: 'all 0.2s ease'
+                      }}
+                      onMouseEnter={() => setHoveredProject(`offer-${prov.id}`)}
+                      onMouseLeave={() => setHoveredProject(null)}
+                    >
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '0.85rem', color: 'var(--primary)', fontWeight: 500 }}>
+                        📌 {prov.projectName}
+                        {prov.projectType && (
+                          <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)', fontWeight: 400 }}>
+                            ({prov.projectType})
+                          </span>
+                        )}
+                        <span style={{ marginLeft: 'auto', fontSize: '0.7rem', color: 'var(--text-muted)' }}>
+                          {hoveredProject === `offer-${prov.id}` ? '▲' : '▼'}
+                        </span>
+                      </div>
+
+                      {/* Chi tiết mở rộng */}
+                      {hoveredProject === `offer-${prov.id}` && prov.projectDescription && (
+                        <div style={{
+                          marginTop: '8px',
+                          paddingTop: '8px',
+                          borderTop: '1px solid rgba(99, 102, 241, 0.2)',
+                          fontSize: '0.85rem',
+                          color: 'var(--text-secondary)',
+                          lineHeight: '1.5'
+                        }}>
+                          {prov.projectDescription}
+                        </div>
+                      )}
+                    </div>
+                  )}
+                  
                   <p style={{ fontSize: '0.9rem', color: 'var(--text-secondary)', marginBottom: '16px' }}>{prov.content}</p>
                 </div>
 
@@ -659,6 +749,7 @@ function SurveyView({ currentUser, addNotification, loadingUser }) {
                     {isOwner ? 'Quản lý dịch vụ' : 'Liên hệ thuê'}
                   </button>
                 </div>
+                <TradePostActions tradePost={prov} currentUser={currentUser} onActionDone={handleFetchOffers} />
               </div>
             );
           })}

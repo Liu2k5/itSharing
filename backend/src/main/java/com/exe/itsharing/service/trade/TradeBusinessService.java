@@ -5,6 +5,7 @@ import java.util.List;
 import org.springframework.stereotype.Service;
 
 import com.exe.itsharing.dto.trade.TradeBusinessDto;
+import com.exe.itsharing.entity.trade.Trade;
 import com.exe.itsharing.entity.trade.TradeBusiness;
 import com.exe.itsharing.entity.trade.TradePost;
 import com.exe.itsharing.enums.TradeBusinessAction;
@@ -14,6 +15,7 @@ import com.exe.itsharing.enums.entity.TradeType;
 import com.exe.itsharing.interfaces.DtoMapping;
 import com.exe.itsharing.repository.trade.TradeBusinessRepository;
 import com.exe.itsharing.repository.trade.TradePostRepository;
+import com.exe.itsharing.repository.trade.TradeRepository;
 import com.exe.itsharing.util.SafeUtils;
 import com.exe.itsharing.util.ValidationUtils;
 
@@ -25,6 +27,7 @@ public class TradeBusinessService implements DtoMapping<TradeBusiness, TradeBusi
     private final TradeBusinessRepository tradeBusinessRepository;
     private final TradePostService tradePostService;
     private final TradePostRepository tradePostRepository;
+    private final TradeRepository tradeRepository;
     private final SafeUtils safeUtils;
     private final ValidationUtils validationUtils;
 
@@ -499,6 +502,17 @@ public class TradeBusinessService implements DtoMapping<TradeBusiness, TradeBusi
                 tradePost.getPostType(), tradePost.getType(), currentStep, action)
                 .map(TradeBusiness::getNextStep)
                 .orElseThrow(() -> new RuntimeException("Next business step not found for trade post: " + tradePostId));
+    }
+
+    public List<TradeBusinessAction> getAvailableActions(Long tradePostId) {
+        TradePost tradePost = validationUtils.checkExists(tradePostId, tradePostRepository, "TradePost not found: " + tradePostId);
+        Trade trade = tradeRepository.findByTradePost_Id(tradePostId);
+        TradeBusinessStep currentStep = (trade != null) ? trade.getBusinessStep() : TradeBusinessStep.NEW;
+        return tradeBusinessRepository.findByPostTypeAndTradeTypeAndCurrentStep(
+                tradePost.getPostType(), tradePost.getType(), currentStep)
+                .stream()
+                .map(TradeBusiness::getAction)
+                .toList();
     }
 
 }

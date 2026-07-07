@@ -4,6 +4,7 @@ import React, { useState, useEffect } from 'react';
 import AppShell, { useAppShell } from '../../AppShell';
 import { tradePostsApi, tradeResourcesApi } from '../../../src/api';
 import TradePostFormOptions from '../TradePostFormOptions';
+import TradePostActions from '../TradePostActions';
 
 export default function ResourcePage() {
   return (
@@ -22,6 +23,7 @@ function ResourceView({ currentUser, addNotification, loadingUser }) {
   const [activeSubTab, setActiveSubTab] = useState('requests'); // requests, provisions
   const [showUploadForm, setShowUploadForm] = useState(false);
   const [showRequestForm, setShowRequestForm] = useState(false);
+  const [hoveredProject, setHoveredProject] = useState(null); // Track hovered project
 
   const [resourceRequests, setResourceRequests] = useState([]);
   const [resourceProvisions, setResourceProvisions] = useState([]);
@@ -514,6 +516,50 @@ function ResourceView({ currentUser, addNotification, loadingUser }) {
                   </div>
                   
                   <h3 style={{ fontSize: '1.2rem', marginBottom: '8px' }}>{req.title}</h3>
+                  
+                  {/* Project Info — Mở rộng khi di chuột */}
+                  {req.projectName && (
+                    <div
+                      style={{
+                        marginBottom: '8px',
+                        background: 'rgba(99, 102, 241, 0.15)',
+                        border: '1px solid rgba(99, 102, 241, 0.3)',
+                        borderRadius: '8px',
+                        padding: '8px 12px',
+                        cursor: 'pointer',
+                        transition: 'all 0.2s ease'
+                      }}
+                      onMouseEnter={() => setHoveredProject(`resource-req-${req.id}`)}
+                      onMouseLeave={() => setHoveredProject(null)}
+                    >
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '0.85rem', color: 'var(--primary)', fontWeight: 500 }}>
+                        📌 {req.projectName}
+                        {req.projectType && (
+                          <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)', fontWeight: 400 }}>
+                            ({req.projectType})
+                          </span>
+                        )}
+                        <span style={{ marginLeft: 'auto', fontSize: '0.7rem', color: 'var(--text-muted)' }}>
+                          {hoveredProject === `resource-req-${req.id}` ? '▲' : '▼'}
+                        </span>
+                      </div>
+
+                      {/* Chi tiết mở rộng */}
+                      {hoveredProject === `resource-req-${req.id}` && req.projectDescription && (
+                        <div style={{
+                          marginTop: '8px',
+                          paddingTop: '8px',
+                          borderTop: '1px solid rgba(99, 102, 241, 0.2)',
+                          fontSize: '0.85rem',
+                          color: 'var(--text-secondary)',
+                          lineHeight: '1.5'
+                        }}>
+                          {req.projectDescription}
+                        </div>
+                      )}
+                    </div>
+                  )}
+                  
                   <p style={{ fontSize: '0.9rem', color: 'var(--text-secondary)', marginBottom: '12px' }}>{reqDescParsed}</p>
                   <div style={{ 
                     fontSize: '0.85rem', 
@@ -554,6 +600,7 @@ function ResourceView({ currentUser, addNotification, loadingUser }) {
                     </button>
                   )}
                 </div>
+                <TradePostActions tradePost={req} currentUser={currentUser} onActionDone={handleFetchRequests} />
               </div>
             );
           })}
@@ -576,6 +623,50 @@ function ResourceView({ currentUser, addNotification, loadingUser }) {
                   </div>
                   
                   <h3 style={{ fontSize: '1.2rem', marginBottom: '8px' }}>{dataset.title}</h3>
+                  
+                  {/* Project Info — Mở rộng khi di chuột */}
+                  {dataset.projectName && (
+                    <div
+                      style={{
+                        marginBottom: '8px',
+                        background: 'rgba(99, 102, 241, 0.15)',
+                        border: '1px solid rgba(99, 102, 241, 0.3)',
+                        borderRadius: '8px',
+                        padding: '8px 12px',
+                        cursor: 'pointer',
+                        transition: 'all 0.2s ease'
+                      }}
+                      onMouseEnter={() => setHoveredProject(`resource-dataset-${dataset.id}`)}
+                      onMouseLeave={() => setHoveredProject(null)}
+                    >
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '0.85rem', color: 'var(--primary)', fontWeight: 500 }}>
+                        📌 {dataset.projectName}
+                        {dataset.projectType && (
+                          <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)', fontWeight: 400 }}>
+                            ({dataset.projectType})
+                          </span>
+                        )}
+                        <span style={{ marginLeft: 'auto', fontSize: '0.7rem', color: 'var(--text-muted)' }}>
+                          {hoveredProject === `resource-dataset-${dataset.id}` ? '▲' : '▼'}
+                        </span>
+                      </div>
+
+                      {/* Chi tiết mở rộng */}
+                      {hoveredProject === `resource-dataset-${dataset.id}` && dataset.projectDescription && (
+                        <div style={{
+                          marginTop: '8px',
+                          paddingTop: '8px',
+                          borderTop: '1px solid rgba(99, 102, 241, 0.2)',
+                          fontSize: '0.85rem',
+                          color: 'var(--text-secondary)',
+                          lineHeight: '1.5'
+                        }}>
+                          {dataset.projectDescription}
+                        </div>
+                      )}
+                    </div>
+                  )}
+                  
                   <p style={{ fontSize: '0.9rem', color: 'var(--text-secondary)', marginBottom: '16px' }}>{d}</p>
                 </div>
 
@@ -599,6 +690,7 @@ function ResourceView({ currentUser, addNotification, loadingUser }) {
                     {isOwner ? 'Tải xuống (Free)' : `Tải xuống (${dataset.price} Pts)`}
                   </button>
                 </div>
+                <TradePostActions tradePost={dataset} currentUser={currentUser} onActionDone={handleFetchProvisions} />
               </div>
             );
           })}

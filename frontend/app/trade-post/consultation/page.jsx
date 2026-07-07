@@ -4,6 +4,7 @@ import React, { useState, useEffect } from 'react';
 import AppShell, { useAppShell } from '../../AppShell';
 import { tradePostsApi } from '../../../src/api';
 import TradePostFormOptions from '../TradePostFormOptions';
+import TradePostActions from '../TradePostActions';
 
 export default function ConsultationPage() {
   return (
@@ -22,6 +23,7 @@ function ConsultationView({ currentUser, addNotification, loadingUser }) {
   const [activeSubTab, setActiveSubTab] = useState('requests'); // requests, provisions
   const [showRequestForm, setShowRequestForm] = useState(false);
   const [showProvisionForm, setShowProvisionForm] = useState(false);
+  const [hoveredProject, setHoveredProject] = useState(null); // Track hovered project
 
   const [consultationRequests, setConsultationRequests] = useState([]);
   const [consultationProvisions, setConsultationProvisions] = useState([]);
@@ -416,6 +418,50 @@ function ConsultationView({ currentUser, addNotification, loadingUser }) {
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: '12px', marginBottom: '16px' }}>
                   <div>
                     <h3 style={{ fontSize: '1.3rem', marginBottom: '8px' }}>{req.title}</h3>
+                    
+                    {/* Project Info — Mở rộng khi di chuột */}
+                    {req.projectName && (
+                      <div
+                        style={{
+                          marginBottom: '8px',
+                          background: 'rgba(99, 102, 241, 0.15)',
+                          border: '1px solid rgba(99, 102, 241, 0.3)',
+                          borderRadius: '8px',
+                          padding: '8px 12px',
+                          cursor: 'pointer',
+                          transition: 'all 0.2s ease'
+                        }}
+                        onMouseEnter={() => setHoveredProject(`consultation-req-${req.id}`)}
+                        onMouseLeave={() => setHoveredProject(null)}
+                      >
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '0.85rem', color: 'var(--primary)', fontWeight: 500 }}>
+                          📌 {req.projectName}
+                          {req.projectType && (
+                            <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)', fontWeight: 400 }}>
+                              ({req.projectType})
+                            </span>
+                          )}
+                          <span style={{ marginLeft: 'auto', fontSize: '0.7rem', color: 'var(--text-muted)' }}>
+                            {hoveredProject === `consultation-req-${req.id}` ? '▲' : '▼'}
+                          </span>
+                        </div>
+
+                        {/* Chi tiết mở rộng */}
+                        {hoveredProject === `consultation-req-${req.id}` && req.projectDescription && (
+                          <div style={{
+                            marginTop: '8px',
+                            paddingTop: '8px',
+                            borderTop: '1px solid rgba(99, 102, 241, 0.2)',
+                            fontSize: '0.85rem',
+                            color: 'var(--text-secondary)',
+                            lineHeight: '1.5'
+                          }}>
+                            {req.projectDescription}
+                          </div>
+                        )}
+                      </div>
+                    )}
+                    
                     <span className="badge badge-primary">Tình trạng: Open</span>
                   </div>
                   
@@ -450,6 +496,7 @@ function ConsultationView({ currentUser, addNotification, loadingUser }) {
                     </button>
                   )}
                 </div>
+                <TradePostActions tradePost={req} currentUser={currentUser} onActionDone={handleFetchRequests} />
               </div>
             );
           })}
@@ -501,7 +548,46 @@ function ConsultationView({ currentUser, addNotification, loadingUser }) {
                 </div>
 
                 <div>
-                  <div style={{ display: 'flex', gap: '4px', flexWrap: 'wrap', marginBottom: '16px' }}>
+                  <div style={{ display: 'flex', gap: '4px', flexWrap: 'wrap', marginBottom: '16px', position: 'relative' }}>
+                    {/* Project Info — Mở rộng khi di chuột */}
+                    {dev.projectName && (
+                      <div
+                        style={{
+                          background: 'rgba(99, 102, 241, 0.15)',
+                          border: '1px solid rgba(99, 102, 241, 0.3)',
+                          borderRadius: '6px',
+                          padding: '6px 10px',
+                          cursor: 'pointer',
+                          transition: 'all 0.2s ease',
+                          fontSize: '0.75rem',
+                          color: 'var(--primary)',
+                          fontWeight: 500
+                        }}
+                        onMouseEnter={() => setHoveredProject(`consultation-dev-${dev.id}`)}
+                        onMouseLeave={() => setHoveredProject(null)}
+                      >
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
+                          📌 {dev.projectName}
+                          <span style={{ marginLeft: 'auto', fontSize: '0.65rem', color: 'var(--text-muted)' }}>
+                            {hoveredProject === `consultation-dev-${dev.id}` ? '▲' : '▼'}
+                          </span>
+                        </div>
+
+                        {/* Chi tiết mở rộng */}
+                        {hoveredProject === `consultation-dev-${dev.id}` && dev.projectDescription && (
+                          <div style={{
+                            marginTop: '6px',
+                            paddingTop: '6px',
+                            borderTop: '1px solid rgba(99, 102, 241, 0.2)',
+                            fontSize: '0.75rem',
+                            color: 'var(--text-secondary)',
+                            lineHeight: '1.4'
+                          }}>
+                            {dev.projectDescription}
+                          </div>
+                        )}
+                      </div>
+                    )}
                     {sk.map((skill, idx) => (
                       <span key={idx} className="badge badge-secondary" style={{ fontSize: '0.65rem' }}>{skill}</span>
                     ))}
@@ -510,6 +596,7 @@ function ConsultationView({ currentUser, addNotification, loadingUser }) {
                   <button className="btn btn-secondary btn-sm" style={{ width: '100%' }} onClick={() => handleHireConsultant(dev)}>
                     Đặt lịch tư vấn ({dev.price} Pts)
                   </button>
+                  <TradePostActions tradePost={dev} currentUser={currentUser} onActionDone={handleFetchProvisions} />
                 </div>
               </div>
             );

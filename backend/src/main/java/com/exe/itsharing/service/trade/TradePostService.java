@@ -68,6 +68,9 @@ public class TradePostService implements DtoMapping<TradePost, TradePostDto> {
                 .postTypeString(safeUtils.safe(() -> entity.getPostType().name()))
                 .tradeTypeString(safeUtils.safe(() -> entity.getType().name()))
                 .skillName(entity.getSkill().stream().map(skill -> safeUtils.safe(() -> skill.getName())).toList())
+                .projectName(safeUtils.safe(() -> entity.getProject().getName()))
+                .projectDescription(safeUtils.safe(() -> entity.getProject().getDescription()))
+                .projectType(safeUtils.safe(() -> entity.getProject().getType()))
                 .build();
     }
 

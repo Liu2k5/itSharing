@@ -72,9 +72,11 @@ public class EvidenceService implements DtoMapping<Evidence, EvidenceDto> {
             evidence.setApproved(null);
             taskEvidenceRepository.save(evidence);
 
+            TradeBusinessStep currentStep = trade.getBusinessStep();
+
             tradeService.updateTradeBusinessStep(
                 tradePostId, 
-                TradeBusinessStep.COMPLETION_PENDING, 
+                currentStep, 
                 TradeBusinessAction.SEND_EVIDENCE
             );
             
@@ -93,9 +95,11 @@ public class EvidenceService implements DtoMapping<Evidence, EvidenceDto> {
             evidence.setApproved(yesOrNo);
             taskEvidenceRepository.save(evidence);
 
+            TradeBusinessStep currentStep = evidence.getTrade().getBusinessStep();
+
             tradeService.updateTradeBusinessStep(
                 safeUtils.safe(() -> evidence.getTrade().getTradePost().getId()), 
-                TradeBusinessStep.COMPLETION_PENDING, 
+                currentStep, 
                 (yesOrNo ? TradeBusinessAction.APPROVE_EVIDENCE : TradeBusinessAction.REJECT_EVIDENCE)
             );
         } catch (Exception e) {

@@ -13,6 +13,7 @@ import com.exe.itsharing.dto.resource.ResourceDto;
 import com.exe.itsharing.dto.task.TaskDto;
 import com.exe.itsharing.entity.task.Task;
 import com.exe.itsharing.entity.trade.Trade;
+import com.exe.itsharing.entity.trade.TradePost;
 import com.exe.itsharing.entity.user.User;
 import com.exe.itsharing.enums.TradeBusinessAction;
 import com.exe.itsharing.enums.TradeBusinessStep;
@@ -88,7 +89,7 @@ public class TaskService implements DtoMapping<Task, TaskDto> {
 
 
     @Transactional
-    public void add(Long tradePostId, TaskDto taskDto, Principal principal) {
+    public void send(Long tradePostId, TaskDto taskDto, Principal principal) {
         validationUtils.checkPrincipal(principal);
 
         try {
@@ -98,10 +99,12 @@ public class TaskService implements DtoMapping<Task, TaskDto> {
             task.setTrade(trade);
             task.setApproved(null);
             taskRepository.save(task);
+            
+            TradeBusinessStep currentStep = trade.getBusinessStep();
 
             tradeService.updateTradeBusinessStep(
                 safeUtils.safe(() -> task.getTrade().getTradePost().getId()), 
-                TradeBusinessStep.APPLICATION, 
+                currentStep, 
                 TradeBusinessAction.SEND_TASK
             );
         } catch (Exception e) {
@@ -123,9 +126,14 @@ public class TaskService implements DtoMapping<Task, TaskDto> {
             task.setApproved(yesOrNo);
             taskRepository.save(task);
 
+            TradePost tradePost = task.getTrade().getTradePost();
+
+            Trade trade = tradeService.createIfYetAndReturn(tradePost.getId(), principal);
+            TradeBusinessStep currentStep = trade.getBusinessStep();
+
             tradeService.updateTradeBusinessStep(
-                safeUtils.safe(() -> task.getTrade().getTradePost().getId()), 
-                TradeBusinessStep.TASK_PENDING, 
+                safeUtils.safe(() -> tradePost.getId()), 
+                currentStep, 
                 TradeBusinessAction.SEND_TASK
             );
         } catch (Exception e) {

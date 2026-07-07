@@ -1,6 +1,7 @@
 package com.exe.itsharing.service.trade;
 
 import java.security.Principal;
+import java.util.List;
 
 import org.springframework.stereotype.Service;
 
@@ -117,7 +118,12 @@ public class TradeService implements DtoMapping<Trade, TradeDto> {
                 findByTradePost_Id(tradePostId), 
                 "Trade not found for post: " + tradePostId);
         TradeBusinessStep nextStep = tradeBusinessService.getNextBusinessStep(tradePostId, currentStep, action);
+        validationUtils.checkNotNull(nextStep, "Next business step not found for post: " + tradePostId);
         trade.setBusinessStep(nextStep);
         tradeRepository.save(trade);
+    }
+
+    public List<TradeBusinessAction> getAvailableActions(Long tradePostId) {
+        return tradeBusinessService.getAvailableActions(tradePostId);
     }
 }

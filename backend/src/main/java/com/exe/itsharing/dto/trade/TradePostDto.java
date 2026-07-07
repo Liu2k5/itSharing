@@ -5,6 +5,7 @@ import java.util.List;
 
 import com.exe.itsharing.enums.entity.TradePostType;
 import com.exe.itsharing.enums.entity.TradeType;
+import com.exe.itsharing.enums.entity.ProjectType;
 
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -40,5 +41,8 @@ public class TradePostDto {
     private String postTypeString;
     private String tradeTypeString;
     private List<String> skillName;
+    private String projectName;
+    private String projectDescription;
+    private ProjectType projectType;
 
 }

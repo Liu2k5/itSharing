@@ -11,9 +11,9 @@ const tasksApi = {
     return apiClient.get(`/task/${tradeId}`);
   },
 
-  /** POST /api/task/{tradeId} — Tạo task mới */
-  create(tradeId, data) {
-    return apiClient.post(`/task/${tradeId}`, data);
+  /** POST /api/task/{tradePostId} — Tạo task mới */
+  create(tradePostId, data) {
+    return apiClient.post(`/task/${tradePostId}`, data);
   },
 
   /** PUT /api/task/{taskId} — Cập nhật task */
@@ -21,9 +21,9 @@ const tasksApi = {
     return apiClient.put(`/task/${taskId}`, data);
   },
 
-  /** POST /api/task/approve/{taskId} — Phê duyệt task */
+  /** POST /api/task/approve/{taskId}/{yesOrNo} — Phê duyệt / từ chối task */
   approve(taskId, approve) {
-    return apiClient.post(`/task/approve/${taskId}`, approve);
+    return apiClient.post(`/task/approve/${taskId}/${approve}`);
   },
 };
 

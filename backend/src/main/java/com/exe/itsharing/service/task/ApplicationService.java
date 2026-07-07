@@ -8,6 +8,7 @@ import org.springframework.stereotype.Service;
 import com.exe.itsharing.dto.task.ApplicationDto;
 import com.exe.itsharing.entity.task.Application;
 import com.exe.itsharing.entity.task.ApplicationId;
+import com.exe.itsharing.entity.trade.Trade;
 import com.exe.itsharing.entity.trade.TradePost;
 import com.exe.itsharing.entity.user.User;
 import com.exe.itsharing.enums.TradeBusinessAction;
@@ -139,13 +140,11 @@ public class ApplicationService implements DtoMapping<Application, ApplicationDt
                 tradePostRepository,
                 "TradePost not found: " + tradePostId
         );
+        
+        validationUtils.checkNotNull(applicationDto, "Đơn ứng tuyển không được null");
 
         if (tradePost.getApplicationCount() >= tradePost.getApplicationLimit()) {
             throw new RuntimeException("Het so luong ung tuyen");
-        }
-        
-        if (applicationDto == null) {
-            throw new RuntimeException("ApplicationDto khong duoc de trong");
         }
 
         try {
@@ -155,11 +154,12 @@ public class ApplicationService implements DtoMapping<Application, ApplicationDt
             tradePost.setApplicationCount(tradePost.getApplicationCount() + 1);
             tradePostService.save(tradePost);
 
-            tradeService.createIfYetAndReturn(tradePostId, principal);
+            Trade trade = tradeService.createIfYetAndReturn(tradePostId, principal);
+            TradeBusinessStep currentStep = trade.getBusinessStep();
 
             tradeService.updateTradeBusinessStep(
                 tradePostId, 
-                TradeBusinessStep.APPLICATION, 
+                currentStep, 
                 TradeBusinessAction.SEND_APPLICATION
             );
 
@@ -196,9 +196,13 @@ public class ApplicationService implements DtoMapping<Application, ApplicationDt
             TradePost tradePost = application.getPost();
             tradePost.setApplicationCount(yesOrNo ? tradePost.getApplicationCount() - 1 : tradePost.getApplicationCount());
             tradePostService.save(tradePost);
+
+            Trade trade = tradeService.createIfYetAndReturn(tradePost.getId(), principal);
+            TradeBusinessStep currentStep = trade.getBusinessStep();
+
             tradeService.updateTradeBusinessStep(
                 tradePost.getId(), 
-                TradeBusinessStep.APPLICATION_PENDING, 
+                currentStep, 
                 (yesOrNo ? TradeBusinessAction.APPROVE_APPLICATION : TradeBusinessAction.REJECT_APPLICATION)
             );
 

@@ -114,6 +114,22 @@ const tradePostsApi = {
   apply(tradePostId, data) {
     return apiClient.post(`/application/${tradePostId}`, data);
   },
+
+  /**
+   * GET /api/trade-post/{id}/available-actions
+   * Lấy danh sách hành động nghiệp vụ có sẵn cho bài đăng
+   */
+  getAvailableActions(id) {
+    return apiClient.get(`/trade-post/${id}/available-actions`);
+  },
+
+  /**
+   * GET /api/trade-post/available-actions/batch?ids=1,2,3
+   * Lấy actions cho nhiều bài đăng cùng lúc
+   */
+  getAvailableActionsBatch(ids) {
+    return apiClient.get('/trade-post/available-actions/batch', { params: { ids: ids.join(',') } });
+  },
 };
 
 export default tradePostsApi;
