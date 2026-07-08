@@ -45,6 +45,7 @@ public class TaskService implements DtoMapping<Task, TaskDto> {
     private final UserRepository userRepository;
 
     @Override
+    @Transactional
     public TaskDto toDto(Task entity) {
         if (entity == null) {
             return null;
@@ -155,6 +156,10 @@ public class TaskService implements DtoMapping<Task, TaskDto> {
             ).toList();
         }
         return List.of();
+    }
+
+    public List<Task> getTasksByTradeId(Long tradeId) {
+        return taskRepository.findByTrade_Id(tradeId);
     }
 
     public List<Task> findAll(Principal principal) {

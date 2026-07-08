@@ -40,6 +40,7 @@ public class ApplicationService implements DtoMapping<Application, ApplicationDt
     private final SafeUtils safeUtils;
 
     @Override
+    @Transactional
     public ApplicationDto toDto(Application entity) {
         if (entity == null) {
             return null;

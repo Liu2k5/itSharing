@@ -11,6 +11,7 @@ import com.exe.itsharing.repository.resource.ResourceRepository;
 import com.exe.itsharing.service.user.UserService;
 import com.exe.itsharing.util.SafeUtils;
 
+import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 
 @Service
@@ -21,6 +22,7 @@ public class ResourceService implements DtoMapping<Resource, ResourceDto> {
         private final SafeUtils safeUtils;
 
     @Override
+    @Transactional
     public ResourceDto toDto(Resource entity) {
         if (entity == null) {
             return null;

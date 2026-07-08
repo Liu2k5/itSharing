@@ -20,6 +20,7 @@ import com.exe.itsharing.service.user.UserService;
 import com.exe.itsharing.util.SafeUtils;
 import com.exe.itsharing.util.ValidationUtils;
 
+import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 
 @Service
@@ -35,6 +36,7 @@ public class TradeService implements DtoMapping<Trade, TradeDto> {
     private final SafeUtils safeUtils;
 
     @Override
+    @Transactional
     public TradeDto toDto(Trade entity) {
         if (entity == null) {
             return null;
@@ -67,10 +69,16 @@ public class TradeService implements DtoMapping<Trade, TradeDto> {
     }
 
     public boolean existsById(Long tradeId) {
+        if (tradeId == null) {
+            return false;
+        }
         return tradeRepository.existsById(tradeId);
     }
 
     public Trade findById(Long tradeId) {
+        if (tradeId == null) {
+            return null;
+        }
         return tradeRepository.findById(tradeId).orElse(null);
     }
 
@@ -96,7 +104,11 @@ public class TradeService implements DtoMapping<Trade, TradeDto> {
         String fromUsername = postType == TradePostType.REQUEST ? postUser : principalUsername;
         String toUsername = postType == TradePostType.REQUEST ? principalUsername : postUser;
 
-
+        Trade existingTrade = tradeRepository.findByTradePost_IdAndFromUser_UsernameAndToUser_Username(tradePostId, fromUsername, toUsername);
+        if (existingTrade != null) {
+            return existingTrade;
+        }
+        
         User fromUser = validationUtils.checkExists(
                 fromUsername, userRepository, "User not found: " + fromUsername);
         User toUser = validationUtils.checkExists(
@@ -125,5 +137,9 @@ public class TradeService implements DtoMapping<Trade, TradeDto> {
 
     public List<TradeBusinessAction> getAvailableActions(Long tradePostId) {
         return tradeBusinessService.getAvailableActions(tradePostId);
+    }
+
+    public Trade findByTradePost_Id(Long tradePostId) {
+        return tradeRepository.findByTradePost_Id(tradePostId);
     }
 }

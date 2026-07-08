@@ -5,6 +5,7 @@ import AppShell, { useAppShell } from '../../AppShell';
 import { tradePostsApi, tradeResourcesApi } from '../../../src/api';
 import TradePostFormOptions from '../TradePostFormOptions';
 import TradePostActions from '../TradePostActions';
+import TradePostContactButton from '../TradePostContactButton';
 
 export default function ResourcePage() {
   return (
@@ -20,13 +21,13 @@ function ResourceInner() {
 }
 
 function ResourceView({ currentUser, addNotification, loadingUser }) {
-  const [activeSubTab, setActiveSubTab] = useState('requests'); // requests, provisions
+  const [activeSubTab, setActiveSubTab] = useState('requests'); // requests, Offers
   const [showUploadForm, setShowUploadForm] = useState(false);
   const [showRequestForm, setShowRequestForm] = useState(false);
   const [hoveredProject, setHoveredProject] = useState(null); // Track hovered project
 
   const [resourceRequests, setResourceRequests] = useState([]);
-  const [resourceProvisions, setResourceProvisions] = useState([]);
+  const [resourceOffers, setResourceOffers] = useState([]);
 
   const handleFetchRequests = () => {
     tradePostsApi.getResourceRequests()
@@ -34,18 +35,18 @@ function ResourceView({ currentUser, addNotification, loadingUser }) {
       .catch(err => console.error('Lỗi khi tải yêu cầu tài nguyên:', err));
   };
 
-  const handleFetchProvisions = () => {
+  const handleFetchOffers = () => {
     tradePostsApi.getResourceOffers()
-      .then(res => setResourceProvisions(res.data))
+      .then(res => setResourceOffers(res.data))
       .catch(err => console.error('Lỗi khi tải tài nguyên chia sẻ:', err));
   };
 
   useEffect(() => {
     handleFetchRequests();
-    handleFetchProvisions();
+    handleFetchOffers();
   }, []);
 
-  // Upload (Provision) Form States
+  // Upload (Offer) Form States
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
   const [format, setFormat] = useState('JSON');
@@ -93,7 +94,7 @@ function ResourceView({ currentUser, addNotification, loadingUser }) {
         time: "Vừa xong",
         read: false
       });
-      handleFetchProvisions();
+      handleFetchOffers();
 
       setTitle('');
       setDescription('');
@@ -198,7 +199,7 @@ function ResourceView({ currentUser, addNotification, loadingUser }) {
           read: false
         });
       }
-      handleFetchProvisions();
+      handleFetchOffers();
     } catch (err) {
       alert("Lỗi khi tải tài nguyên: " + (err.response?.data?.message || err.message));
     };
@@ -375,7 +376,7 @@ function ResourceView({ currentUser, addNotification, loadingUser }) {
       )}
 
       {/* Form Chia sẻ (Cung cấp - OFFER) */}
-      {showUploadForm && activeSubTab === 'provisions' && (
+      {showUploadForm && activeSubTab === 'Offers' && (
         <div className="glass-panel" style={{ padding: '24px', marginBottom: '30px', animation: 'slideUp 0.3s ease' }}>
           <h2 style={{ fontSize: '1.3rem', marginBottom: '20px' }}>Đăng tin chia sẻ tài nguyên có sẵn (Thu điểm)</h2>
           <form onSubmit={handleUploadResource}>
@@ -483,12 +484,12 @@ function ResourceView({ currentUser, addNotification, loadingUser }) {
           Yêu cầu Tài nguyên ({resourceRequests.length})
         </button>
         <button 
-          onClick={() => { setActiveSubTab('provisions'); }}
+          onClick={() => { setActiveSubTab('Offers'); }}
           style={{
             background: 'none',
             border: 'none',
-            borderBottom: activeSubTab === 'provisions' ? '2px solid var(--secondary)' : '2px solid transparent',
-            color: activeSubTab === 'provisions' ? 'var(--secondary)' : 'var(--text-secondary)',
+            borderBottom: activeSubTab === 'Offers' ? '2px solid var(--secondary)' : '2px solid transparent',
+            color: activeSubTab === 'Offers' ? 'var(--secondary)' : 'var(--text-secondary)',
             padding: '12px 6px',
             fontSize: '1.05rem',
             fontWeight: 600,
@@ -496,7 +497,7 @@ function ResourceView({ currentUser, addNotification, loadingUser }) {
             transition: 'var(--transition-fast)'
           }}
         >
-          Cung cấp Tài nguyên ({resourceProvisions.length})
+          Cung cấp Tài nguyên ({resourceOffers.length})
         </button>
       </div>
 
@@ -508,189 +509,139 @@ function ResourceView({ currentUser, addNotification, loadingUser }) {
             const { target: reqTargetParsed, desc: reqDescParsed } = parseRequestContent(req.content);
 
             return (
-              <div key={req.id} className="glass-panel" style={{ padding: '24px', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', minHeight: '260px' }}>
-                <div>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '12px' }}>
-                    <span className="badge badge-secondary" style={{ fontSize: '0.7rem' }}>Yêu cầu Tài nguyên</span>
-                    <span style={{ color: 'var(--secondary)', fontWeight: 'bold', fontSize: '1.1rem' }}>+{req.price} Pts</span>
-                  </div>
-                  
-                  <h3 style={{ fontSize: '1.2rem', marginBottom: '8px' }}>{req.title}</h3>
-                  
-                  {/* Project Info — Mở rộng khi di chuột */}
-                  {req.projectName && (
-                    <div
-                      style={{
-                        marginBottom: '8px',
-                        background: 'rgba(99, 102, 241, 0.15)',
-                        border: '1px solid rgba(99, 102, 241, 0.3)',
-                        borderRadius: '8px',
-                        padding: '8px 12px',
-                        cursor: 'pointer',
-                        transition: 'all 0.2s ease'
-                      }}
-                      onMouseEnter={() => setHoveredProject(`resource-req-${req.id}`)}
-                      onMouseLeave={() => setHoveredProject(null)}
-                    >
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '0.85rem', color: 'var(--primary)', fontWeight: 500 }}>
-                        📌 {req.projectName}
-                        {req.projectType && (
-                          <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)', fontWeight: 400 }}>
-                            ({req.projectType})
-                          </span>
-                        )}
-                        <span style={{ marginLeft: 'auto', fontSize: '0.7rem', color: 'var(--text-muted)' }}>
-                          {hoveredProject === `resource-req-${req.id}` ? '▲' : '▼'}
-                        </span>
-                      </div>
+              <div key={req.id} className="glass-panel" style={{ padding: '24px', display: 'flex', flexDirection: 'column', minHeight: '280px' }}>
+                {/* 1. Badges */}
+                <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', marginBottom: '10px' }}>
+                  <span className="badge badge-primary" style={{ fontSize: '0.7rem' }}>Yêu cầu</span>
+                  <span className="badge badge-secondary" style={{ fontSize: '0.7rem' }}>Tài nguyên</span>
+                </div>
 
-                      {/* Chi tiết mở rộng */}
-                      {hoveredProject === `resource-req-${req.id}` && req.projectDescription && (
-                        <div style={{
-                          marginTop: '8px',
-                          paddingTop: '8px',
-                          borderTop: '1px solid rgba(99, 102, 241, 0.2)',
-                          fontSize: '0.85rem',
-                          color: 'var(--text-secondary)',
-                          lineHeight: '1.5'
-                        }}>
-                          {req.projectDescription}
-                        </div>
-                      )}
+                {/* 2. Price */}
+                <div style={{ display: 'flex', gap: '12px', alignItems: 'center', marginBottom: '10px', flexWrap: 'wrap' }}>
+                  <span style={{ fontSize: '1rem', fontWeight: 'bold', color: 'var(--primary)' }}>+{req.price} Pts</span>
+                </div>
+
+                {/* 3. Title */}
+                <h3 style={{ fontSize: '1.15rem', marginBottom: '8px', lineHeight: '1.3' }}><a href={`/trade-post/detail?id=${req.id}`} style={{ color: 'inherit', textDecoration: 'none' }}>{req.title}</a></h3>
+
+                {/* 4. Project Info */}
+                {req.projectName && (
+                  <div style={{ marginBottom: '8px', background: 'rgba(99, 102, 241, 0.15)', border: '1px solid rgba(99, 102, 241, 0.3)', borderRadius: '8px', padding: '8px 12px', cursor: 'pointer', transition: 'all 0.2s ease' }}
+                    onMouseEnter={() => setHoveredProject(`resource-req-${req.id}`)}
+                    onMouseLeave={() => setHoveredProject(null)}
+                  >
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '0.85rem', color: 'var(--primary)', fontWeight: 500 }}>
+                      📌 {req.projectName}{req.projectType && <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)', fontWeight: 400 }}>({req.projectType})</span>}
+                      <span style={{ marginLeft: 'auto', fontSize: '0.7rem', color: 'var(--text-muted)' }}>{hoveredProject === `resource-req-${req.id}` ? '▲' : '▼'}</span>
                     </div>
-                  )}
-                  
-                  <p style={{ fontSize: '0.9rem', color: 'var(--text-secondary)', marginBottom: '12px' }}>{reqDescParsed}</p>
-                  <div style={{ 
-                    fontSize: '0.85rem', 
-                    color: 'var(--text-muted)', 
-                    background: 'rgba(255,255,255,0.02)', 
-                    padding: '8px 12px', 
-                    borderRadius: '6px', 
-                    border: '1px solid var(--border-subtle)',
-                    marginBottom: '16px'
-                  }}>
-                    <strong>Yêu cầu cấu trúc:</strong> {reqTargetParsed}
+                    {hoveredProject === `resource-req-${req.id}` && req.projectDescription && (
+                      <div style={{ marginTop: '8px', paddingTop: '8px', borderTop: '1px solid rgba(99, 102, 241, 0.2)', fontSize: '0.85rem', color: 'var(--text-secondary)', lineHeight: '1.5' }}>{req.projectDescription}</div>
+                    )}
                   </div>
-                </div>
+                )}
 
-                <div style={{ 
-                  display: 'flex', 
-                  justifyContent: 'space-between', 
-                  alignItems: 'center', 
-                  borderTop: '1px solid var(--border-subtle)', 
-                  paddingTop: '16px',
-                  marginTop: '16px' 
-                }}>
-                  <div style={{ fontSize: '0.85rem', color: 'var(--text-muted)' }}>
-                    Yêu cầu bởi: <strong style={{ color: 'var(--text-primary)' }}>@{req.username}</strong> •{' '}
-                    <span>{req.applicationCount} người ứng tuyển</span>
+                {/* 5. Content */}
+                <div style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', marginBottom: '12px', lineHeight: '1.5', flex: 1 }}>{reqDescParsed}</div>
+
+                {/* 6. Footer */}
+                <div style={{ borderTop: '1px solid var(--border-subtle)', paddingTop: '12px', marginTop: 'auto' }}>
+                  {/* Progress bar */}
+                  <div style={{ marginBottom: '10px' }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.8rem', color: 'var(--text-muted)', marginBottom: '4px' }}>
+                      <span>Đã cung cấp</span>
+                      <span>{req.applicationCount} / {req.applicationLimit}</span>
+                    </div>
+                    <div style={{ width: '100%', height: '6px', background: 'rgba(255,255,255,0.05)', borderRadius: '3px', overflow: 'hidden' }}>
+                      <div style={{ width: `${Math.min(100, Math.round((req.applicationCount / req.applicationLimit) * 100))}%`, height: '100%', background: 'linear-gradient(90deg, var(--primary) 0%, var(--secondary) 100%)', borderRadius: '3px' }}></div>
+                    </div>
                   </div>
-                  
-                  {isOwner ? (
-                    <button className="btn btn-outline btn-sm" disabled>
-                      Xem ứng cử viên
-                    </button>
-                  ) : (
-                    <button 
-                      className="btn btn-secondary btn-sm"
-                      onClick={() => handleApplyRequest(req)}
-                    >
-                      Cung cấp dữ liệu
-                    </button>
+
+                  {/* Action buttons row */}
+                  {currentUser && (
+                    <>
+                      <div style={{ display: 'flex', gap: '8px' }}>
+                        {isOwner ? (
+                          <button className="btn btn-outline btn-sm" style={{ flex: 1 }} disabled>Quản lý</button>
+                        ) : (
+                          <button className="btn btn-secondary btn-sm" style={{ flex: 1 }} onClick={() => handleApplyRequest(req)}>Cung cấp dữ liệu</button>
+                        )}
+                        <TradePostContactButton tradePost={req} currentUser={currentUser} onActionDone={handleFetchRequests} />
+                      </div>
+                      <TradePostActions tradePost={req} currentUser={currentUser} onActionDone={handleFetchRequests} />
+                    </>
                   )}
                 </div>
-                <TradePostActions tradePost={req} currentUser={currentUser} onActionDone={handleFetchRequests} />
               </div>
             );
           })}
         </div>
       ) : (
         <div className="grid-2">
-          {resourceProvisions.map((dataset) => {
+          {resourceOffers.map((dataset) => {
             const isOwner = dataset.username === currentUser.username;
             const { format: f, size: s, desc: d } = parseResourceContent(dataset.content);
 
             return (
-              <div key={dataset.id} className="glass-panel" style={{ padding: '24px', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', minHeight: '260px' }}>
-                <div>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '12px' }}>
-                    <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
-                      <span className="badge badge-primary" style={{ fontSize: '0.7rem' }}>Tech</span>
-                      <span className="badge badge-secondary" style={{ fontSize: '0.7rem' }}>{f}</span>
-                    </div>
-                    <span style={{ fontSize: '0.85rem', color: 'var(--text-muted)' }}>{s}</span>
-                  </div>
-                  
-                  <h3 style={{ fontSize: '1.2rem', marginBottom: '8px' }}>{dataset.title}</h3>
-                  
-                  {/* Project Info — Mở rộng khi di chuột */}
-                  {dataset.projectName && (
-                    <div
-                      style={{
-                        marginBottom: '8px',
-                        background: 'rgba(99, 102, 241, 0.15)',
-                        border: '1px solid rgba(99, 102, 241, 0.3)',
-                        borderRadius: '8px',
-                        padding: '8px 12px',
-                        cursor: 'pointer',
-                        transition: 'all 0.2s ease'
-                      }}
-                      onMouseEnter={() => setHoveredProject(`resource-dataset-${dataset.id}`)}
-                      onMouseLeave={() => setHoveredProject(null)}
-                    >
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '0.85rem', color: 'var(--primary)', fontWeight: 500 }}>
-                        📌 {dataset.projectName}
-                        {dataset.projectType && (
-                          <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)', fontWeight: 400 }}>
-                            ({dataset.projectType})
-                          </span>
-                        )}
-                        <span style={{ marginLeft: 'auto', fontSize: '0.7rem', color: 'var(--text-muted)' }}>
-                          {hoveredProject === `resource-dataset-${dataset.id}` ? '▲' : '▼'}
-                        </span>
-                      </div>
-
-                      {/* Chi tiết mở rộng */}
-                      {hoveredProject === `resource-dataset-${dataset.id}` && dataset.projectDescription && (
-                        <div style={{
-                          marginTop: '8px',
-                          paddingTop: '8px',
-                          borderTop: '1px solid rgba(99, 102, 241, 0.2)',
-                          fontSize: '0.85rem',
-                          color: 'var(--text-secondary)',
-                          lineHeight: '1.5'
-                        }}>
-                          {dataset.projectDescription}
-                        </div>
-                      )}
-                    </div>
-                  )}
-                  
-                  <p style={{ fontSize: '0.9rem', color: 'var(--text-secondary)', marginBottom: '16px' }}>{d}</p>
+              <div key={dataset.id} className="glass-panel" style={{ padding: '24px', display: 'flex', flexDirection: 'column', minHeight: '280px' }}>
+                {/* 1. Badges */}
+                <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', marginBottom: '10px' }}>
+                  <span className="badge badge-secondary" style={{ fontSize: '0.7rem' }}>Cung cấp</span>
+                  <span className="badge badge-primary" style={{ fontSize: '0.7rem' }}>Tài nguyên</span>
                 </div>
 
-                <div style={{ 
-                  display: 'flex', 
-                  justifyContent: 'space-between', 
-                  alignItems: 'center', 
-                  borderTop: '1px solid var(--border-subtle)', 
-                  paddingTop: '16px',
-                  marginTop: '16px' 
-                }}>
-                  <div style={{ fontSize: '0.85rem', color: 'var(--text-muted)' }}>
-                    Đăng bởi: <strong style={{ color: 'var(--text-primary)' }}>@{dataset.username}</strong> •{' '}
-                    <span>{dataset.applicationCount} tải về</span>
-                  </div>
-                  
-                  <button 
-                    className="btn btn-primary btn-sm"
-                    onClick={() => handleDownloadResource(dataset)}
+                {/* 2. Price */}
+                <div style={{ display: 'flex', gap: '12px', alignItems: 'center', marginBottom: '10px', flexWrap: 'wrap' }}>
+                  <span style={{ fontSize: '1rem', fontWeight: 'bold', color: 'var(--primary)' }}>{dataset.price} Pts</span>
+                </div>
+
+                {/* 3. Title */}
+                <h3 style={{ fontSize: '1.15rem', marginBottom: '8px', lineHeight: '1.3' }}><a href={`/trade-post/detail?id=${dataset.id}`} style={{ color: 'inherit', textDecoration: 'none' }}>{dataset.title}</a></h3>
+
+                {/* 4. Project Info */}
+                {dataset.projectName && (
+                  <div style={{ marginBottom: '8px', background: 'rgba(99, 102, 241, 0.15)', border: '1px solid rgba(99, 102, 241, 0.3)', borderRadius: '8px', padding: '8px 12px', cursor: 'pointer', transition: 'all 0.2s ease' }}
+                    onMouseEnter={() => setHoveredProject(`resource-dataset-${dataset.id}`)}
+                    onMouseLeave={() => setHoveredProject(null)}
                   >
-                    {isOwner ? 'Tải xuống (Free)' : `Tải xuống (${dataset.price} Pts)`}
-                  </button>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '0.85rem', color: 'var(--primary)', fontWeight: 500 }}>
+                      📌 {dataset.projectName}{dataset.projectType && <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)', fontWeight: 400 }}>({dataset.projectType})</span>}
+                      <span style={{ marginLeft: 'auto', fontSize: '0.7rem', color: 'var(--text-muted)' }}>{hoveredProject === `resource-dataset-${dataset.id}` ? '▲' : '▼'}</span>
+                    </div>
+                    {hoveredProject === `resource-dataset-${dataset.id}` && dataset.projectDescription && (
+                      <div style={{ marginTop: '8px', paddingTop: '8px', borderTop: '1px solid rgba(99, 102, 241, 0.2)', fontSize: '0.85rem', color: 'var(--text-secondary)', lineHeight: '1.5' }}>{dataset.projectDescription}</div>
+                    )}
+                  </div>
+                )}
+
+                {/* 5. Content */}
+                <div style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', marginBottom: '12px', lineHeight: '1.5', flex: 1 }}>{d}</div>
+
+                {/* 6. Footer */}
+                <div style={{ borderTop: '1px solid var(--border-subtle)', paddingTop: '12px', marginTop: 'auto' }}>
+                  {/* Progress bar */}
+                  <div style={{ marginBottom: '10px' }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.8rem', color: 'var(--text-muted)', marginBottom: '4px' }}>
+                      <span>Đã tải về</span>
+                      <span>{dataset.applicationCount} / {dataset.applicationLimit}</span>
+                    </div>
+                    <div style={{ width: '100%', height: '6px', background: 'rgba(255,255,255,0.05)', borderRadius: '3px', overflow: 'hidden' }}>
+                      <div style={{ width: `${Math.min(100, Math.round((dataset.applicationCount / dataset.applicationLimit) * 100))}%`, height: '100%', background: 'linear-gradient(90deg, var(--primary) 0%, var(--secondary) 100%)', borderRadius: '3px' }}></div>
+                    </div>
+                  </div>
+
+                  {/* Action buttons row */}
+                  {currentUser && (
+                    <>
+                      <div style={{ display: 'flex', gap: '8px' }}>
+                        <button className="btn btn-primary btn-sm" style={{ flex: 1 }} onClick={() => handleDownloadResource(dataset)}>
+                          {isOwner ? 'Tải xuống (Free)' : `Tải xuống (${dataset.price} Pts)`}
+                        </button>
+                        <TradePostContactButton tradePost={dataset} currentUser={currentUser} onActionDone={handleFetchOffers} />
+                      </div>
+                      <TradePostActions tradePost={dataset} currentUser={currentUser} onActionDone={handleFetchOffers} />
+                    </>
+                  )}
                 </div>
-                <TradePostActions tradePost={dataset} currentUser={currentUser} onActionDone={handleFetchProvisions} />
               </div>
             );
           })}

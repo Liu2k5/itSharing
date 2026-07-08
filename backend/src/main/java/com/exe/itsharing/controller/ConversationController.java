@@ -35,9 +35,8 @@ public class ConversationController {
     /** GET /api/conversation — Danh sách cuộc hội thoại của tôi */
     @GetMapping
     public List<ConversationDto> getMyConversations(Principal principal) {
-        return conversationService.findByParticipant(principal.getName()).stream()
-                .map(conversationService::toDto)
-                .toList();
+        return conversationService.getMyConversations(principal);
+        
     }
 
     /** GET /api/conversation/{id}/messages?page=0&size=20 — Messages phân trang (mới nhất trước) */
@@ -46,8 +45,7 @@ public class ConversationController {
             @PathVariable Long id,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int size) {
-        return messageService.findByConversation_IdPaginated(id, page, size)
-                .map(messageService::toDto);
+        return messageService.getConversationMessages(id, page, size);
     }
 
     /** POST /api/conversation — Tạo cuộc hội thoại mới */

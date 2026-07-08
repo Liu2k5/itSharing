@@ -23,6 +23,7 @@ public class SkillService implements DtoMapping<Skill, SkillDto> {
     private final CategoryService categoryService;
 
     @Override
+    @Transactional
     public SkillDto toDto(Skill entity) {
         if (entity == null) {
             return null;
@@ -136,5 +137,12 @@ public class SkillService implements DtoMapping<Skill, SkillDto> {
         validationUtils.checkExists(
                 id, skillRepository, "Skill not found: " + id);
         skillRepository.deleteById(id);
+    }
+
+    @Transactional
+    public List<SkillDto> getSkills() {
+        return skillRepository.findAll().stream()
+                .map(this::toDto)
+                .toList();
     }
 }

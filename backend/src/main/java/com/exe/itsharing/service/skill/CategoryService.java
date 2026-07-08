@@ -20,6 +20,7 @@ public class CategoryService implements DtoMapping<Category, CategoryDto> {
     private final CategoryRepository categoryRepository;
 
     @Override
+    @Transactional
     public CategoryDto toDto(Category entity) {
         return CategoryDto.builder()
                 .id(entity.getId())
@@ -80,5 +81,11 @@ public class CategoryService implements DtoMapping<Category, CategoryDto> {
         validationUtils.checkExists(
                 id, categoryRepository, "Category not found: " + id);
         categoryRepository.deleteById(id);
+    }
+
+    public List<CategoryDto> getCategories() {
+        return categoryRepository.findAll().stream()
+                .map(this::toDto)
+                .toList();
     }
 }

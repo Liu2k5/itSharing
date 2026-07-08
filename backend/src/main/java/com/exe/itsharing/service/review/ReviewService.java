@@ -23,6 +23,7 @@ public class ReviewService implements DtoMapping<Review, ReviewDto> {
     private final SafeUtils safeUtils;
 
     @Override
+    @Transactional
     public ReviewDto toDto(Review entity) {
         if (entity == null) {
             return null;

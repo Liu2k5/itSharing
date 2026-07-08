@@ -30,6 +30,7 @@ public class MessageService implements DtoMapping<Message, MessageDto> {
     private final SafeUtils safeUtils;
 
     @Override
+    @Transactional
     public MessageDto toDto(Message entity) {
         if (entity == null) {
             return null;
@@ -93,5 +94,10 @@ public class MessageService implements DtoMapping<Message, MessageDto> {
     @Transactional
     public void delete(Message message) {
         messageRepository.delete(message);
+    }
+
+    public Page<MessageDto> getConversationMessages(Long id, int page, int size) {
+        return findByConversation_IdPaginated(id, page, size)
+                .map(this::toDto);
     }
 }

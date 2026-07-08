@@ -25,6 +25,7 @@ public class NotificationService implements DtoMapping<Notification, Notificatio
     private final ValidationUtils validationUtils;
 
     @Override
+    @Transactional
     public NotificationDto toDto(Notification entity) {
         if (entity == null) {
             return null;

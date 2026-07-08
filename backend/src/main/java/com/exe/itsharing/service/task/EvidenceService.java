@@ -8,10 +8,13 @@ import org.springframework.stereotype.Service;
 import com.exe.itsharing.dto.task.EvidenceDto;
 import com.exe.itsharing.entity.task.Evidence;
 import com.exe.itsharing.entity.trade.Trade;
+import com.exe.itsharing.entity.trade.TradePost;
 import com.exe.itsharing.enums.TradeBusinessAction;
 import com.exe.itsharing.enums.TradeBusinessStep;
 import com.exe.itsharing.interfaces.DtoMapping;
 import com.exe.itsharing.repository.task.EvidenceRepository;
+import com.exe.itsharing.repository.trade.TradePostRepository;
+import com.exe.itsharing.repository.trade.TradeRepository;
 import com.exe.itsharing.service.trade.TradeService;
 import com.exe.itsharing.util.SafeUtils;
 import com.exe.itsharing.util.ValidationUtils;
@@ -23,11 +26,13 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 public class EvidenceService implements DtoMapping<Evidence, EvidenceDto> {
     private final ValidationUtils validationUtils;
-    private final EvidenceRepository taskEvidenceRepository;
+    private final EvidenceRepository evidenceRepository;
     private final TradeService tradeService;
+    private final TradePostRepository tradePostRepository;
     private final SafeUtils safeUtils;
 
     @Override
+    @Transactional
     public EvidenceDto toDto(Evidence entity) {
         if (entity == null) {
             return null;
@@ -54,11 +59,11 @@ public class EvidenceService implements DtoMapping<Evidence, EvidenceDto> {
     }
 
     public List<Evidence> findAll() {
-        return taskEvidenceRepository.findAll();
+        return evidenceRepository.findAll();
     }
 
     public boolean existsByTrade_Id(Long id) {
-        return taskEvidenceRepository.existsByTrade_Id(id);
+        return evidenceRepository.existsByTrade_Id(id);
     }
     
     @Transactional
@@ -70,7 +75,7 @@ public class EvidenceService implements DtoMapping<Evidence, EvidenceDto> {
             Trade trade = tradeService.createIfYetAndReturn(tradePostId, principal);
             evidence.setTrade(trade);
             evidence.setApproved(null);
-            taskEvidenceRepository.save(evidence);
+            evidenceRepository.save(evidence);
 
             TradeBusinessStep currentStep = trade.getBusinessStep();
 
@@ -89,11 +94,11 @@ public class EvidenceService implements DtoMapping<Evidence, EvidenceDto> {
     public void approve(Long evidenceId, boolean yesOrNo, Principal principal) {
         validationUtils.checkPrincipal(principal);
         Evidence evidence = validationUtils.checkExists(
-                evidenceId, taskEvidenceRepository, "Evidence not found: " + evidenceId);
+                evidenceId, evidenceRepository, "Evidence not found: " + evidenceId);
 
         try {
             evidence.setApproved(yesOrNo);
-            taskEvidenceRepository.save(evidence);
+            evidenceRepository.save(evidence);
 
             TradeBusinessStep currentStep = evidence.getTrade().getBusinessStep();
 
@@ -105,6 +110,21 @@ public class EvidenceService implements DtoMapping<Evidence, EvidenceDto> {
         } catch (Exception e) {
             throw new RuntimeException("Loi khi chap nhan/ tu choi Evidence: " + e.getMessage());
         }
+    }
+
+    public List<EvidenceDto> getEvidences(Long tradePostId, Principal principal) {
+        validationUtils.checkPrincipal(principal);
+
+        Trade trade = tradeService.findByTradePost_Id(tradePostId);
+        // kiem tra principal thuoc ve giao dich nay khong
+        if (!trade.getFromUser().getUsername().equals(principal.getName()) && !trade.getToUser().getUsername().equals(principal.getName())) {
+            throw new IllegalArgumentException("Principal is not involved in this trade");
+        }
+        return evidenceRepository.findByTrade_Id(trade.getId()).stream().map(this::toDto).toList();
+    }
+
+    public List<Evidence> getEvidencesByTradeId(Long tradeId) {
+        return evidenceRepository.findByTrade_Id(tradeId);
     }
 
 }

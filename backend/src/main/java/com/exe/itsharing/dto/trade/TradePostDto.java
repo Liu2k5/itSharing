@@ -27,6 +27,7 @@ public class TradePostDto {
     private String title;
     private String content;
     private String url;
+    private String resultUrl;
     private Integer minutes;
     private Long projectId;
     private LocalDateTime deadline;
@@ -34,6 +35,7 @@ public class TradePostDto {
     private Integer applicationCount;
     private Long price;
     private List<TradeResourceDto> tradeResource;
+    private Long conversationId;
     private Boolean approved;
     private LocalDateTime createdAt;
 

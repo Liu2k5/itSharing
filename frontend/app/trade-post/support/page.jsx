@@ -5,6 +5,7 @@ import AppShell, { useAppShell } from '../../AppShell';
 import { tradePostsApi } from '../../../src/api';
 import TradePostFormOptions from '../TradePostFormOptions';
 import TradePostActions from '../TradePostActions';
+import TradePostContactButton from '../TradePostContactButton';
 
 export default function SupportPage() {
   return (
@@ -20,13 +21,13 @@ function SupportInner() {
 }
 
 function SupportView({ currentUser, addNotification, loadingUser }) {
-  const [activeSubTab, setActiveSubTab] = useState('requests'); // requests, provisions
+  const [activeSubTab, setActiveSubTab] = useState('requests'); // requests, Offers
   const [showRequestForm, setShowRequestForm] = useState(false);
-  const [showProvisionForm, setShowProvisionForm] = useState(false);
+  const [showOfferForm, setShowOfferForm] = useState(false);
   const [hoveredProject, setHoveredProject] = useState(null); // Track hovered project
 
   const [supportRequests, setSupportRequests] = useState([]);
-  const [supportProvisions, setSupportProvisions] = useState([]);
+  const [supportOffers, setSupportOffers] = useState([]);
 
   const handleFetchRequests = () => {
     tradePostsApi.getSupportRequests()
@@ -34,15 +35,15 @@ function SupportView({ currentUser, addNotification, loadingUser }) {
       .catch(err => console.error('Lỗi khi tải yêu cầu hỗ trợ:', err));
   };
 
-  const handleFetchProvisions = () => {
+  const handleFetchOffers = () => {
     tradePostsApi.getSupportOffers()
-      .then(res => setSupportProvisions(res.data))
+      .then(res => setSupportOffers(res.data))
       .catch(err => console.error('Lỗi khi tải dịch vụ hỗ trợ:', err));
   };
 
   useEffect(() => {
     handleFetchRequests();
-    handleFetchProvisions();
+    handleFetchOffers();
   }, []);
 
   // New Request Form States
@@ -54,7 +55,7 @@ function SupportView({ currentUser, addNotification, loadingUser }) {
   const [reqSkillIds, setReqSkillIds] = useState([]);
   const [reqProjectId, setReqProjectId] = useState(null);
 
-  // New Provision Form States
+  // New Offer Form States
   const [provRole, setProvRole] = useState('Frontend Engineer');
   const [provSkills, setProvSkills] = useState('');
   const [provBio, setProvBio] = useState('');
@@ -105,7 +106,7 @@ function SupportView({ currentUser, addNotification, loadingUser }) {
     });
   };
 
-  const handlePostProvision = (e) => {
+  const handlePostOffer = (e) => {
     e.preventDefault();
 
     tradePostsApi.create({
@@ -128,13 +129,13 @@ function SupportView({ currentUser, addNotification, loadingUser }) {
         time: "Vừa xong",
         read: false
       });
-      handleFetchProvisions();
+      handleFetchOffers();
 
       setProvRole('Frontend Engineer');
       setProvSkills('');
       setProvBio('');
       setProvCost(300);
-      setShowProvisionForm(false);
+      setShowOfferForm(false);
     })
     .catch(err => {
       alert("Lỗi khi đăng tin cung cấp: " + (err.response?.data?.message || err.message));
@@ -191,7 +192,7 @@ function SupportView({ currentUser, addNotification, loadingUser }) {
         time: "Vừa xong",
         read: false
       });
-      handleFetchProvisions();
+      handleFetchOffers();
       alert(`Đã gửi yêu cầu thuê ${prov.username} hỗ trợ thành công! Hệ thống tạm giữ ${prov.price} Pts ký quỹ.`);
     })
     .catch(err => {
@@ -223,8 +224,8 @@ function SupportView({ currentUser, addNotification, loadingUser }) {
     return { duration: parsedDuration, techStack: parsedTech, desc };
   };
 
-  // Helper to parse support provisions (offers)
-  const parseSupportProvision = (content) => {
+  // Helper to parse support Offers (offers)
+  const parseSupportOffer = (content) => {
     let parsedSkills = ["React", "CSS"];
     let bio = content || "";
 
@@ -272,8 +273,8 @@ function SupportView({ currentUser, addNotification, loadingUser }) {
                 {showRequestForm ? 'Đóng Form' : 'Yêu cầu Hỗ trợ'}
               </button>
             ) : (
-              <button className="btn btn-secondary" onClick={() => setShowProvisionForm(!showProvisionForm)}>
-              {showProvisionForm ? 'Đóng Form' : 'Đăng tin Cung cấp'}
+              <button className="btn btn-secondary" onClick={() => setShowOfferForm(!showOfferForm)}>
+              {showOfferForm ? 'Đóng Form' : 'Đăng tin Cung cấp'}
             </button>
           ))}
         </div>
@@ -358,10 +359,10 @@ function SupportView({ currentUser, addNotification, loadingUser }) {
       )}
 
       {/* Form Đăng tin Cung cấp */}
-      {showProvisionForm && activeSubTab === 'provisions' && (
+      {showOfferForm && activeSubTab === 'Offers' && (
         <div className="glass-panel" style={{ padding: '24px', marginBottom: '30px', animation: 'slideUp 0.3s ease' }}>
           <h2 style={{ fontSize: '1.3rem', marginBottom: '20px' }}>Đăng tin cung cấp dịch vụ hỗ trợ (Nhận điểm)</h2>
-          <form onSubmit={handlePostProvision}>
+          <form onSubmit={handlePostOffer}>
             <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr', gap: '16px', marginBottom: '16px' }}>
               <div>
                 <label>Vai trò / Chuyên môn hỗ trợ</label>
@@ -414,7 +415,7 @@ function SupportView({ currentUser, addNotification, loadingUser }) {
               onProjectChange={setOfferProjectId}
             />
             <div style={{ display: 'flex', gap: '12px', justifyContent: 'flex-end' }}>
-              <button type="button" className="btn btn-outline" onClick={() => setShowProvisionForm(false)}>Hủy</button>
+              <button type="button" className="btn btn-outline" onClick={() => setShowOfferForm(false)}>Hủy</button>
               <button type="submit" className="btn btn-secondary">Đăng gói Hỗ trợ</button>
             </div>
           </form>
@@ -440,12 +441,12 @@ function SupportView({ currentUser, addNotification, loadingUser }) {
           Yêu cầu hỗ trợ kỹ thuật ({supportRequests.length})
         </button>
         <button 
-          onClick={() => setActiveSubTab('provisions')}
+          onClick={() => setActiveSubTab('Offers')}
           style={{
             background: 'none',
             border: 'none',
-            borderBottom: activeSubTab === 'provisions' ? '2px solid var(--secondary)' : '2px solid transparent',
-            color: activeSubTab === 'provisions' ? 'var(--secondary)' : 'var(--text-secondary)',
+            borderBottom: activeSubTab === 'Offers' ? '2px solid var(--secondary)' : '2px solid transparent',
+            color: activeSubTab === 'Offers' ? 'var(--secondary)' : 'var(--text-secondary)',
             padding: '12px 6px',
             fontSize: '1.05rem',
             fontWeight: 600,
@@ -453,7 +454,7 @@ function SupportView({ currentUser, addNotification, loadingUser }) {
             transition: 'var(--transition-fast)'
           }}
         >
-          Cung cấp dịch vụ hỗ trợ ({supportProvisions.length})
+          Cung cấp dịch vụ hỗ trợ ({supportOffers.length})
         </button>
       </div>
 
@@ -463,201 +464,148 @@ function SupportView({ currentUser, addNotification, loadingUser }) {
           {supportRequests.map((req) => {
             const isOwner = req.username === currentUser.username;
             const { duration: dur, techStack: tech, desc: d } = parseSupportRequest(req.content);
-            const hasApplied = req.applicationCount > 0; // check if there is an application
+            const hasApplied = req.applicationCount > 0;
 
             return (
-              <div key={req.id} className="glass-panel" style={{ padding: '24px', position: 'relative' }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: '12px', marginBottom: '16px' }}>
-                  <div>
-                    <h3 style={{ fontSize: '1.3rem', marginBottom: '8px' }}>{req.title}</h3>
-                    
-                    {/* Project Info — Mở rộng khi di chuột */}
-                    {req.projectName && (
-                      <div
-                        style={{
-                          marginBottom: '8px',
-                          background: 'rgba(99, 102, 241, 0.15)',
-                          border: '1px solid rgba(99, 102, 241, 0.3)',
-                          borderRadius: '8px',
-                          padding: '8px 12px',
-                          cursor: 'pointer',
-                          transition: 'all 0.2s ease'
-                        }}
-                        onMouseEnter={() => setHoveredProject(`support-req-${req.id}`)}
-                        onMouseLeave={() => setHoveredProject(null)}
-                      >
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '0.85rem', color: 'var(--primary)', fontWeight: 500 }}>
-                          📌 {req.projectName}
-                          {req.projectType && (
-                            <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)', fontWeight: 400 }}>
-                              ({req.projectType})
-                            </span>
-                          )}
-                          <span style={{ marginLeft: 'auto', fontSize: '0.7rem', color: 'var(--text-muted)' }}>
-                            {hoveredProject === `support-req-${req.id}` ? '▲' : '▼'}
-                          </span>
-                        </div>
+              <div key={req.id} className="glass-panel" style={{ padding: '24px', display: 'flex', flexDirection: 'column', minHeight: '280px' }}>
+                {/* 1. Badges */}
+                <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', marginBottom: '10px' }}>
+                  <span className="badge badge-primary" style={{ fontSize: '0.7rem' }}>Yêu cầu</span>
+                  <span className="badge badge-secondary" style={{ fontSize: '0.7rem' }}>Hỗ trợ</span>
+                </div>
 
-                        {/* Chi tiết mở rộng */}
-                        {hoveredProject === `support-req-${req.id}` && req.projectDescription && (
-                          <div style={{
-                            marginTop: '8px',
-                            paddingTop: '8px',
-                            borderTop: '1px solid rgba(99, 102, 241, 0.2)',
-                            fontSize: '0.85rem',
-                            color: 'var(--text-secondary)',
-                            lineHeight: '1.5'
-                          }}>
-                            {req.projectDescription}
-                          </div>
-                        )}
-                      </div>
+                {/* 2. Price + Duration */}
+                <div style={{ display: 'flex', gap: '12px', alignItems: 'center', marginBottom: '10px', flexWrap: 'wrap' }}>
+                  <span style={{ fontSize: '1rem', fontWeight: 'bold', color: 'var(--primary)' }}>{req.price} Pts</span>
+                  <span style={{ color: 'var(--text-muted)', fontSize: '0.85rem' }}>⏱ {dur}</span>
+                  {tech.map((t, i) => (
+                    <span key={i} className="badge badge-secondary" style={{ fontSize: '0.65rem' }}>{t}</span>
+                  ))}
+                </div>
+
+                {/* 3. Title */}
+                <h3 style={{ fontSize: '1.15rem', marginBottom: '8px', lineHeight: '1.3' }}><a href={`/trade-post/detail?id=${req.id}`} style={{ color: 'inherit', textDecoration: 'none' }}>{req.title}</a></h3>
+
+                {/* 4. Project Info */}
+                {req.projectName && (
+                  <div style={{ marginBottom: '8px', background: 'rgba(99, 102, 241, 0.15)', border: '1px solid rgba(99, 102, 241, 0.3)', borderRadius: '8px', padding: '8px 12px', cursor: 'pointer', transition: 'all 0.2s ease' }}
+                    onMouseEnter={() => setHoveredProject(`support-req-${req.id}`)}
+                    onMouseLeave={() => setHoveredProject(null)}
+                  >
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '0.85rem', color: 'var(--primary)', fontWeight: 500 }}>
+                      📌 {req.projectName}{req.projectType && <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)', fontWeight: 400 }}>({req.projectType})</span>}
+                      <span style={{ marginLeft: 'auto', fontSize: '0.7rem', color: 'var(--text-muted)' }}>{hoveredProject === `support-req-${req.id}` ? '▲' : '▼'}</span>
+                    </div>
+                    {hoveredProject === `support-req-${req.id}` && req.projectDescription && (
+                      <div style={{ marginTop: '8px', paddingTop: '8px', borderTop: '1px solid rgba(99, 102, 241, 0.2)', fontSize: '0.85rem', color: 'var(--text-secondary)', lineHeight: '1.5' }}>{req.projectDescription}</div>
                     )}
-                    
-                    <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', alignItems: 'center' }}>
-                      <span className="badge badge-primary">Thời gian: {dur}</span>
-                      {tech.map((t, i) => (
-                        <span key={i} className="badge badge-secondary" style={{ fontSize: '0.7rem' }}>{t}</span>
-                      ))}
+                  </div>
+                )}
+
+                {/* 5. Content */}
+                <div style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', marginBottom: '12px', lineHeight: '1.5', flex: 1 }}>{d}</div>
+
+                {/* 6. Footer */}
+                <div style={{ borderTop: '1px solid var(--border-subtle)', paddingTop: '12px', marginTop: 'auto' }}>
+                  {/* Progress bar */}
+                  <div style={{ marginBottom: '10px' }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.8rem', color: 'var(--text-muted)', marginBottom: '4px' }}>
+                      <span>Đã ứng tuyển</span>
+                      <span>{req.applicationCount} / {req.applicationLimit}</span>
+                    </div>
+                    <div style={{ width: '100%', height: '6px', background: 'rgba(255,255,255,0.05)', borderRadius: '3px', overflow: 'hidden' }}>
+                      <div style={{ width: `${Math.min(100, Math.round((req.applicationCount / req.applicationLimit) * 100))}%`, height: '100%', background: 'linear-gradient(90deg, var(--primary) 0%, var(--secondary) 100%)', borderRadius: '3px' }}></div>
                     </div>
                   </div>
-                  
-                  <div style={{ textAlign: 'right' }}>
-                    <div style={{ color: 'var(--primary)', fontWeight: 'bold', fontSize: '1.4rem' }}>{req.price} Pts</div>
-                    <span style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>Đăng bởi: @{req.username}</span>
-                  </div>
-                </div>
 
-                <p style={{ color: 'var(--text-secondary)', fontSize: '0.95rem', marginBottom: '20px', lineHeight: '1.5' }}>
-                  {d}
-                </p>
-
-                <div style={{ 
-                  display: 'flex', 
-                  justifyContent: 'space-between', 
-                  alignItems: 'center', 
-                  borderTop: '1px solid var(--border-subtle)', 
-                  paddingTop: '16px' 
-                }}>
-                  <div style={{ fontSize: '0.85rem', color: 'var(--text-muted)' }}>
-                    <span>Số người ứng tuyển: <strong>{req.applicationCount}</strong></span>
-                  </div>
-                  
-                  {isOwner ? (
-                    <button className="btn btn-outline btn-sm" disabled>
-                      Quản lý yêu cầu
-                    </button>
-                  ) : hasApplied ? (
-                    <button className="btn btn-outline btn-sm" disabled>
-                      Đã có ứng cử viên
-                    </button>
-                  ) : (
-                    <button className="btn btn-primary btn-sm" onClick={() => handleApplyRequest(req)}>
-                      Ứng tuyển hỗ trợ
-                    </button>
+                  {/* Action buttons row */}
+                  {currentUser && (
+                    <>
+                      <div style={{ display: 'flex', gap: '8px' }}>
+                        {isOwner ? (
+                          <button className="btn btn-outline btn-sm" style={{ flex: 1 }} disabled>Quản lý</button>
+                        ) : hasApplied ? (
+                          <button className="btn btn-outline btn-sm" style={{ flex: 1 }} disabled>Đã ứng tuyển</button>
+                        ) : (
+                          <button className="btn btn-primary btn-sm" style={{ flex: 1 }} onClick={() => handleApplyRequest(req)}>Ứng tuyển hỗ trợ</button>
+                        )}
+                        <TradePostContactButton tradePost={req} currentUser={currentUser} onActionDone={handleFetchRequests} />
+                      </div>
+                      <TradePostActions tradePost={req} currentUser={currentUser} onActionDone={handleFetchRequests} />
+                    </>
                   )}
                 </div>
-                <TradePostActions tradePost={req} currentUser={currentUser} onActionDone={handleFetchRequests} />
               </div>
             );
           })}
         </div>
       ) : (
         <div className="grid-3">
-          {supportProvisions.map((dev) => {
-            const { skills: sk, bio: b } = parseSupportProvision(dev.content);
+          {supportOffers.map((dev) => {
+            const { skills: sk, bio: b } = parseSupportOffer(dev.content);
             return (
-              <div key={dev.id} className="glass-panel" style={{
-                padding: '24px',
-                display: 'flex',
-                flexDirection: 'column',
-                justifyContent: 'space-between',
-                minHeight: '340px'
-              }}>
-                <div>
-                  <div style={{ display: 'flex', gap: '14px', alignItems: 'center', marginBottom: '16px' }}>
-                    <div style={{ 
-                      width: '50px', 
-                      height: '50px', 
-                      borderRadius: '50%', 
-                      background: 'linear-gradient(135deg, var(--primary) 0%, var(--secondary) 100%)', 
-                      display: 'flex', 
-                      alignItems: 'center', 
-                      justifyContent: 'center', 
-                      fontWeight: 'bold', 
-                      color: '#000' 
-                    }}>
-                      {dev.username.substring(0, 2).toUpperCase()}
-                    </div>
-                    <div>
-                      <h3 style={{ fontSize: '1.1rem', fontWeight: 600 }}>@{dev.username}</h3>
-                      <span style={{ fontSize: '0.8rem', color: 'var(--primary)' }}>{dev.title}</span>
-                    </div>
-                  </div>
-
-                  <div style={{ display: 'flex', gap: '12px', fontSize: '0.8rem', color: 'var(--text-secondary)', marginBottom: '12px' }}>
-                    <span style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
-                      <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="currentColor" stroke="none" style={{ color: 'var(--warning)' }}><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>
-                      4.9
-                    </span>
-                    <span>• {dev.applicationCount || 0} task hoàn thành</span>
-                  </div>
-
-                  <p style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', marginBottom: '16px', display: '-webkit-box', WebkitLineClamp: 3, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>
-                    {b}
-                  </p>
+              <div key={dev.id} className="glass-panel" style={{ padding: '24px', display: 'flex', flexDirection: 'column', minHeight: '280px' }}>
+                {/* 1. Badges */}
+                <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', marginBottom: '10px' }}>
+                  <span className="badge badge-secondary" style={{ fontSize: '0.7rem' }}>Cung cấp</span>
+                  <span className="badge badge-primary" style={{ fontSize: '0.7rem' }}>Hỗ trợ</span>
                 </div>
 
-                <div>
-                  <div style={{ display: 'flex', gap: '4px', flexWrap: 'wrap', marginBottom: '16px', position: 'relative' }}>
-                    {/* Project Info — Mở rộng khi di chuột */}
-                    {dev.projectName && (
-                      <div
-                        style={{
-                          background: 'rgba(99, 102, 241, 0.15)',
-                          border: '1px solid rgba(99, 102, 241, 0.3)',
-                          borderRadius: '6px',
-                          padding: '6px 10px',
-                          cursor: 'pointer',
-                          transition: 'all 0.2s ease',
-                          fontSize: '0.75rem',
-                          color: 'var(--primary)',
-                          fontWeight: 500
-                        }}
-                        onMouseEnter={() => setHoveredProject(`support-dev-${dev.id}`)}
-                        onMouseLeave={() => setHoveredProject(null)}
-                      >
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
-                          📌 {dev.projectName}
-                          <span style={{ marginLeft: 'auto', fontSize: '0.65rem', color: 'var(--text-muted)' }}>
-                            {hoveredProject === `support-dev-${dev.id}` ? '▲' : '▼'}
-                          </span>
-                        </div>
+                {/* 2. Price */}
+                <div style={{ display: 'flex', gap: '12px', alignItems: 'center', marginBottom: '10px', flexWrap: 'wrap' }}>
+                  <span style={{ fontSize: '1rem', fontWeight: 'bold', color: 'var(--primary)' }}>{dev.price} Pts</span>
+                  {sk.map((skill, idx) => (
+                    <span key={idx} className="badge badge-secondary" style={{ fontSize: '0.65rem' }}>{skill}</span>
+                  ))}
+                </div>
 
-                        {/* Chi tiết mở rộng */}
-                        {hoveredProject === `support-dev-${dev.id}` && dev.projectDescription && (
-                          <div style={{
-                            marginTop: '6px',
-                            paddingTop: '6px',
-                            borderTop: '1px solid rgba(99, 102, 241, 0.2)',
-                            fontSize: '0.75rem',
-                            color: 'var(--text-secondary)',
-                            lineHeight: '1.4'
-                          }}>
-                            {dev.projectDescription}
-                          </div>
-                        )}
-                      </div>
+                {/* 3. Title */}
+                <h3 style={{ fontSize: '1.15rem', marginBottom: '8px', lineHeight: '1.3' }}>@{dev.username} — <a href={`/trade-post/detail?id=${dev.id}`} style={{ color: 'inherit', textDecoration: 'none' }}>{dev.title}</a></h3>
+
+                {/* 4. Project Info */}
+                {dev.projectName && (
+                  <div style={{ marginBottom: '8px', background: 'rgba(99, 102, 241, 0.15)', border: '1px solid rgba(99, 102, 241, 0.3)', borderRadius: '8px', padding: '8px 12px', cursor: 'pointer', transition: 'all 0.2s ease' }}
+                    onMouseEnter={() => setHoveredProject(`support-dev-${dev.id}`)}
+                    onMouseLeave={() => setHoveredProject(null)}
+                  >
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '0.85rem', color: 'var(--primary)', fontWeight: 500 }}>
+                      📌 {dev.projectName}{dev.projectType && <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)', fontWeight: 400 }}>({dev.projectType})</span>}
+                      <span style={{ marginLeft: 'auto', fontSize: '0.7rem', color: 'var(--text-muted)' }}>{hoveredProject === `support-dev-${dev.id}` ? '▲' : '▼'}</span>
+                    </div>
+                    {hoveredProject === `support-dev-${dev.id}` && dev.projectDescription && (
+                      <div style={{ marginTop: '8px', paddingTop: '8px', borderTop: '1px solid rgba(99, 102, 241, 0.2)', fontSize: '0.85rem', color: 'var(--text-secondary)', lineHeight: '1.5' }}>{dev.projectDescription}</div>
                     )}
-                    {sk.map((skill, idx) => (
-                      <span key={idx} className="badge badge-secondary" style={{ fontSize: '0.65rem' }}>{skill}</span>
-                    ))}
+                  </div>
+                )}
+
+                {/* 5. Content */}
+                <div style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', marginBottom: '12px', lineHeight: '1.5', flex: 1 }}>{b}</div>
+
+                {/* 6. Footer */}
+                <div style={{ borderTop: '1px solid var(--border-subtle)', paddingTop: '12px', marginTop: 'auto' }}>
+                  {/* Progress bar */}
+                  <div style={{ marginBottom: '10px' }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.8rem', color: 'var(--text-muted)', marginBottom: '4px' }}>
+                      <span>Đã thuê</span>
+                      <span>{dev.applicationCount || 0} / {dev.applicationLimit}</span>
+                    </div>
+                    <div style={{ width: '100%', height: '6px', background: 'rgba(255,255,255,0.05)', borderRadius: '3px', overflow: 'hidden' }}>
+                      <div style={{ width: `${Math.min(100, Math.round(((dev.applicationCount || 0) / dev.applicationLimit) * 100))}%`, height: '100%', background: 'linear-gradient(90deg, var(--primary) 0%, var(--secondary) 100%)', borderRadius: '3px' }}></div>
+                    </div>
                   </div>
 
-                  <button className="btn btn-secondary btn-sm" style={{ width: '100%' }} onClick={() => handleHireProvider(dev)}>
-                    Liên hệ sửa lỗi ({dev.price} Pts)
-                  </button>
-                  <TradePostActions tradePost={dev} currentUser={currentUser} onActionDone={handleFetchProvisions} />
+                  {/* Action buttons row */}
+                  {currentUser && (
+                    <>
+                      <div style={{ display: 'flex', gap: '8px' }}>
+                        <button className="btn btn-secondary btn-sm" style={{ flex: 1 }} onClick={() => handleHireProvider(dev)}>
+                          Thuê hỗ trợ ({dev.price} Pts)
+                        </button>
+                        <TradePostContactButton tradePost={dev} currentUser={currentUser} onActionDone={handleFetchOffers} />
+                      </div>
+                      <TradePostActions tradePost={dev} currentUser={currentUser} onActionDone={handleFetchOffers} />
+                    </>
+                  )}
                 </div>
               </div>
             );

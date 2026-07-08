@@ -130,6 +130,31 @@ const tradePostsApi = {
   getAvailableActionsBatch(ids) {
     return apiClient.get('/trade-post/available-actions/batch', { params: { ids: ids.join(',') } });
   },
+
+  /**
+   * POST /api/trade-post/{id}/connect-conversation
+   * Tạo cuộc trò chuyện mới và liên kết với bài đăng
+   * @param {Object} body - { conversationName: string }
+   */
+  connectConversation(id, body) {
+    return apiClient.post(`/trade-post/${id}/connect-conversation`, body);
+  },
+
+  /**
+   * DELETE /api/trade-post/{id}/disconnect-conversation
+   * Gỡ liên kết cuộc trò chuyện khỏi bài đăng
+   */
+  disconnectConversation(id) {
+    return apiClient.delete(`/trade-post/${id}/disconnect-conversation`);
+  },
+
+  /**
+   * GET /api/trade-post/{id}/detail
+   * Chi tiết bài đăng kèm participants, applications, tasks, evidence
+   */
+  getDetail(id) {
+    return apiClient.get(`/trade-post/${id}/detail`);
+  },
 };
 
 export default tradePostsApi;

@@ -32,6 +32,7 @@ public class ConversationService implements DtoMapping<Conversation, Conversatio
     private final ValidationUtils validationUtils;
     
     @Override
+    @Transactional
     public ConversationDto toDto(Conversation entity) {
         if (entity == null) {
             return null;
@@ -244,6 +245,12 @@ public class ConversationService implements DtoMapping<Conversation, Conversatio
         newOwner.setIsOwner(true);
         conversationParticipantRepository.save(currentOwner);
         conversationParticipantRepository.save(newOwner);
+    }
+
+    public List<ConversationDto> getMyConversations(Principal principal) {
+        return findByParticipant(principal.getName()).stream()
+                .map(this::toDto)
+                .toList();
     }
 
 }

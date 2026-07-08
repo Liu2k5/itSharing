@@ -19,10 +19,14 @@ import org.springframework.web.bind.annotation.RestController;
 
 import com.exe.itsharing.config.Urls;
 import com.exe.itsharing.dto.trade.TradePostDto;
+import com.exe.itsharing.dto.trade.TradePostDetailDto;
+import com.exe.itsharing.entity.user.User;
 import com.exe.itsharing.enums.TradeBusinessAction;
+import com.exe.itsharing.service.message.ConversationService;
 import com.exe.itsharing.service.task.ApplicationService;
 import com.exe.itsharing.service.trade.TradePostService;
 import com.exe.itsharing.service.trade.TradeService;
+import com.exe.itsharing.service.user.UserService;
 
 import lombok.RequiredArgsConstructor;
 
@@ -34,6 +38,8 @@ public class TradePostController {
     private final TradePostService tradePostService;
     private final ApplicationService applicationService;
     private final TradeService tradeService;
+    private final ConversationService conversationService;
+    private final UserService userService;
 
     @GetMapping("/{postTypeCode}/{typeCode}")
     public List<TradePostDto> getTradePosts(@PathVariable String typeCode, @PathVariable String postTypeCode) {
@@ -69,6 +75,32 @@ public class TradePostController {
                     id -> id,
                     id -> tradeService.getAvailableActions(id)
                 ));
+    }
+
+    /** POST /api/trade-post/{id}/connect-conversation — Tạo + liên kết cuộc trò chuyện */
+    @PostMapping("/{id}/connect-conversation")
+    public Map<String, Object> connectConversation(@PathVariable Long id, @RequestBody Map<String, String> body, Principal principal) {
+        String conversationName = body.get("conversationName");
+        TradePostDto post = tradePostService.toDto(tradePostService.findById(id));
+        User currentUser = userService.findById(principal.getName());
+        User postOwner = userService.findById(post.getUsername());
+
+        var conversation = conversationService.create(conversationName, List.of(postOwner), currentUser);
+        tradePostService.connectConversation(id, conversation.getId());
+
+        return Map.of("conversationId", conversation.getId());
+    }
+
+    /** DELETE /api/trade-post/{id}/disconnect-conversation — Gỡ liên kết cuộc trò chuyện */
+    @DeleteMapping("/{id}/disconnect-conversation")
+    public void disconnectConversation(@PathVariable Long id) {
+        tradePostService.disconnectConversation(id);
+    }
+
+    /** GET /api/trade-post/{id}/detail — Chi tiết bài đăng kèm participants, applications, tasks, evidence */
+    @GetMapping("/{id}/detail")
+    public TradePostDetailDto getDetail(@PathVariable Long id, Principal principal) {
+        return tradePostService.getDetail(id, principal.getName());
     }
 
 }

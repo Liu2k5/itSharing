@@ -11,6 +11,7 @@ import com.exe.itsharing.enums.entity.Role;
 import com.exe.itsharing.interfaces.DtoMapping;
 import com.exe.itsharing.repository.user.RolePermissionRepository;
 
+import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 
 @Service
@@ -19,6 +20,7 @@ public class RolePermissionService implements DtoMapping<RolePermission, RolePer
     private final RolePermissionRepository rolePermissionRepository;
 
     @Override
+    @Transactional
     public RolePermissionDto toDto(RolePermission entity) {
         if (entity == null) {
             return null;
@@ -59,6 +61,8 @@ public class RolePermissionService implements DtoMapping<RolePermission, RolePer
                 Permission.TRADE_POST_UPDATE,
                 Permission.TRADE_POST_DELETE,
                 Permission.APPLICATION,
+                Permission.TASK,
+                Permission.EVIDENCE,
                 Permission.RESOURCE_DOWNLOAD,
             };
             Role adminRole = Role.ADMIN;

@@ -5,6 +5,7 @@ import AppShell, { useAppShell } from '../../AppShell';
 import { tradePostsApi, evidenceApi } from '../../../src/api';
 import TradePostFormOptions from '../TradePostFormOptions';
 import TradePostActions from '../TradePostActions';
+import TradePostContactButton from '../TradePostContactButton';
 
 export default function SurveyPage() {
   return (
@@ -165,6 +166,10 @@ function SurveyView({ currentUser, addNotification, loadingUser }) {
   const handleStartSurvey = (survey) => {
     window.open(survey.url, '_blank');
     setCompletingSurvey(survey);
+  };
+
+  const handleSeeResult = (survey) => {
+    window.open(survey.resultUrl, '_blank');
   };
 
   const handleClaimReward = () => {
@@ -542,127 +547,87 @@ function SurveyView({ currentUser, addNotification, loadingUser }) {
               const isFilled = completedSurveyIds.includes(survey.id);
               const isCompleted = survey.applicationCount >= survey.applicationLimit;
               const progressPercent = Math.min(100, Math.round((survey.applicationCount / survey.applicationLimit) * 100));
-              // const { target: parsedTarget, time: parsedTime } = parseSurveyContent(survey.content);
-              const parsedTime = survey.minutes || 5; // Fallback to 5 minutes if not provided
+              const parsedTime = survey.minutes || 5;
 
               return (
-                <div key={survey.id} className="glass-panel" style={{
-                  padding: '24px',
-                  display: 'flex',
-                  flexDirection: 'column',
-                  justifyContent: 'space-between',
-                  minHeight: '280px',
-                  position: 'relative'
-                }}>
-                  {isFilled && (
-                    <div style={{ position: 'absolute', top: '16px', right: '16px' }}>
-                      <span className="badge badge-success">Đã điền</span>
-                    </div>
-                  )}
-                  {isOwner && (
-                    <div style={{ position: 'absolute', top: '16px', right: '16px' }}>
-                      <span className="badge badge-secondary">Tác giả</span>
-                    </div>
-                  )}
-
-                  <div>
-                    <div style={{ display: 'flex', gap: '8px', alignItems: 'center', marginBottom: '12px' }}>
-                      <span style={{ fontSize: '1.2rem', fontWeight: 'bold', color: 'var(--primary)' }}>
-                        +{survey.price} Pts
-                      </span>
-                      <span style={{ color: 'var(--text-muted)', fontSize: '0.8rem' }}>• {parsedTime} phút</span>
-                    </div>
-
-                    <h3 style={{ fontSize: '1.15rem', marginBottom: '8px', lineHeight: '1.3', paddingRight: '60px' }}>
-                      {survey.title}
-                    </h3>
-
-                    {/* Project Info — Mở rộng khi di chuột */}
-                    {survey.projectName && (
-                      <div
-                        style={{
-                          marginBottom: '8px',
-                          background: 'rgba(99, 102, 241, 0.15)',
-                          border: '1px solid rgba(99, 102, 241, 0.3)',
-                          borderRadius: '8px',
-                          padding: '8px 12px',
-                          cursor: 'pointer',
-                          transition: 'all 0.2s ease'
-                        }}
-                        onMouseEnter={() => setHoveredProject(`request-${survey.id}`)}
-                        onMouseLeave={() => setHoveredProject(null)}
-                      >
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '0.85rem', color: 'var(--primary)', fontWeight: 500 }}>
-                          📌 {survey.projectName}
-                          {survey.projectType && (
-                            <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)', fontWeight: 400 }}>
-                              ({survey.projectType})
-                            </span>
-                          )}
-                          <span style={{ marginLeft: 'auto', fontSize: '0.7rem', color: 'var(--text-muted)' }}>
-                            {hoveredProject === `request-${survey.id}` ? '▲' : '▼'}
-                          </span>
-                        </div>
-
-                        {/* Chi tiết mở rộng */}
-                        {hoveredProject === `request-${survey.id}` && survey.projectDescription && (
-                          <div style={{
-                            marginTop: '8px',
-                            paddingTop: '8px',
-                            borderTop: '1px solid rgba(99, 102, 241, 0.2)',
-                            fontSize: '0.85rem',
-                            color: 'var(--text-secondary)',
-                            lineHeight: '1.5'
-                          }}>
-                            {survey.projectDescription}
-                          </div>
-                        )}
-                      </div>
-                    )}
-
-                    <div style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', marginBottom: '16px' }}>
-                      {survey.content}
-                    </div>
+                <div key={survey.id} className="glass-panel" style={{ padding: '24px', display: 'flex', flexDirection: 'column', minHeight: '300px' }}>
+                  {/* 1. Badges */}
+                  <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', marginBottom: '10px' }}>
+                    <span className="badge badge-primary" style={{ fontSize: '0.7rem' }}>Yêu cầu</span>
+                    <span className="badge badge-secondary" style={{ fontSize: '0.7rem' }}>Khảo sát</span>
+                    {isFilled && <span className="badge badge-success" style={{ fontSize: '0.7rem' }}>Đã điền</span>}
+                    {isOwner && <span className="badge badge-secondary" style={{ fontSize: '0.7rem' }}>Tác giả</span>}
                   </div>
 
-                  <div>
-                    <div style={{ marginBottom: '16px' }}>
+                  {/* 2. Price + Duration + Deadline */}
+                  <div style={{ display: 'flex', gap: '12px', alignItems: 'center', marginBottom: '10px', flexWrap: 'wrap' }}>
+                    <span style={{ fontSize: '1rem', fontWeight: 'bold', color: 'var(--primary)' }}>+{survey.price} Pts</span>
+                    <span style={{ color: 'var(--text-muted)', fontSize: '0.85rem' }}>⏱ {parsedTime} phút</span>
+                  </div>
+
+                  {/* 3. Title */}
+                  <h3 style={{ fontSize: '1.15rem', marginBottom: '8px', lineHeight: '1.3' }}>
+                    <a href={`/trade-post/detail?id=${survey.id}`} style={{ color: 'inherit', textDecoration: 'none' }}>{survey.title}</a>
+                  </h3>
+
+                  {/* 4. Project Info */}
+                  {survey.projectName && (
+                    <div
+                      style={{ marginBottom: '8px', background: 'rgba(99, 102, 241, 0.15)', border: '1px solid rgba(99, 102, 241, 0.3)', borderRadius: '8px', padding: '8px 12px', cursor: 'pointer', transition: 'all 0.2s ease' }}
+                      onMouseEnter={() => setHoveredProject(`request-${survey.id}`)}
+                      onMouseLeave={() => setHoveredProject(null)}
+                    >
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '0.85rem', color: 'var(--primary)', fontWeight: 500 }}>
+                        📌 {survey.projectName}
+                        {survey.projectType && <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)', fontWeight: 400 }}>({survey.projectType})</span>}
+                        <span style={{ marginLeft: 'auto', fontSize: '0.7rem', color: 'var(--text-muted)' }}>{hoveredProject === `request-${survey.id}` ? '▲' : '▼'}</span>
+                      </div>
+                      {hoveredProject === `request-${survey.id}` && survey.projectDescription && (
+                        <div style={{ marginTop: '8px', paddingTop: '8px', borderTop: '1px solid rgba(99, 102, 241, 0.2)', fontSize: '0.85rem', color: 'var(--text-secondary)', lineHeight: '1.5' }}>{survey.projectDescription}</div>
+                      )}
+                    </div>
+                  )}
+
+                  {/* 5. Content */}
+                  <div style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', marginBottom: '12px', lineHeight: '1.5', flex: 1 }}>{survey.content}</div>
+
+                  {/* 6. Footer */}
+                  <div style={{ borderTop: '1px solid var(--border-subtle)', paddingTop: '12px', marginTop: 'auto' }}>
+                    {/* Progress bar */}
+                    <div style={{ marginBottom: '10px' }}>
                       <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.8rem', color: 'var(--text-muted)', marginBottom: '4px' }}>
                         <span>Đã thu thập</span>
                         <span>{survey.applicationCount} / {survey.applicationLimit}</span>
                       </div>
                       <div style={{ width: '100%', height: '6px', background: 'rgba(255,255,255,0.05)', borderRadius: '3px', overflow: 'hidden' }}>
-                        <div style={{
-                          width: `${progressPercent}%`,
-                          height: '100%',
-                          background: 'linear-gradient(90deg, var(--primary) 0%, var(--secondary) 100%)',
-                          borderRadius: '3px'
-                        }}></div>
+                        <div style={{ width: `${progressPercent}%`, height: '100%', background: 'linear-gradient(90deg, var(--primary) 0%, var(--secondary) 100%)', borderRadius: '3px' }}></div>
                       </div>
                     </div>
 
-                    {isOwner ? (
-                      <button className="btn btn-outline btn-sm" style={{ width: '100%' }} disabled>
-                        Xem kết quả khảo sát
-                      </button>
-                    ) : isFilled ? (
-                      <button className="btn btn-outline btn-sm" style={{ width: '100%' }} disabled>
-                        Đã hoàn thành
-                      </button>
-                    ) : isCompleted ? (
-                      <button className="btn btn-outline btn-sm" style={{ width: '100%' }} disabled>
-                        Khảo sát đã đủ
-                      </button>
-                    ) : (
-                      <button 
-                        className="btn btn-primary btn-sm" 
-                        style={{ width: '100%' }}
-                        onClick={() => handleStartSurvey(survey)}
-                      >
-                        Làm khảo sát
-                      </button>
+                    {/* Action buttons row */}
+                    {currentUser && (
+                      <>
+                        <div style={{ display: 'flex', gap: '8px' }}>
+                          {isOwner ? (
+                            <button className="btn btn-outline btn-sm" style={{ flex: 1 }} onClick={() => handleSeeResult(survey)}>
+                              Xem kết quả
+                            </button>
+                          ) : isFilled ? (
+                            <button className="btn btn-outline btn-sm" style={{ flex: 1 }} disabled>
+                              Đã hoàn thành
+                            </button>
+                          ) : isCompleted ? (
+                            <button className="btn btn-outline btn-sm" style={{ flex: 1 }} disabled>
+                              Đã đủ
+                            </button>
+                          ) : (
+                            <button className="btn btn-primary btn-sm" style={{ flex: 1 }} onClick={() => handleStartSurvey(survey)}>Làm khảo sát</button>
+                          )}
+                          <TradePostContactButton tradePost={survey} currentUser={currentUser} onActionDone={handleFetchSurveyRequests} />
+                        </div>
+                        <TradePostActions tradePost={survey} currentUser={currentUser} onActionDone={handleFetchSurveyRequests} />
+                      </>
                     )}
-                    <TradePostActions tradePost={survey} currentUser={currentUser} onActionDone={handleFetchSurveyRequests} />
                   </div>
                 </div>
               );
@@ -674,82 +639,68 @@ function SurveyView({ currentUser, addNotification, loadingUser }) {
           {surveyOffers.map((prov) => {
             const isOwner = prov.username === currentUser.username;
             return (
-              <div key={prov.id} className="glass-panel" style={{ padding: '24px', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', minHeight: '250px' }}>
-                <div>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '12px' }}>
-                    <span className="badge badge-secondary" style={{ fontSize: '0.7rem' }}>Dịch vụ Khảo sát</span>
-                    <span style={{ color: 'var(--secondary)', fontWeight: 'bold', fontSize: '1.2rem' }}>{prov.price} Pts</span>
-                  </div>
-
-                  <h3 style={{ fontSize: '1.2rem', marginBottom: '8px' }}>{prov.title}</h3>
-                  
-                  {/* Project Info — Mở rộng khi di chuột */}
-                  {prov.projectName && (
-                    <div
-                      style={{
-                        marginBottom: '8px',
-                        background: 'rgba(99, 102, 241, 0.15)',
-                        border: '1px solid rgba(99, 102, 241, 0.3)',
-                        borderRadius: '8px',
-                        padding: '8px 12px',
-                        cursor: 'pointer',
-                        transition: 'all 0.2s ease'
-                      }}
-                      onMouseEnter={() => setHoveredProject(`offer-${prov.id}`)}
-                      onMouseLeave={() => setHoveredProject(null)}
-                    >
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '0.85rem', color: 'var(--primary)', fontWeight: 500 }}>
-                        📌 {prov.projectName}
-                        {prov.projectType && (
-                          <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)', fontWeight: 400 }}>
-                            ({prov.projectType})
-                          </span>
-                        )}
-                        <span style={{ marginLeft: 'auto', fontSize: '0.7rem', color: 'var(--text-muted)' }}>
-                          {hoveredProject === `offer-${prov.id}` ? '▲' : '▼'}
-                        </span>
-                      </div>
-
-                      {/* Chi tiết mở rộng */}
-                      {hoveredProject === `offer-${prov.id}` && prov.projectDescription && (
-                        <div style={{
-                          marginTop: '8px',
-                          paddingTop: '8px',
-                          borderTop: '1px solid rgba(99, 102, 241, 0.2)',
-                          fontSize: '0.85rem',
-                          color: 'var(--text-secondary)',
-                          lineHeight: '1.5'
-                        }}>
-                          {prov.projectDescription}
-                        </div>
-                      )}
-                    </div>
-                  )}
-                  
-                  <p style={{ fontSize: '0.9rem', color: 'var(--text-secondary)', marginBottom: '16px' }}>{prov.content}</p>
+              <div key={prov.id} className="glass-panel" style={{ padding: '24px', display: 'flex', flexDirection: 'column', minHeight: '280px' }}>
+                {/* 1. Badges */}
+                <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', marginBottom: '10px' }}>
+                  <span className="badge badge-secondary" style={{ fontSize: '0.7rem' }}>Cung cấp</span>
+                  <span className="badge badge-primary" style={{ fontSize: '0.7rem' }}>Khảo sát</span>
                 </div>
 
-                <div style={{ 
-                  display: 'flex', 
-                  justifyContent: 'space-between', 
-                  alignItems: 'center', 
-                  borderTop: '1px solid var(--border-subtle)', 
-                  paddingTop: '16px',
-                  marginTop: '16px' 
-                }}>
-                  <div style={{ fontSize: '0.85rem', color: 'var(--text-muted)' }}>
-                    Cung cấp bởi: <strong style={{ color: 'var(--text-primary)' }}>@{prov.username}</strong> •{' '}
-                    <span>Giới hạn: {prov.applicationLimit} phản hồi</span>
-                  </div>
+                {/* 2. Price + Deadline */}
+                <div style={{ display: 'flex', gap: '12px', alignItems: 'center', marginBottom: '10px', flexWrap: 'wrap' }}>
+                  <span style={{ fontSize: '1rem', fontWeight: 'bold', color: 'var(--primary)' }}>{prov.price} Pts</span>
+                </div>
 
-                  <button 
-                    className="btn btn-secondary btn-sm"
-                    onClick={() => handleHireProvider(prov)}
+                {/* 3. Title */}
+                <h3 style={{ fontSize: '1.15rem', marginBottom: '8px', lineHeight: '1.3' }}><a href={`/trade-post/detail?id=${prov.id}`} style={{ color: 'inherit', textDecoration: 'none' }}>{prov.title}</a></h3>
+
+                {/* 4. Project Info */}
+                {prov.projectName && (
+                  <div
+                    style={{ marginBottom: '8px', background: 'rgba(99, 102, 241, 0.15)', border: '1px solid rgba(99, 102, 241, 0.3)', borderRadius: '8px', padding: '8px 12px', cursor: 'pointer', transition: 'all 0.2s ease' }}
+                    onMouseEnter={() => setHoveredProject(`offer-${prov.id}`)}
+                    onMouseLeave={() => setHoveredProject(null)}
                   >
-                    {isOwner ? 'Quản lý dịch vụ' : 'Liên hệ thuê'}
-                  </button>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '0.85rem', color: 'var(--primary)', fontWeight: 500 }}>
+                      📌 {prov.projectName}
+                      {prov.projectType && <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)', fontWeight: 400 }}>({prov.projectType})</span>}
+                      <span style={{ marginLeft: 'auto', fontSize: '0.7rem', color: 'var(--text-muted)' }}>{hoveredProject === `offer-${prov.id}` ? '▲' : '▼'}</span>
+                    </div>
+                    {hoveredProject === `offer-${prov.id}` && prov.projectDescription && (
+                      <div style={{ marginTop: '8px', paddingTop: '8px', borderTop: '1px solid rgba(99, 102, 241, 0.2)', fontSize: '0.85rem', color: 'var(--text-secondary)', lineHeight: '1.5' }}>{prov.projectDescription}</div>
+                    )}
+                  </div>
+                )}
+
+                {/* 5. Content */}
+                <div style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', marginBottom: '12px', lineHeight: '1.5', flex: 1 }}>{prov.content}</div>
+
+                {/* 6. Footer */}
+                <div style={{ borderTop: '1px solid var(--border-subtle)', paddingTop: '12px', marginTop: 'auto' }}>
+                  {/* Progress bar */}
+                  <div style={{ marginBottom: '10px' }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.8rem', color: 'var(--text-muted)', marginBottom: '4px' }}>
+                      <span>Đã thuê</span>
+                      <span>{prov.applicationCount} / {prov.applicationLimit}</span>
+                    </div>
+                    <div style={{ width: '100%', height: '6px', background: 'rgba(255,255,255,0.05)', borderRadius: '3px', overflow: 'hidden' }}>
+                      <div style={{ width: `${Math.min(100, Math.round((prov.applicationCount / prov.applicationLimit) * 100))}%`, height: '100%', background: 'linear-gradient(90deg, var(--primary) 0%, var(--secondary) 100%)', borderRadius: '3px' }}></div>
+                    </div>
+                  </div>
+
+                  {/* Action buttons row */}
+                  {currentUser && (
+                    <>
+                      <div style={{ display: 'flex', gap: '8px' }}>
+                        <button className="btn btn-secondary btn-sm" style={{ flex: 1 }} onClick={() => handleHireProvider(prov)}>
+                          {isOwner ? 'Quản lý' : 'Thuê dịch vụ'}
+                        </button>
+                        <TradePostContactButton tradePost={prov} currentUser={currentUser} onActionDone={handleFetchOffers} />
+                      </div>
+                      <TradePostActions tradePost={prov} currentUser={currentUser} onActionDone={handleFetchOffers} />
+                    </>
+                  )}
                 </div>
-                <TradePostActions tradePost={prov} currentUser={currentUser} onActionDone={handleFetchOffers} />
               </div>
             );
           })}

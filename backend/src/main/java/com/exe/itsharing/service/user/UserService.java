@@ -31,6 +31,7 @@ public class UserService implements UserDetailsService, DtoMapping<User, UserDto
     private final ValidationUtils validationUtils;
 
     @Override
+    @Transactional
     public UserDto toDto(User entity) {
         if (entity == null) {
             return null;

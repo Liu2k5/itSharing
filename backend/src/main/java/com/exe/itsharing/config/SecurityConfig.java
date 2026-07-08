@@ -89,8 +89,8 @@ public class SecurityConfig {
 
                     .requestMatchers(Urls.APPLICATION + "/**", Urls.API + Urls.APPLICATION + "/**").hasAuthority(Permission.APPLICATION.name())
                     .requestMatchers(Urls.TASK + "/**", Urls.API + Urls.TASK + "/**").hasAuthority(Permission.TASK.name())
-                    .requestMatchers(Urls.RESOURCE + "/**", Urls.API + Urls.RESOURCE + "/**").hasAuthority(Permission.RESOURCE_DOWNLOAD.name())
                     .requestMatchers(Urls.EVIDENCE + "/**", Urls.API + Urls.EVIDENCE + "/**").hasAuthority(Permission.EVIDENCE.name())
+                    .requestMatchers(Urls.RESOURCE + "/**", Urls.API + Urls.RESOURCE + "/**").hasAuthority(Permission.RESOURCE_DOWNLOAD.name())
 
 
                     .anyRequest().authenticated()

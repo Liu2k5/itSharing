@@ -4,6 +4,7 @@ import java.io.Serializable;
 import java.time.LocalDateTime;
 import java.util.List;
 
+import com.exe.itsharing.entity.message.Conversation;
 import com.exe.itsharing.entity.project.Project;
 import com.exe.itsharing.entity.skill.Skill;
 import com.exe.itsharing.entity.user.User;
@@ -53,6 +54,8 @@ public class TradePost implements Serializable {
 
     private String url;
 
+    private String resultUrl;
+
     private Integer minutes;
 
     @ManyToOne
@@ -69,6 +72,10 @@ public class TradePost implements Serializable {
 
     @OneToMany(cascade = {jakarta.persistence.CascadeType.MERGE, jakarta.persistence.CascadeType.REMOVE, jakarta.persistence.CascadeType.REFRESH, jakarta.persistence.CascadeType.DETACH}, orphanRemoval = true, fetch = FetchType.EAGER)
     private List<TradeResource> tradeResource;
+
+    @ManyToOne
+    @JoinColumn(name = "conversation_id")
+    private Conversation conversation;
 
     private Boolean approved;
 

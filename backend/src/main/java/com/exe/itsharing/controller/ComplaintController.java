@@ -27,9 +27,7 @@ public class ComplaintController {
 
     @GetMapping
     public List<ComplaintDto> getComplaints() {
-        return complaintService.findAll().stream()
-                .map(complaintService::toDto)
-                .toList();
+        return complaintService.getComplaints();
     }
 
     @PostMapping
@@ -46,8 +44,6 @@ public class ComplaintController {
     public void deleteComplaint(@PathVariable Long complaintId, Principal principal) {
         complaintService.delete(complaintId, principal);
     }
-
-
 
     @GetMapping("/{complaintId}")
     public ComplaintDto getComplaintById(@PathVariable Long complaintId) {

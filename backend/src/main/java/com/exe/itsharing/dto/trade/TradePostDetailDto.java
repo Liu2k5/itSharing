@@ -1,0 +1,41 @@
+package com.exe.itsharing.dto.trade;
+
+import java.util.List;
+
+import com.exe.itsharing.dto.task.ApplicationDto;
+import com.exe.itsharing.dto.task.EvidenceDto;
+import com.exe.itsharing.dto.task.TaskDto;
+import com.exe.itsharing.enums.TradeBusinessStep;
+
+import lombok.AllArgsConstructor;
+import lombok.Builder;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
+
+@Builder
+@Getter
+@Setter
+@NoArgsConstructor
+@AllArgsConstructor
+public class TradePostDetailDto {
+    private TradePostDto tradePost;
+    private List<TradeParticipantDto> participants;
+    private boolean isOwner;
+    private String currentUsername;
+
+    @Builder
+    @Getter
+    @Setter
+    @NoArgsConstructor
+    @AllArgsConstructor
+    public static class TradeParticipantDto {
+        private String username;
+        private String userFullName;
+        private Long tradeId;
+        private TradeBusinessStep businessStep;
+        private ApplicationDto application;
+        private List<TaskDto> tasks;
+        private List<EvidenceDto> evidence;
+    }
+}

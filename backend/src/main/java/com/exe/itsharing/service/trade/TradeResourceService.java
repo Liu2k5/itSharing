@@ -11,6 +11,7 @@ import com.exe.itsharing.enums.entity.AttachmentPaymentType;
 import com.exe.itsharing.interfaces.DtoMapping;
 import com.exe.itsharing.repository.trade.TradeResourceRepository;
 
+import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 
 @Service
@@ -19,6 +20,7 @@ public class TradeResourceService implements DtoMapping<TradeResource, TradeReso
     private final TradeResourceRepository attachmentRepository;
 
     @Override
+    @Transactional
     public TradeResourceDto toDto(TradeResource entity) {
         if (entity == null) {
             return null;

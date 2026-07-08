@@ -19,6 +19,7 @@ import com.exe.itsharing.repository.trade.TradeRepository;
 import com.exe.itsharing.util.SafeUtils;
 import com.exe.itsharing.util.ValidationUtils;
 
+import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 
 @Service
@@ -32,6 +33,7 @@ public class TradeBusinessService implements DtoMapping<TradeBusiness, TradeBusi
     private final ValidationUtils validationUtils;
 
     @Override
+    @Transactional
     public TradeBusinessDto toDto(TradeBusiness entity) {
         if (entity == null) {
             return null;

@@ -28,6 +28,7 @@ public class UserSkillService implements DtoMapping<UserSkill, UserSkillDto> {
     private final SafeUtils safeUtils;
 
     @Override
+    @Transactional
     public UserSkillDto toDto(UserSkill entity) {
         if (entity == null) {
             return null;

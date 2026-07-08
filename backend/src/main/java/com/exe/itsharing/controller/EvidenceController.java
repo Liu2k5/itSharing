@@ -22,9 +22,9 @@ import lombok.RequiredArgsConstructor;
 public class EvidenceController {
     private final EvidenceService evidenceService;
 
-    @GetMapping
-    public List<EvidenceDto> getEvidences() {
-        return evidenceService.findAll().stream().map(evidenceService::toDto).toList();
+    @GetMapping("/{tradePostId}")
+    public List<EvidenceDto> getEvidences(@PathVariable Long tradePostId, Principal principal) {
+        return evidenceService.getEvidences(tradePostId, principal);
     }
 
     @PostMapping("/{tradePostId}")

@@ -30,9 +30,7 @@ public class CategorySkillController {
 
     @GetMapping("/category")
     public List<CategoryDto> getCategories() {
-        return categoryService.findAll().stream()
-                .map(categoryService::toDto)
-                .toList();
+        return categoryService.getCategories();
     }
 
     @GetMapping("/category/{id}")
@@ -59,9 +57,7 @@ public class CategorySkillController {
 
     @GetMapping("/skill")
     public List<SkillDto> getSkills() {
-        return skillService.findAll().stream()
-                .map(skillService::toDto)
-                .toList();
+        return skillService.getSkills();
     }
 
     @GetMapping("/skill/{id}")

@@ -2,20 +2,36 @@ package com.exe.itsharing.service.trade;
 
 import java.security.Principal;
 import java.util.List;
+import java.util.Optional;
 
 import org.springframework.stereotype.Service;
 
 import com.exe.itsharing.dto.trade.TradeResourceDto;
 import com.exe.itsharing.dto.trade.TradePostDto;
+import com.exe.itsharing.dto.trade.TradePostDetailDto;
+import com.exe.itsharing.dto.trade.TradePostDetailDto.TradeParticipantDto;
+import com.exe.itsharing.entity.message.Conversation;
+import com.exe.itsharing.entity.message.ConversationParticipant;
 import com.exe.itsharing.entity.project.Project;
 import com.exe.itsharing.entity.skill.Skill;
+import com.exe.itsharing.entity.task.Application;
+import com.exe.itsharing.entity.task.ApplicationId;
+import com.exe.itsharing.entity.task.Evidence;
+import com.exe.itsharing.entity.task.Task;
+import com.exe.itsharing.entity.trade.Trade;
 import com.exe.itsharing.entity.trade.TradeResource;
 import com.exe.itsharing.entity.trade.TradePost;
 import com.exe.itsharing.entity.user.User;
 import com.exe.itsharing.enums.entity.TradePostType;
 import com.exe.itsharing.enums.entity.TradeType;
 import com.exe.itsharing.interfaces.DtoMapping;
+import com.exe.itsharing.repository.message.ConversationParticipantRepository;
+import com.exe.itsharing.repository.message.ConversationRepository;
 import com.exe.itsharing.repository.trade.TradePostRepository;
+import com.exe.itsharing.repository.trade.TradeRepository;
+import com.exe.itsharing.repository.task.ApplicationRepository;
+import com.exe.itsharing.repository.task.EvidenceRepository;
+import com.exe.itsharing.repository.task.TaskRepository;
 import com.exe.itsharing.service.project.ProjectService;
 import com.exe.itsharing.service.skill.SkillService;
 import com.exe.itsharing.service.user.UserService;
@@ -36,9 +52,16 @@ public class TradePostService implements DtoMapping<TradePost, TradePostDto> {
     private final ProjectService projectService;
     private final ValidationUtils validationUtils;
     private final TradeResourceService tradeResourceService;
+    private final ConversationRepository conversationRepository;
+    private final ConversationParticipantRepository conversationParticipantRepository;
+    private final TradeRepository tradeRepository;
+    private final TaskRepository taskRepository;
+    private final EvidenceRepository evidenceRepository;
+    private final ApplicationRepository applicationRepository;
     private final SafeUtils safeUtils;
 
     @Override
+    @Transactional
     public TradePostDto toDto(TradePost entity) {
         if (entity == null) {
             return null;
@@ -56,12 +79,14 @@ public class TradePostService implements DtoMapping<TradePost, TradePostDto> {
                 .title(entity.getTitle())
                 .content(entity.getContent())
                 .url(entity.getUrl())
+                .resultUrl(entity.getResultUrl())
                 .projectId(safeUtils.safe(() -> entity.getProject().getId()))
                 .deadline(entity.getDeadline())
                 .applicationLimit(entity.getApplicationLimit())
                 .applicationCount(entity.getApplicationCount())
                 .price(entity.getPrice())
                 .tradeResource(tradeResourceDtos)
+                .conversationId(safeUtils.safe(() -> entity.getConversation().getId()))
                 .approved(entity.getApproved())
                 .createdAt(entity.getCreatedAt())
                 .userFullName(safeUtils.safe(() -> entity.getUser().getFullname()))
@@ -105,6 +130,7 @@ public class TradePostService implements DtoMapping<TradePost, TradePostDto> {
                 .title(dto.getTitle())
                 .content(dto.getContent())
                 .url(dto.getUrl())
+                .resultUrl(dto.getResultUrl())
                 .minutes(dto.getMinutes())
                 .project(project)
                 .deadline(dto.getDeadline())
@@ -427,6 +453,101 @@ public class TradePostService implements DtoMapping<TradePost, TradePostDto> {
 
     public boolean existsById(Long tradePostId) {
         return tradePostRepository.existsById(tradePostId);
+    }
+
+    @Transactional
+    public TradePostDetailDto getDetail(Long tradePostId, String currentUsername) {
+        TradePost post = validationUtils.checkExists(tradePostId, tradePostRepository, "TradePost not found: " + tradePostId);
+        TradePostDto postDto = toDto(post);
+        boolean isOwner = post.getUser().getUsername().equals(currentUsername);
+
+        List<Trade> trades = tradeRepository.findAllByTradePost_Id(tradePostId);
+        List<TradeParticipantDto> participants = trades.stream().map(trade -> {
+            // The other participant (not the post owner)
+            User participantUser = isOwner ? trade.getToUser() : trade.getFromUser();
+
+            Optional<Application> appOpt = applicationRepository.findById(
+                ApplicationId.builder()
+                    .username(participantUser.getUsername())
+                    .postId(tradePostId)
+                    .build()
+            );
+
+            List<Task> tasks = taskRepository.findByTrade_Id(trade.getId());
+            List<Evidence> evidenceList = evidenceRepository.findByTrade_Id(trade.getId());
+
+            com.exe.itsharing.dto.task.ApplicationDto appDto = null;
+            if (appOpt.isPresent()) {
+                Application a = appOpt.get();
+                appDto = com.exe.itsharing.dto.task.ApplicationDto.builder()
+                    .applicantUsername(a.getApplicant().getUsername())
+                    .postId(a.getPost().getId())
+                    .message(a.getMessage())
+                    .price(a.getPrice())
+                    .deadline(a.getDeadline())
+                    .approved(a.getApproved())
+                    .createdAt(a.getCreatedAt())
+                    .applicantFullname(a.getApplicant().getFullname())
+                    .postTitle(a.getPost().getTitle())
+                    .build();
+            }
+
+            return TradeParticipantDto.builder()
+                .username(participantUser.getUsername())
+                .userFullName(participantUser.getFullname())
+                .tradeId(trade.getId())
+                .businessStep(trade.getBusinessStep())
+                .application(appDto)
+                .tasks(tasks.stream().map(task -> com.exe.itsharing.dto.task.TaskDto.builder()
+                    .id(task.getId())
+                    .tradeId(task.getTrade() != null ? task.getTrade().getId() : null)
+                    .price(task.getPrice())
+                    .deadline(task.getDeadline())
+                    .approved(task.getApproved())
+                    .createdAt(task.getCreatedAt())
+                    .build()).toList())
+                .evidence(evidenceList.stream().map(ev -> com.exe.itsharing.dto.task.EvidenceDto.builder()
+                    .id(ev.getId())
+                    .tradeId(ev.getTrade() != null ? ev.getTrade().getId() : null)
+                    .submittedAt(ev.getSubmittedAt())
+                    .build()).toList())
+                .build();
+        }).toList();
+
+        return TradePostDetailDto.builder()
+            .tradePost(postDto)
+            .participants(participants)
+            .isOwner(isOwner)
+            .currentUsername(currentUsername)
+            .build();
+    }
+
+    public Conversation connectConversation(Long tradePostId, Long conversationId) {
+        TradePost tradePost = validationUtils.checkExists(
+                tradePostId, tradePostRepository, "TradePost not found: " + tradePostId);
+        Conversation conversation = validationUtils.checkExists(
+                conversationId, conversationRepository, "Conversation not found: " + conversationId);
+        List<ConversationParticipant> conversationParticipants = conversationParticipantRepository.findByConversation_Id(conversation.getId());
+        List<User> participants = conversationParticipants.stream()
+                .map(ConversationParticipant::getUser)
+                .toList();
+        User tradePostOwner = tradePost.getUser();
+        if (!participants.contains(tradePostOwner)) {
+            conversationParticipantRepository.save(ConversationParticipant.builder()
+                    .conversation(conversation)
+                    .user(tradePostOwner)
+                    .build());
+        }
+        tradePost.setConversation(conversation);
+        tradePostRepository.save(tradePost);
+        return conversation;
+    }
+
+    public void disconnectConversation(Long tradePostId) {
+        TradePost tradePost = validationUtils.checkExists(
+                tradePostId, tradePostRepository, "TradePost not found: " + tradePostId);
+        tradePost.setConversation(null);
+        tradePostRepository.save(tradePost);
     }
 
 }

@@ -34,6 +34,7 @@ public class ProjectService implements DtoMapping<Project, ProjectDto> {    priv
     private final SafeUtils safeUtils;
 
     @Override
+    @Transactional
     public ProjectDto toDto(Project entity) {
         if (entity == null) {
             return null;

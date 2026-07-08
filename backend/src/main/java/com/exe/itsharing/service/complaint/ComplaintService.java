@@ -29,6 +29,7 @@ public class ComplaintService implements DtoMapping<Complaint, ComplaintDto> {
     private final SafeUtils safeUtils;
 
     @Override
+    @Transactional
     public ComplaintDto toDto(Complaint entity) {
         if (entity == null) {
             return null;
@@ -85,5 +86,12 @@ public class ComplaintService implements DtoMapping<Complaint, ComplaintDto> {
 
     public Complaint findById(Long complaintId) {
         return validationUtils.checkExists(complaintId, complaintRepository, "Khong tìm thấy khiếu nại: " + complaintId);
+    }
+
+    @Transactional
+    public List<ComplaintDto> getComplaints() {
+        return complaintRepository.findAll().stream()
+                .map(this::toDto)
+                .toList();
     }
 }
