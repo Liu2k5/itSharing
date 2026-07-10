@@ -6,6 +6,7 @@ import { tradePostsApi } from '../../../src/api';
 import TradePostFormOptions from '../TradePostFormOptions';
 import TradePostActions from '../TradePostActions';
 import TradePostContactButton from '../TradePostContactButton';
+import RelatedProject from '../RelatedProject';
 
 export default function CollaborationPage() {
   return (
@@ -24,7 +25,7 @@ function CollaborationView({ currentUser, addNotification, loadingUser }) {
   const [activeSubTab, setActiveSubTab] = useState('requests'); // requests, Offers
   const [showRequestForm, setShowRequestForm] = useState(false);
   const [showOfferForm, setShowOfferForm] = useState(false);
-  const [hoveredProject, setHoveredProject] = useState(null); // Track hovered project
+
 
   const [collaborationRequests, setCollaborationRequests] = useState([]);
   const [collaborationOffers, setCollaborationOffers] = useState([]);
@@ -408,6 +409,7 @@ function CollaborationView({ currentUser, addNotification, loadingUser }) {
                 <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', marginBottom: '10px' }}>
                   <span className="badge badge-primary" style={{ fontSize: '0.7rem' }}>Yêu cầu</span>
                   <span className="badge badge-secondary" style={{ fontSize: '0.7rem' }}>Cộng tác</span>
+                  <a href={`/trade-post/detail?id=${req.id}`} style={{ textDecoration: 'none' }}><span className="badge" style={{ background: 'rgba(99, 102, 241, 0.15)', color: 'var(--primary)', border: '1px solid rgba(99, 102, 241, 0.3)', fontSize: '0.65rem', cursor: 'pointer' }}>📋 Chi tiết</span></a>
                 </div>
 
                 {/* 2. Price */}
@@ -419,20 +421,7 @@ function CollaborationView({ currentUser, addNotification, loadingUser }) {
                 <h3 style={{ fontSize: '1.15rem', marginBottom: '8px', lineHeight: '1.3' }}><a href={`/trade-post/detail?id=${req.id}`} style={{ color: 'inherit', textDecoration: 'none' }}>{req.title}</a></h3>
 
                 {/* 4. Project Info */}
-                {req.projectName && (
-                  <div style={{ marginBottom: '8px', background: 'rgba(99, 102, 241, 0.15)', border: '1px solid rgba(99, 102, 241, 0.3)', borderRadius: '8px', padding: '8px 12px', cursor: 'pointer', transition: 'all 0.2s ease' }}
-                    onMouseEnter={() => setHoveredProject(`collaboration-req-${req.id}`)}
-                    onMouseLeave={() => setHoveredProject(null)}
-                  >
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '0.85rem', color: 'var(--primary)', fontWeight: 500 }}>
-                      📌 {req.projectName}{req.projectType && <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)', fontWeight: 400 }}>({req.projectType})</span>}
-                      <span style={{ marginLeft: 'auto', fontSize: '0.7rem', color: 'var(--text-muted)' }}>{hoveredProject === `collaboration-req-${req.id}` ? '▲' : '▼'}</span>
-                    </div>
-                    {hoveredProject === `collaboration-req-${req.id}` && req.projectDescription && (
-                      <div style={{ marginTop: '8px', paddingTop: '8px', borderTop: '1px solid rgba(99, 102, 241, 0.2)', fontSize: '0.85rem', color: 'var(--text-secondary)', lineHeight: '1.5' }}>{req.projectDescription}</div>
-                    )}
-                  </div>
-                )}
+                <RelatedProject tradePost={req} expandable />
 
                 {/* 5. Content */}
                 <div style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', marginBottom: '12px', lineHeight: '1.5', flex: 1 }}>{req.content}</div>
@@ -481,6 +470,7 @@ function CollaborationView({ currentUser, addNotification, loadingUser }) {
                 <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', marginBottom: '10px' }}>
                   <span className="badge badge-secondary" style={{ fontSize: '0.7rem' }}>Cung cấp</span>
                   <span className="badge badge-primary" style={{ fontSize: '0.7rem' }}>Cộng tác</span>
+                  <a href={`/trade-post/detail?id=${dev.id}`} style={{ textDecoration: 'none' }}><span className="badge" style={{ background: 'rgba(99, 102, 241, 0.15)', color: 'var(--primary)', border: '1px solid rgba(99, 102, 241, 0.3)', fontSize: '0.65rem', cursor: 'pointer' }}>📋 Chi tiết</span></a>
                 </div>
 
                 {/* 2. Price + Skills */}
@@ -495,20 +485,7 @@ function CollaborationView({ currentUser, addNotification, loadingUser }) {
                 <h3 style={{ fontSize: '1.15rem', marginBottom: '8px', lineHeight: '1.3' }}>@{dev.username} — <a href={`/trade-post/detail?id=${dev.id}`} style={{ color: 'inherit', textDecoration: 'none' }}>{dev.title}</a></h3>
 
                 {/* 4. Project Info */}
-                {dev.projectName && (
-                  <div style={{ marginBottom: '8px', background: 'rgba(99, 102, 241, 0.15)', border: '1px solid rgba(99, 102, 241, 0.3)', borderRadius: '8px', padding: '8px 12px', cursor: 'pointer', transition: 'all 0.2s ease' }}
-                    onMouseEnter={() => setHoveredProject(`collaboration-dev-${dev.id}`)}
-                    onMouseLeave={() => setHoveredProject(null)}
-                  >
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '0.85rem', color: 'var(--primary)', fontWeight: 500 }}>
-                      📌 {dev.projectName}{dev.projectType && <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)', fontWeight: 400 }}>({dev.projectType})</span>}
-                      <span style={{ marginLeft: 'auto', fontSize: '0.7rem', color: 'var(--text-muted)' }}>{hoveredProject === `collaboration-dev-${dev.id}` ? '▲' : '▼'}</span>
-                    </div>
-                    {hoveredProject === `collaboration-dev-${dev.id}` && dev.projectDescription && (
-                      <div style={{ marginTop: '8px', paddingTop: '8px', borderTop: '1px solid rgba(99, 102, 241, 0.2)', fontSize: '0.85rem', color: 'var(--text-secondary)', lineHeight: '1.5' }}>{dev.projectDescription}</div>
-                    )}
-                  </div>
-                )}
+                <RelatedProject tradePost={dev} expandable />
 
                 {/* 5. Content */}
                 <div style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', marginBottom: '12px', lineHeight: '1.5', flex: 1 }}>{b}</div>

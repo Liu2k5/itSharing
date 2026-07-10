@@ -155,13 +155,10 @@ public class ApplicationService implements DtoMapping<Application, ApplicationDt
             tradePost.setApplicationCount(tradePost.getApplicationCount() + 1);
             tradePostService.save(tradePost);
 
-            Trade trade = tradeService.createIfYetAndReturn(tradePostId, principal);
-            TradeBusinessStep currentStep = trade.getBusinessStep();
-
             tradeService.updateTradeBusinessStep(
                 tradePostId, 
-                currentStep, 
-                TradeBusinessAction.SEND_APPLICATION
+                TradeBusinessAction.SEND_APPLICATION,
+                principal
             );
 
         } catch (Exception e) {
@@ -198,13 +195,10 @@ public class ApplicationService implements DtoMapping<Application, ApplicationDt
             tradePost.setApplicationCount(yesOrNo ? tradePost.getApplicationCount() - 1 : tradePost.getApplicationCount());
             tradePostService.save(tradePost);
 
-            Trade trade = tradeService.createIfYetAndReturn(tradePost.getId(), principal);
-            TradeBusinessStep currentStep = trade.getBusinessStep();
-
             tradeService.updateTradeBusinessStep(
                 tradePost.getId(), 
-                currentStep, 
-                (yesOrNo ? TradeBusinessAction.APPROVE_APPLICATION : TradeBusinessAction.REJECT_APPLICATION)
+                (yesOrNo ? TradeBusinessAction.APPROVE_APPLICATION : TradeBusinessAction.REJECT_APPLICATION),
+                principal
             );
 
         } catch (Exception e) {

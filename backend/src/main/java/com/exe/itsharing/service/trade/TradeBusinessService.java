@@ -1,5 +1,6 @@
 package com.exe.itsharing.service.trade;
 
+import java.security.Principal;
 import java.util.List;
 
 import org.springframework.stereotype.Service;
@@ -21,9 +22,11 @@ import com.exe.itsharing.util.ValidationUtils;
 
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 
 @Service
 @RequiredArgsConstructor
+@Slf4j
 public class TradeBusinessService implements DtoMapping<TradeBusiness, TradeBusinessDto> {
     private final TradeBusinessRepository tradeBusinessRepository;
     private final TradePostService tradePostService;
@@ -497,18 +500,27 @@ public class TradeBusinessService implements DtoMapping<TradeBusiness, TradeBusi
         return tradeBusinessRepository.findByPostTypeAndTradeType(postType, tradeType);
     }
 
-    public TradeBusinessStep getNextBusinessStep(Long tradePostId, TradeBusinessStep currentStep,
+    public TradeBusinessStep getNextBusinessStep(Long tradePostId, Principal principal,
             TradeBusinessAction action) {
+        validationUtils.checkPrincipal(principal);
         TradePost tradePost = validationUtils.checkExists(tradePostId, tradePostRepository, "TradePost not found: " + tradePostId);
+        Trade trade = tradeRepository.findByTradePost_IdAndFromUser_Username(tradePostId, principal.getName());
+        trade = (trade != null) ? trade : tradeRepository.findByTradePost_IdAndToUser_Username(tradePostId, principal.getName());
+
+        TradeBusinessStep currentStep = (trade != null) ? trade.getBusinessStep() : TradeBusinessStep.NEW;
+        log.error("Getting next business step for post type: {}, trade type: {}, current step: {}, action: {}", tradePost.getPostType(), tradePost.getType(), currentStep, action);
         return tradeBusinessRepository.findByPostTypeAndTradeTypeAndCurrentStepAndAction(
                 tradePost.getPostType(), tradePost.getType(), currentStep, action)
                 .map(TradeBusiness::getNextStep)
                 .orElseThrow(() -> new RuntimeException("Next business step not found for trade post: " + tradePostId));
     }
 
-    public List<TradeBusinessAction> getAvailableActions(Long tradePostId) {
+    public List<TradeBusinessAction> getAvailableActions(Long tradePostId, String username) {
         TradePost tradePost = validationUtils.checkExists(tradePostId, tradePostRepository, "TradePost not found: " + tradePostId);
-        Trade trade = tradeRepository.findByTradePost_Id(tradePostId);
+        Trade trade = tradeRepository.findByTradePost_IdAndFromUser_Username(tradePostId, username);
+        if (trade == null) {
+            trade = tradeRepository.findByTradePost_IdAndToUser_Username(tradePostId, username);
+        }
         TradeBusinessStep currentStep = (trade != null) ? trade.getBusinessStep() : TradeBusinessStep.NEW;
         return tradeBusinessRepository.findByPostTypeAndTradeTypeAndCurrentStep(
                 tradePost.getPostType(), tradePost.getType(), currentStep)

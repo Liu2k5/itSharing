@@ -8,9 +8,7 @@ import org.springframework.stereotype.Service;
 import com.exe.itsharing.dto.task.EvidenceDto;
 import com.exe.itsharing.entity.task.Evidence;
 import com.exe.itsharing.entity.trade.Trade;
-import com.exe.itsharing.entity.trade.TradePost;
 import com.exe.itsharing.enums.TradeBusinessAction;
-import com.exe.itsharing.enums.TradeBusinessStep;
 import com.exe.itsharing.interfaces.DtoMapping;
 import com.exe.itsharing.repository.task.EvidenceRepository;
 import com.exe.itsharing.repository.trade.TradePostRepository;
@@ -29,6 +27,7 @@ public class EvidenceService implements DtoMapping<Evidence, EvidenceDto> {
     private final EvidenceRepository evidenceRepository;
     private final TradeService tradeService;
     private final TradePostRepository tradePostRepository;
+    private final TradeRepository tradeRepository;
     private final SafeUtils safeUtils;
 
     @Override
@@ -40,6 +39,7 @@ public class EvidenceService implements DtoMapping<Evidence, EvidenceDto> {
         return EvidenceDto.builder()
                 .id(entity.getId())
                 .tradeId(safeUtils.safe(() -> entity.getTrade().getId()))
+                .postId(safeUtils.safe(() -> entity.getTrade().getTradePost().getId()))
                 .submittedAt(entity.getSubmittedAt())
                 .build();
     }
@@ -77,12 +77,10 @@ public class EvidenceService implements DtoMapping<Evidence, EvidenceDto> {
             evidence.setApproved(null);
             evidenceRepository.save(evidence);
 
-            TradeBusinessStep currentStep = trade.getBusinessStep();
-
             tradeService.updateTradeBusinessStep(
                 tradePostId, 
-                currentStep, 
-                TradeBusinessAction.SEND_EVIDENCE
+                TradeBusinessAction.SEND_EVIDENCE,
+                principal
             );
             
         } catch (Exception e) {
@@ -100,12 +98,10 @@ public class EvidenceService implements DtoMapping<Evidence, EvidenceDto> {
             evidence.setApproved(yesOrNo);
             evidenceRepository.save(evidence);
 
-            TradeBusinessStep currentStep = evidence.getTrade().getBusinessStep();
-
             tradeService.updateTradeBusinessStep(
                 safeUtils.safe(() -> evidence.getTrade().getTradePost().getId()), 
-                currentStep, 
-                (yesOrNo ? TradeBusinessAction.APPROVE_EVIDENCE : TradeBusinessAction.REJECT_EVIDENCE)
+                (yesOrNo ? TradeBusinessAction.APPROVE_EVIDENCE : TradeBusinessAction.REJECT_EVIDENCE),
+                principal
             );
         } catch (Exception e) {
             throw new RuntimeException("Loi khi chap nhan/ tu choi Evidence: " + e.getMessage());
@@ -115,10 +111,12 @@ public class EvidenceService implements DtoMapping<Evidence, EvidenceDto> {
     public List<EvidenceDto> getEvidences(Long tradePostId, Principal principal) {
         validationUtils.checkPrincipal(principal);
 
-        Trade trade = tradeService.findByTradePost_Id(tradePostId);
-        // kiem tra principal thuoc ve giao dich nay khong
-        if (!trade.getFromUser().getUsername().equals(principal.getName()) && !trade.getToUser().getUsername().equals(principal.getName())) {
-            throw new IllegalArgumentException("Principal is not involved in this trade");
+        Trade trade = tradeRepository.findByTradePost_IdAndFromUser_Username(tradePostId, principal.getName());
+        if (trade == null) {
+            trade = tradeRepository.findByTradePost_IdAndToUser_Username(tradePostId, principal.getName());
+        }
+        if (trade == null) {
+            throw new IllegalArgumentException("Principal is not involved in any trade for this post");
         }
         return evidenceRepository.findByTrade_Id(trade.getId()).stream().map(this::toDto).toList();
     }

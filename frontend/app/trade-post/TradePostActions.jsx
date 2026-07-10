@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect } from 'react';
 import { tradePostsApi, evidenceApi, applicationsApi, tasksApi } from '../../src/api';
+import { useConfirm } from './ConfirmModal';
 
 const ACTION_CONFIG = {
   SEND_APPLICATION:     { label: 'Ứng tuyển',         icon: '📋', style: 'primary' },
@@ -28,6 +29,7 @@ export default function TradePostActions({ tradePost, currentUser, onActionDone,
   const [actions, setActions] = useState([]);
   const [loading, setLoading] = useState(true);
   const [actionLoading, setActionLoading] = useState(null);
+  const { confirm, ConfirmModal } = useConfirm();
 
   const isOwner = isOwnerProp !== undefined
     ? isOwnerProp
@@ -68,7 +70,7 @@ export default function TradePostActions({ tradePost, currentUser, onActionDone,
           break;
         }
         case 'APPROVE_APPLICATION': {
-          if (!window.confirm('Bạn có chắc muốn duyệt đơn ứng tuyển này?')) { setActionLoading(null); return; }
+          if (!await confirm('Bạn có chắc muốn duyệt đơn ứng tuyển này?')) { setActionLoading(null); return; }
           const apps = (await applicationsApi.getByPost(tradePost.id)).data;
           if (apps.length === 0) { alert('Không tìm thấy đơn ứng tuyển nào.'); break; }
           const app = apps[0];
@@ -77,7 +79,7 @@ export default function TradePostActions({ tradePost, currentUser, onActionDone,
           break;
         }
         case 'REJECT_APPLICATION': {
-          if (!window.confirm('Bạn có chắc muốn từ chối đơn ứng tuyển này?')) { setActionLoading(null); return; }
+          if (!await confirm('Bạn có chắc muốn từ chối đơn ứng tuyển này?')) { setActionLoading(null); return; }
           const appsR = (await applicationsApi.getByPost(tradePost.id)).data;
           if (appsR.length === 0) { alert('Không tìm thấy đơn ứng tuyển nào.'); break; }
           const appR = appsR[0];
@@ -94,12 +96,12 @@ export default function TradePostActions({ tradePost, currentUser, onActionDone,
           break;
         }
         case 'APPROVE_TASK': {
-          if (!window.confirm('Duyệt công việc này?')) { setActionLoading(null); return; }
+          if (!await confirm('Duyệt công việc này?')) { setActionLoading(null); return; }
           await tasksApi.approve(tradePost.id, true);
           break;
         }
         case 'REJECT_TASK': {
-          if (!window.confirm('Từ chối công việc này?')) { setActionLoading(null); return; }
+          if (!await confirm('Từ chối công việc này?')) { setActionLoading(null); return; }
           await tasksApi.approve(tradePost.id, false);
           break;
         }
@@ -114,17 +116,21 @@ export default function TradePostActions({ tradePost, currentUser, onActionDone,
           break;
         }
         case 'APPROVE_EVIDENCE': {
-          if (!window.confirm('Duyệt bằng chứng này?')) { setActionLoading(null); return; }
-          const evs = (await evidenceApi.getAll()).data;
-          const ev = evs.find(e => e.postId === tradePost.id);
+          console.log('Approving evidence for post', tradePost.id);
+          const evs = (await evidenceApi.getByPost(tradePost.id)).data;
+          console.log('Evidence list:', evs);
+          const postId = Number(tradePost.id);
+          const ev = evs.find(e => Number(e.postId) === postId);
           if (!ev) { alert('Không tìm thấy bằng chứng nào.'); break; }
+          console.log('Found evidence:', ev);
           await evidenceApi.approve(ev.id, true);
+          console.log('Approved evidence', ev.id);
           break;
         }
         case 'REJECT_EVIDENCE': {
-          if (!window.confirm('Từ chối bằng chứng này?')) { setActionLoading(null); return; }
-          const evsR = (await evidenceApi.getAll()).data;
-          const evR = evsR.find(e => e.postId === tradePost.id);
+          const evsR = (await evidenceApi.getByPost(tradePost.id)).data;
+          const postIdR = Number(tradePost.id);
+          const evR = evsR.find(e => Number(e.postId) === postIdR);
           if (!evR) { alert('Không tìm thấy bằng chứng nào.'); break; }
           await evidenceApi.approve(evR.id, false);
           break;
@@ -135,7 +141,9 @@ export default function TradePostActions({ tradePost, currentUser, onActionDone,
       setActions(res.data || []);
       if (onActionDone) onActionDone();
     } catch (err) {
-      alert('Lỗi: ' + (err.response?.data?.message || err.message));
+      const errorMsg = err.response?.data?.message || err.message;
+      console.error('Action error:', err);
+      alert('Lỗi: ' + errorMsg);
     } finally {
       setActionLoading(null);
     }
@@ -150,7 +158,9 @@ export default function TradePostActions({ tradePost, currentUser, onActionDone,
   }
 
   return (
-    <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', marginTop: '12px' }}>
+    <>
+      <ConfirmModal />
+      <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', marginTop: '12px' }}>
       {actions.map(action => {
         const cfg = ACTION_CONFIG[action];
         if (!cfg) return null;
@@ -164,7 +174,10 @@ export default function TradePostActions({ tradePost, currentUser, onActionDone,
               cursor: actionLoading ? 'wait' : 'pointer',
               fontSize: '0.8rem',
             }}
-            onClick={() => handleAction(action)}
+            onClick={() => {
+              console.log('Clicked action', action);
+              handleAction(action);
+            }}
             disabled={actionLoading !== null}
           >
             {actionLoading === action ? '⏳ Đang xử lý...' : `${cfg.icon} ${cfg.label}`}
@@ -172,5 +185,6 @@ export default function TradePostActions({ tradePost, currentUser, onActionDone,
         );
       })}
     </div>
+    </>
   );
 }

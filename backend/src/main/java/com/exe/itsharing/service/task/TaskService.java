@@ -100,13 +100,11 @@ public class TaskService implements DtoMapping<Task, TaskDto> {
             task.setTrade(trade);
             task.setApproved(null);
             taskRepository.save(task);
-            
-            TradeBusinessStep currentStep = trade.getBusinessStep();
-
+        
             tradeService.updateTradeBusinessStep(
                 safeUtils.safe(() -> task.getTrade().getTradePost().getId()), 
-                currentStep, 
-                TradeBusinessAction.SEND_TASK
+                TradeBusinessAction.SEND_TASK,
+                principal
             );
         } catch (Exception e) {
             throw new RuntimeException("Loi khi tao task: " + e.getMessage());
@@ -129,13 +127,10 @@ public class TaskService implements DtoMapping<Task, TaskDto> {
 
             TradePost tradePost = task.getTrade().getTradePost();
 
-            Trade trade = tradeService.createIfYetAndReturn(tradePost.getId(), principal);
-            TradeBusinessStep currentStep = trade.getBusinessStep();
-
             tradeService.updateTradeBusinessStep(
                 safeUtils.safe(() -> tradePost.getId()), 
-                currentStep, 
-                TradeBusinessAction.SEND_TASK
+                TradeBusinessAction.SEND_TASK,
+                principal
             );
         } catch (Exception e) {
             throw new RuntimeException("Loi khi chap nhan/ tu choi task: " + e.getMessage());

@@ -4,6 +4,8 @@ import React, { useState, useEffect } from 'react';
 import { useSearchParams } from 'next/navigation';
 import AppShell, { useAppShell } from '../../AppShell';
 import { tradePostsApi, applicationsApi, evidenceApi, tasksApi } from '../../../src/api';
+import TradePostActions from '../TradePostActions';
+import RelatedProject from '../RelatedProject';
 
 export default function TradePostDetailPage() {
   return (
@@ -94,12 +96,7 @@ function DetailView() {
         <p style={{ color: 'var(--text-secondary)', lineHeight: '1.6', marginBottom: '12px' }}>{tradePost.content}</p>
 
         {/* Project info */}
-        {tradePost.projectName && (
-          <div style={{ background: 'rgba(99, 102, 241, 0.15)', border: '1px solid rgba(99, 102, 241, 0.3)', borderRadius: '8px', padding: '8px 12px', display: 'inline-block', fontSize: '0.85rem', color: 'var(--primary)', fontWeight: 500 }}>
-            📌 {tradePost.projectName}
-            {tradePost.projectType && <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)', fontWeight: 400, marginLeft: '4px' }}>({tradePost.projectType})</span>}
-          </div>
-        )}
+        <RelatedProject tradePost={tradePost} />
 
         {/* Progress bar */}
         <div style={{ marginTop: '16px' }}>
@@ -314,6 +311,7 @@ function ParticipantCard({ participant, isOwner, tradePostId, currentUser, onRef
           </button>
         )}
       </div>
+      <TradePostActions tradePost={{ id: tradePostId, username: participant.username }} currentUser={currentUser} onActionDone={onRefresh} />
     </div>
   );
 }

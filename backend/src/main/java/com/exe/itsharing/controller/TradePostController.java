@@ -64,16 +64,16 @@ public class TradePostController {
     }
 
     @GetMapping("/{id}/available-actions")
-    public List<TradeBusinessAction> getAvailableActions(@PathVariable Long id) {
-        return tradeService.getAvailableActions(id);
+    public List<TradeBusinessAction> getAvailableActions(@PathVariable Long id, Principal principal) {
+        return tradeService.getAvailableActions(id, principal);
     }
 
     @GetMapping("/available-actions/batch")
-    public Map<Long, List<TradeBusinessAction>> getAvailableActionsBatch(@RequestParam List<Long> ids) {
+    public Map<Long, List<TradeBusinessAction>> getAvailableActionsBatch(@RequestParam List<Long> ids, Principal principal) {
         return ids.stream()
                 .collect(Collectors.toMap(
                     id -> id,
-                    id -> tradeService.getAvailableActions(id)
+                    id -> tradeService.getAvailableActions(id, principal)
                 ));
     }
 

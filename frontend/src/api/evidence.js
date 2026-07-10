@@ -1,9 +1,9 @@
 import apiClient from './client';
 
 const evidenceApi = {
-  /** GET /api/evidence — Lấy danh sách evidences */
-  getAll() {
-    return apiClient.get('/evidence');
+  /** GET /api/evidence/{tradePostId} — Lấy evidences của một bài đăng */
+  getByPost(tradePostId) {
+    return apiClient.get(`/evidence/${tradePostId}`);
   },
 
   /** POST /api/evidence/{tradePostId} — Gửi evidence / bằng chứng hoàn thành */

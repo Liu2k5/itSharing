@@ -461,7 +461,7 @@ public class TradePostService implements DtoMapping<TradePost, TradePostDto> {
         TradePostDto postDto = toDto(post);
         boolean isOwner = post.getUser().getUsername().equals(currentUsername);
 
-        List<Trade> trades = tradeRepository.findAllByTradePost_Id(tradePostId);
+        List<Trade> trades = tradeRepository.findAllByTradePost_IdAndFromUser_Username(tradePostId, currentUsername);
         List<TradeParticipantDto> participants = trades.stream().map(trade -> {
             // The other participant (not the post owner)
             User participantUser = isOwner ? trade.getToUser() : trade.getFromUser();
@@ -509,6 +509,7 @@ public class TradePostService implements DtoMapping<TradePost, TradePostDto> {
                 .evidence(evidenceList.stream().map(ev -> com.exe.itsharing.dto.task.EvidenceDto.builder()
                     .id(ev.getId())
                     .tradeId(ev.getTrade() != null ? ev.getTrade().getId() : null)
+                    .postId(ev.getTrade() != null && ev.getTrade().getTradePost() != null ? ev.getTrade().getTradePost().getId() : null)
                     .submittedAt(ev.getSubmittedAt())
                     .build()).toList())
                 .build();

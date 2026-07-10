@@ -16,5 +16,6 @@ import lombok.Setter;
 public class EvidenceDto {
     private Long id;
     private Long tradeId;
+    private Long postId;
     private LocalDateTime submittedAt;
 }

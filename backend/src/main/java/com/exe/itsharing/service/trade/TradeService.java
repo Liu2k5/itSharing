@@ -22,9 +22,11 @@ import com.exe.itsharing.util.ValidationUtils;
 
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 
 @Service
 @RequiredArgsConstructor
+@Slf4j
 public class TradeService implements DtoMapping<Trade, TradeDto> {
     private final TradeRepository tradeRepository;
     private final UserService userService;
@@ -82,16 +84,17 @@ public class TradeService implements DtoMapping<Trade, TradeDto> {
         return tradeRepository.findById(tradeId).orElse(null);
     }
 
+    @Transactional
     public void save(Trade trade) {
         validationUtils.checkNotNull(trade, "Trade");
         tradeRepository.save(trade);
     }
 
+    @Transactional
     public Trade createIfYetAndReturn(Long tradePostId, Principal principal) {
         TradePost tradePost = validationUtils.checkExists(
                 tradePostId, tradePostRepository, "TradePost not found: " + tradePostId);
 
-        
         String postUser = tradePost.getUser().getUsername();
         String principalUsername = principal.getName();
         TradePostType postType = tradePost.getPostType();
@@ -113,33 +116,39 @@ public class TradeService implements DtoMapping<Trade, TradeDto> {
                 fromUsername, userRepository, "User not found: " + fromUsername);
         User toUser = validationUtils.checkExists(
                 toUsername, userRepository, "User not found: " + toUsername);
-        TradeBusinessStep businessStep = TradeBusinessStep.APPLICATION;
+        TradeBusinessStep businessStep = TradeBusinessStep.NEW;
         Trade trade = Trade.builder()
                 .tradePost(tradePost)
                 .fromUser(fromUser)
                 .toUser(toUser)
                 .businessStep(businessStep)
                 .build();
-        return tradeRepository.save(trade);
+        tradeRepository.save(trade);
+        return trade;
     }
 
-    public void updateTradeBusinessStep(Long tradePostId, TradeBusinessStep currentStep,
-            TradeBusinessAction action) {
-        Trade trade = validationUtils.checkNotNull(
-                tradeRepository.
-                findByTradePost_Id(tradePostId), 
-                "Trade not found for post: " + tradePostId);
-        TradeBusinessStep nextStep = tradeBusinessService.getNextBusinessStep(tradePostId, currentStep, action);
+    @Transactional
+    public void updateTradeBusinessStep(Long tradePostId, TradeBusinessAction action, Principal principal) {
+        validationUtils.checkPrincipal(principal);
+        log.error("Updating trade business step for postId: {}, action: {}, principal: {}", tradePostId, action, principal.getName());
+        
+        Trade trade = tradeRepository.findByTradePost_IdAndFromUser_Username(tradePostId, principal.getName());
+        trade = trade != null ? trade : tradeRepository.findByTradePost_IdAndToUser_Username(tradePostId, principal.getName());
+        validationUtils.checkNotNull(trade, "Trade not found for postId: " + tradePostId + " and user: " + principal.getName());
+
+        TradeBusinessStep nextStep = tradeBusinessService.getNextBusinessStep(tradePostId, principal, action);
         validationUtils.checkNotNull(nextStep, "Next business step not found for post: " + tradePostId);
         trade.setBusinessStep(nextStep);
         tradeRepository.save(trade);
     }
 
-    public List<TradeBusinessAction> getAvailableActions(Long tradePostId) {
-        return tradeBusinessService.getAvailableActions(tradePostId);
+    public List<TradeBusinessAction> getAvailableActions(Long tradePostId, Principal principal) {
+        validationUtils.checkPrincipal(principal);
+        return tradeBusinessService.getAvailableActions(tradePostId, principal.getName());
     }
 
-    public Trade findByTradePost_Id(Long tradePostId) {
-        return tradeRepository.findByTradePost_Id(tradePostId);
+    public Trade findByTradePost_Id(Long tradePostId, Principal principal) {
+        validationUtils.checkPrincipal(principal);
+        return tradeRepository.findByTradePost_IdAndFromUser_Username(tradePostId, principal.getName());
     }
 }

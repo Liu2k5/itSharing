@@ -36,9 +36,12 @@ public class TradeBusiness implements Serializable {
     @Enumerated(EnumType.STRING)
     private TradeType tradeType;
 
+    @Enumerated(EnumType.STRING)
     private TradeBusinessStep currentStep;
 
+    @Enumerated(EnumType.STRING)
     private TradeBusinessAction action;
 
+    @Enumerated(EnumType.STRING)
     private TradeBusinessStep nextStep;
 }
