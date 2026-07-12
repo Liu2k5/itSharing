@@ -8,7 +8,10 @@ import org.springframework.stereotype.Component;
 import com.exe.itsharing.entity.project.Project;
 import com.exe.itsharing.entity.project.ProjectMember;
 import com.exe.itsharing.entity.trade.TradePost;
+import com.exe.itsharing.entity.user.User;
+import com.exe.itsharing.enums.entity.Role;
 import com.exe.itsharing.repository.project.ProjectMemberRepository;
+import com.exe.itsharing.repository.user.UserRepository;
 
 import lombok.RequiredArgsConstructor;
 
@@ -16,6 +19,7 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 public final class ValidationUtils {
     private final ProjectMemberRepository projectMemberRepository;
+    private final UserRepository userRepository;
 
     /** Kiểm tra entity không null */
     public <T> T checkNotNull(T entity, String message) {
@@ -65,5 +69,11 @@ public final class ValidationUtils {
         if (!projectMember.getIsOwner()) {
             throw new RuntimeException(message);
         }
+    }
+
+    public boolean isAdminOrModerator(String username) {
+        User user = userRepository.findById(username).orElse(null);
+        checkNotNull(user, "User not found");
+        return user.getRole().contains(Role.ADMIN) || user.getRole().contains(Role.MODERATOR);
     }
 }

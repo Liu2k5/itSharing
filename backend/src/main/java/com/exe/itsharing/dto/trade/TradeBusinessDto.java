@@ -22,4 +22,5 @@ public class TradeBusinessDto {
     private TradeBusinessStep currentStep;
     private TradeBusinessAction action;
     private TradeBusinessStep nextStep;
+    private Boolean forPostOwner;
 }

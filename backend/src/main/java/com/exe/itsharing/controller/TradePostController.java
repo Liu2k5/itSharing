@@ -24,9 +24,20 @@ import com.exe.itsharing.entity.user.User;
 import com.exe.itsharing.enums.TradeBusinessAction;
 import com.exe.itsharing.service.message.ConversationService;
 import com.exe.itsharing.service.task.ApplicationService;
+import com.exe.itsharing.entity.trade.TradeResource;
+import com.exe.itsharing.service.FileStorageService;
 import com.exe.itsharing.service.trade.TradePostService;
 import com.exe.itsharing.service.trade.TradeService;
 import com.exe.itsharing.service.user.UserService;
+
+import org.springframework.core.io.ByteArrayResource;
+import org.springframework.core.io.Resource;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
+
+import software.amazon.awssdk.core.ResponseInputStream;
+import software.amazon.awssdk.services.s3.model.GetObjectResponse;
 
 import lombok.RequiredArgsConstructor;
 
@@ -40,6 +51,7 @@ public class TradePostController {
     private final TradeService tradeService;
     private final ConversationService conversationService;
     private final UserService userService;
+    private final FileStorageService fileStorageService;
 
     @GetMapping("/{postTypeCode}/{typeCode}")
     public List<TradePostDto> getTradePosts(@PathVariable String typeCode, @PathVariable String postTypeCode) {
@@ -102,5 +114,25 @@ public class TradePostController {
     public TradePostDetailDto getDetail(@PathVariable Long id, Principal principal) {
         return tradePostService.getDetail(id, principal.getName());
     }
+
+    @PostMapping("/{id}/download")
+    public ResponseEntity<Resource> download(@PathVariable Long id, Principal principal) throws Exception {
+        TradeResource resource = tradePostService.downloadAttachment(id, principal);
+        if (resource == null) {
+            return ResponseEntity.notFound().build();
+        }
+        String bucket = resource.getUrl();
+        String key = String.valueOf(resource.getId());
+        ResponseInputStream<GetObjectResponse> s3Stream = fileStorageService.download(bucket, key);
+        byte[] data = s3Stream.readAllBytes();
+        ByteArrayResource body = new ByteArrayResource(data);
+        return ResponseEntity.ok()
+                .contentType(MediaType.parseMediaType(resource.getMimeType()))
+                .contentLength(data.length)
+                .header(HttpHeaders.CONTENT_DISPOSITION,
+                        "attachment; filename=\"" + resource.getName() + "\"")
+                .body(body);
+    }
+    
 
 }

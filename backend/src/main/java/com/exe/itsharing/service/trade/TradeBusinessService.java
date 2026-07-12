@@ -29,7 +29,6 @@ import lombok.extern.slf4j.Slf4j;
 @Slf4j
 public class TradeBusinessService implements DtoMapping<TradeBusiness, TradeBusinessDto> {
     private final TradeBusinessRepository tradeBusinessRepository;
-    private final TradePostService tradePostService;
     private final TradePostRepository tradePostRepository;
     private final TradeRepository tradeRepository;
     private final SafeUtils safeUtils;
@@ -47,6 +46,7 @@ public class TradeBusinessService implements DtoMapping<TradeBusiness, TradeBusi
                 .currentStep(entity.getCurrentStep())
                 .action(entity.getAction())
                 .nextStep(entity.getNextStep())
+                .forPostOwner(entity.getForPostOwner())
                 .build();
     }
 
@@ -61,6 +61,7 @@ public class TradeBusinessService implements DtoMapping<TradeBusiness, TradeBusi
                 .currentStep(dto.getCurrentStep())
                 .action(dto.getAction())
                 .nextStep(dto.getNextStep())
+                .forPostOwner(dto.getForPostOwner())
                 .build();
     }
 
@@ -72,6 +73,7 @@ public class TradeBusinessService implements DtoMapping<TradeBusiness, TradeBusi
                         .currentStep(TradeBusinessStep.NEW)
                         .action(TradeBusinessAction.SEND_EVIDENCE)
                         .nextStep(TradeBusinessStep.COMPLETION_PENDING)
+                        .forPostOwner(false)
                         .build();
                 TradeBusiness surveyRequestEvidenceApproved = TradeBusiness.builder()
                         .postType(TradePostType.REQUEST)
@@ -79,6 +81,7 @@ public class TradeBusinessService implements DtoMapping<TradeBusiness, TradeBusi
                         .currentStep(TradeBusinessStep.COMPLETION_PENDING)
                         .action(TradeBusinessAction.APPROVE_EVIDENCE)
                         .nextStep(TradeBusinessStep.COMPLETION)
+                        .forPostOwner(true)
                         .build();
                 TradeBusiness surveyRequestEvidenceRejected = TradeBusiness.builder()
                         .postType(TradePostType.REQUEST)
@@ -86,6 +89,7 @@ public class TradeBusinessService implements DtoMapping<TradeBusiness, TradeBusi
                         .currentStep(TradeBusinessStep.COMPLETION_PENDING)
                         .action(TradeBusinessAction.REJECT_EVIDENCE)
                         .nextStep(TradeBusinessStep.TASK)
+                        .forPostOwner(true)
                         .build();
 
 
@@ -95,6 +99,7 @@ public class TradeBusinessService implements DtoMapping<TradeBusiness, TradeBusi
                     .currentStep(TradeBusinessStep.NEW)
                     .action(TradeBusinessAction.SEND_TASK)
                     .nextStep(TradeBusinessStep.TASK_PENDING)
+                    .forPostOwner(false)
                     .build();
                 TradeBusiness surveyOfferTaskApproved = TradeBusiness.builder()
                     .postType(TradePostType.OFFER)
@@ -102,6 +107,7 @@ public class TradeBusinessService implements DtoMapping<TradeBusiness, TradeBusi
                     .currentStep(TradeBusinessStep.TASK_PENDING)
                     .action(TradeBusinessAction.APPROVE_TASK)
                     .nextStep(TradeBusinessStep.TASK)
+                    .forPostOwner(true)
                     .build();
                 TradeBusiness surveyOfferTaskRejected = TradeBusiness.builder()
                     .postType(TradePostType.OFFER)
@@ -109,6 +115,7 @@ public class TradeBusinessService implements DtoMapping<TradeBusiness, TradeBusi
                     .currentStep(TradeBusinessStep.TASK_PENDING)
                     .action(TradeBusinessAction.REJECT_TASK)
                     .nextStep(TradeBusinessStep.NEW)
+                    .forPostOwner(true)
                     .build();
                 TradeBusiness surveyOfferEvidenceSent = TradeBusiness.builder()
                     .postType(TradePostType.OFFER)
@@ -116,6 +123,7 @@ public class TradeBusinessService implements DtoMapping<TradeBusiness, TradeBusi
                     .currentStep(TradeBusinessStep.TASK)
                     .action(TradeBusinessAction.SEND_EVIDENCE)
                     .nextStep(TradeBusinessStep.COMPLETION_PENDING)
+                    .forPostOwner(false)
                     .build();
                 TradeBusiness surveyOfferEvidenceApproved = TradeBusiness.builder()
                     .postType(TradePostType.OFFER)
@@ -123,6 +131,7 @@ public class TradeBusinessService implements DtoMapping<TradeBusiness, TradeBusi
                     .currentStep(TradeBusinessStep.COMPLETION_PENDING)
                     .action(TradeBusinessAction.APPROVE_EVIDENCE)
                     .nextStep(TradeBusinessStep.COMPLETION)
+                    .forPostOwner(true)
                     .build();
                 TradeBusiness surveyOfferEvidenceRejected = TradeBusiness.builder()
                     .postType(TradePostType.OFFER)
@@ -130,6 +139,7 @@ public class TradeBusinessService implements DtoMapping<TradeBusiness, TradeBusi
                     .currentStep(TradeBusinessStep.COMPLETION_PENDING)
                     .action(TradeBusinessAction.REJECT_EVIDENCE)
                     .nextStep(TradeBusinessStep.TASK)
+                    .forPostOwner(true)
                     .build();
 
 
@@ -139,6 +149,7 @@ public class TradeBusinessService implements DtoMapping<TradeBusiness, TradeBusi
                     .currentStep(TradeBusinessStep.NEW)
                     .action(TradeBusinessAction.SEND_APPLICATION)
                     .nextStep(TradeBusinessStep.APPLICATION_PENDING)
+                    .forPostOwner(false)
                     .build();
                 TradeBusiness resourceRequestApplicationApproved = TradeBusiness.builder()
                     .postType(TradePostType.REQUEST)
@@ -146,6 +157,7 @@ public class TradeBusinessService implements DtoMapping<TradeBusiness, TradeBusi
                     .currentStep(TradeBusinessStep.APPLICATION_PENDING)
                     .action(TradeBusinessAction.APPROVE_APPLICATION)
                     .nextStep(TradeBusinessStep.APPLICATION)
+                    .forPostOwner(true)
                     .build();
                 TradeBusiness resourceRequestApplicationRejected = TradeBusiness.builder()
                     .postType(TradePostType.REQUEST)
@@ -153,6 +165,7 @@ public class TradeBusinessService implements DtoMapping<TradeBusiness, TradeBusi
                     .currentStep(TradeBusinessStep.APPLICATION_PENDING)
                     .action(TradeBusinessAction.REJECT_APPLICATION)
                     .nextStep(TradeBusinessStep.NEW)
+                    .forPostOwner(true)
                     .build();
                 TradeBusiness resourceRequestEvidenceSent = TradeBusiness.builder()
                     .postType(TradePostType.REQUEST)
@@ -160,6 +173,7 @@ public class TradeBusinessService implements DtoMapping<TradeBusiness, TradeBusi
                     .currentStep(TradeBusinessStep.APPLICATION)
                     .action(TradeBusinessAction.SEND_EVIDENCE)
                     .nextStep(TradeBusinessStep.COMPLETION_PENDING)
+                    .forPostOwner(false)
                     .build();
                 TradeBusiness resourceRequestEvidenceApproved = TradeBusiness.builder()
                     .postType(TradePostType.REQUEST)
@@ -167,6 +181,7 @@ public class TradeBusinessService implements DtoMapping<TradeBusiness, TradeBusi
                     .currentStep(TradeBusinessStep.COMPLETION_PENDING)
                     .action(TradeBusinessAction.APPROVE_EVIDENCE)
                     .nextStep(TradeBusinessStep.COMPLETION)
+                    .forPostOwner(true)
                     .build();
                 TradeBusiness resourceRequestEvidenceRejected = TradeBusiness.builder()
                     .postType(TradePostType.REQUEST)
@@ -174,15 +189,16 @@ public class TradeBusinessService implements DtoMapping<TradeBusiness, TradeBusi
                     .currentStep(TradeBusinessStep.COMPLETION_PENDING)
                     .action(TradeBusinessAction.REJECT_EVIDENCE)
                     .nextStep(TradeBusinessStep.APPLICATION)
+                    .forPostOwner(true)
                     .build();
 
 
-                TradeBusiness resourceOfferComplete = TradeBusiness.builder()
-                    .postType(TradePostType.OFFER)
-                    .tradeType(TradeType.RESOURCE)
-                    .currentStep(TradeBusinessStep.NEW)
-                    .action(TradeBusinessAction.APPROVE_EVIDENCE)
-                    .build();
+                // TradeBusiness resourceOfferComplete = TradeBusiness.builder()
+                //     .postType(TradePostType.OFFER)
+                //     .tradeType(TradeType.RESOURCE)
+                //     .currentStep(TradeBusinessStep.NEW)
+                //     .action(TradeBusinessAction.APPROVE_EVIDENCE)
+                //     .build();
 
 
                 TradeBusiness supportRequestApplicationSent = TradeBusiness.builder()
@@ -191,6 +207,7 @@ public class TradeBusinessService implements DtoMapping<TradeBusiness, TradeBusi
                     .currentStep(TradeBusinessStep.NEW)
                     .action(TradeBusinessAction.SEND_APPLICATION)
                     .nextStep(TradeBusinessStep.APPLICATION_PENDING)
+                    .forPostOwner(false)
                     .build();
                 TradeBusiness supportRequestApplicationApproved = TradeBusiness.builder()
                     .postType(TradePostType.REQUEST)
@@ -198,6 +215,7 @@ public class TradeBusinessService implements DtoMapping<TradeBusiness, TradeBusi
                     .currentStep(TradeBusinessStep.APPLICATION_PENDING)
                     .action(TradeBusinessAction.APPROVE_APPLICATION)
                     .nextStep(TradeBusinessStep.APPLICATION)
+                    .forPostOwner(true)
                     .build();
                 TradeBusiness supportRequestApplicationRejected = TradeBusiness.builder()
                     .postType(TradePostType.REQUEST)
@@ -205,6 +223,7 @@ public class TradeBusinessService implements DtoMapping<TradeBusiness, TradeBusi
                     .currentStep(TradeBusinessStep.APPLICATION_PENDING)
                     .action(TradeBusinessAction.REJECT_APPLICATION)
                     .nextStep(TradeBusinessStep.NEW)
+                    .forPostOwner(true)
                     .build();
                 TradeBusiness supportRequestTaskSent = TradeBusiness.builder()
                     .postType(TradePostType.REQUEST)
@@ -212,6 +231,7 @@ public class TradeBusinessService implements DtoMapping<TradeBusiness, TradeBusi
                     .currentStep(TradeBusinessStep.APPLICATION)
                     .action(TradeBusinessAction.SEND_TASK)
                     .nextStep(TradeBusinessStep.TASK_PENDING)
+                    .forPostOwner(true)
                     .build();
                 TradeBusiness supportRequestTaskApproved = TradeBusiness.builder()
                     .postType(TradePostType.REQUEST)
@@ -219,6 +239,7 @@ public class TradeBusinessService implements DtoMapping<TradeBusiness, TradeBusi
                     .currentStep(TradeBusinessStep.TASK_PENDING)
                     .action(TradeBusinessAction.APPROVE_TASK)
                     .nextStep(TradeBusinessStep.TASK)
+                    .forPostOwner(false)
                     .build();
                 TradeBusiness supportRequestTaskRejected = TradeBusiness.builder()
                     .postType(TradePostType.REQUEST)
@@ -226,6 +247,7 @@ public class TradeBusinessService implements DtoMapping<TradeBusiness, TradeBusi
                     .currentStep(TradeBusinessStep.TASK_PENDING)
                     .action(TradeBusinessAction.REJECT_TASK)
                     .nextStep(TradeBusinessStep.APPLICATION)
+                    .forPostOwner(false)
                     .build();
                 TradeBusiness supportRequestEvidenceSent = TradeBusiness.builder()
                     .postType(TradePostType.REQUEST)
@@ -233,6 +255,7 @@ public class TradeBusinessService implements DtoMapping<TradeBusiness, TradeBusi
                     .currentStep(TradeBusinessStep.TASK)
                     .action(TradeBusinessAction.SEND_EVIDENCE)
                     .nextStep(TradeBusinessStep.COMPLETION_PENDING)
+                    .forPostOwner(false)
                     .build();
                 TradeBusiness supportRequestEvidenceApproved = TradeBusiness.builder()
                     .postType(TradePostType.REQUEST)
@@ -240,6 +263,7 @@ public class TradeBusinessService implements DtoMapping<TradeBusiness, TradeBusi
                     .currentStep(TradeBusinessStep.COMPLETION_PENDING)
                     .action(TradeBusinessAction.APPROVE_EVIDENCE)
                     .nextStep(TradeBusinessStep.COMPLETION)
+                    .forPostOwner(true)
                     .build();
                 TradeBusiness supportRequestEvidenceRejected = TradeBusiness.builder()
                     .postType(TradePostType.REQUEST)
@@ -247,6 +271,7 @@ public class TradeBusinessService implements DtoMapping<TradeBusiness, TradeBusi
                     .currentStep(TradeBusinessStep.COMPLETION_PENDING)
                     .action(TradeBusinessAction.REJECT_EVIDENCE)
                     .nextStep(TradeBusinessStep.TASK)
+                    .forPostOwner(true)
                     .build();
 
 
@@ -256,6 +281,7 @@ public class TradeBusinessService implements DtoMapping<TradeBusiness, TradeBusi
                     .currentStep(TradeBusinessStep.NEW)
                     .action(TradeBusinessAction.SEND_TASK)
                     .nextStep(TradeBusinessStep.TASK_PENDING)
+                    .forPostOwner(false)
                     .build();
                 TradeBusiness supportOfferTaskApproved = TradeBusiness.builder()
                     .postType(TradePostType.OFFER)
@@ -263,6 +289,7 @@ public class TradeBusinessService implements DtoMapping<TradeBusiness, TradeBusi
                     .currentStep(TradeBusinessStep.TASK_PENDING)
                     .action(TradeBusinessAction.APPROVE_TASK)
                     .nextStep(TradeBusinessStep.TASK)
+                    .forPostOwner(true)
                     .build();
                 TradeBusiness supportOfferTaskRejected = TradeBusiness.builder()
                     .postType(TradePostType.OFFER)
@@ -270,6 +297,7 @@ public class TradeBusinessService implements DtoMapping<TradeBusiness, TradeBusi
                     .currentStep(TradeBusinessStep.TASK_PENDING)
                     .action(TradeBusinessAction.REJECT_TASK)
                     .nextStep(TradeBusinessStep.NEW)
+                    .forPostOwner(true)
                     .build();
                 TradeBusiness supportOfferEvidenceSent = TradeBusiness.builder()
                     .postType(TradePostType.OFFER)
@@ -277,6 +305,7 @@ public class TradeBusinessService implements DtoMapping<TradeBusiness, TradeBusi
                     .currentStep(TradeBusinessStep.TASK_PENDING)
                     .action(TradeBusinessAction.SEND_EVIDENCE)
                     .nextStep(TradeBusinessStep.COMPLETION_PENDING)
+                    .forPostOwner(false)
                     .build();
                 TradeBusiness supportOfferEvidenceApproved = TradeBusiness.builder()
                     .postType(TradePostType.OFFER)
@@ -284,6 +313,7 @@ public class TradeBusinessService implements DtoMapping<TradeBusiness, TradeBusi
                     .currentStep(TradeBusinessStep.COMPLETION_PENDING)
                     .action(TradeBusinessAction.APPROVE_EVIDENCE)
                     .nextStep(TradeBusinessStep.COMPLETION)
+                    .forPostOwner(true)
                     .build();
                 TradeBusiness supportOfferEvidenceRejected = TradeBusiness.builder()
                     .postType(TradePostType.OFFER)
@@ -291,6 +321,7 @@ public class TradeBusinessService implements DtoMapping<TradeBusiness, TradeBusi
                     .currentStep(TradeBusinessStep.COMPLETION_PENDING)
                     .action(TradeBusinessAction.REJECT_EVIDENCE)
                     .nextStep(TradeBusinessStep.TASK)
+                    .forPostOwner(true)
                     .build();
                     
 
@@ -300,6 +331,7 @@ public class TradeBusinessService implements DtoMapping<TradeBusiness, TradeBusi
                     .currentStep(TradeBusinessStep.NEW)
                     .action(TradeBusinessAction.SEND_APPLICATION)
                     .nextStep(TradeBusinessStep.APPLICATION_PENDING)
+                    .forPostOwner(false)
                     .build();
                 TradeBusiness consultationRequestApplicationApproved = TradeBusiness.builder()
                     .postType(TradePostType.REQUEST)
@@ -307,6 +339,7 @@ public class TradeBusinessService implements DtoMapping<TradeBusiness, TradeBusi
                     .currentStep(TradeBusinessStep.APPLICATION_PENDING)
                     .action(TradeBusinessAction.APPROVE_APPLICATION)
                     .nextStep(TradeBusinessStep.APPLICATION)
+                    .forPostOwner(true)
                     .build();
                 TradeBusiness consultationRequestApplicationRejected = TradeBusiness.builder()
                     .postType(TradePostType.REQUEST)
@@ -314,13 +347,15 @@ public class TradeBusinessService implements DtoMapping<TradeBusiness, TradeBusi
                     .currentStep(TradeBusinessStep.APPLICATION_PENDING)
                     .action(TradeBusinessAction.REJECT_APPLICATION)
                     .nextStep(TradeBusinessStep.NEW)
+                    .forPostOwner(true)
                     .build();
                 TradeBusiness consultationRequestTaskSent = TradeBusiness.builder()
                     .postType(TradePostType.REQUEST)
                     .tradeType(TradeType.CONSULTATION)
                     .currentStep(TradeBusinessStep.APPLICATION)
-                    .action(TradeBusinessAction.SEND_APPLICATION)
+                    .action(TradeBusinessAction.SEND_TASK)
                     .nextStep(TradeBusinessStep.TASK_PENDING)
+                    .forPostOwner(true)
                     .build();
                 TradeBusiness consultationRequestTaskApproved = TradeBusiness.builder()
                     .postType(TradePostType.REQUEST)
@@ -328,6 +363,7 @@ public class TradeBusinessService implements DtoMapping<TradeBusiness, TradeBusi
                     .currentStep(TradeBusinessStep.TASK_PENDING)
                     .action(TradeBusinessAction.APPROVE_TASK)
                     .nextStep(TradeBusinessStep.TASK)
+                    .forPostOwner(false)
                     .build();
                 TradeBusiness consultationRequestTaskRejected = TradeBusiness.builder()
                     .postType(TradePostType.REQUEST)
@@ -335,6 +371,7 @@ public class TradeBusinessService implements DtoMapping<TradeBusiness, TradeBusi
                     .currentStep(TradeBusinessStep.TASK_PENDING)
                     .action(TradeBusinessAction.REJECT_TASK)
                     .nextStep(TradeBusinessStep.APPLICATION)
+                    .forPostOwner(false)
                     .build();
                 TradeBusiness consultationRequestEvidenceSent = TradeBusiness.builder()
                     .postType(TradePostType.REQUEST)
@@ -342,6 +379,7 @@ public class TradeBusinessService implements DtoMapping<TradeBusiness, TradeBusi
                     .currentStep(TradeBusinessStep.TASK)
                     .action(TradeBusinessAction.SEND_EVIDENCE)
                     .nextStep(TradeBusinessStep.COMPLETION_PENDING)
+                    .forPostOwner(false)
                     .build();
                 TradeBusiness consultationRequestEvidenceApproved = TradeBusiness.builder()
                     .postType(TradePostType.REQUEST)
@@ -349,6 +387,7 @@ public class TradeBusinessService implements DtoMapping<TradeBusiness, TradeBusi
                     .currentStep(TradeBusinessStep.COMPLETION_PENDING)
                     .action(TradeBusinessAction.APPROVE_EVIDENCE)
                     .nextStep(TradeBusinessStep.COMPLETION)
+                    .forPostOwner(true)
                     .build();
                 TradeBusiness consultationRequestRejected = TradeBusiness.builder()
                     .postType(TradePostType.REQUEST)
@@ -356,6 +395,7 @@ public class TradeBusinessService implements DtoMapping<TradeBusiness, TradeBusi
                     .currentStep(TradeBusinessStep.COMPLETION_PENDING)
                     .action(TradeBusinessAction.REJECT_EVIDENCE)
                     .nextStep(TradeBusinessStep.TASK)
+                    .forPostOwner(true)
                     .build();
 
 
@@ -365,6 +405,7 @@ public class TradeBusinessService implements DtoMapping<TradeBusiness, TradeBusi
                     .currentStep(TradeBusinessStep.NEW)
                     .action(TradeBusinessAction.SEND_TASK)
                     .nextStep(TradeBusinessStep.TASK_PENDING)
+                    .forPostOwner(false)
                     .build();
                 TradeBusiness consultationOfferTaskApproved = TradeBusiness.builder()
                     .postType(TradePostType.OFFER)
@@ -372,6 +413,7 @@ public class TradeBusinessService implements DtoMapping<TradeBusiness, TradeBusi
                     .currentStep(TradeBusinessStep.TASK_PENDING)
                     .action(TradeBusinessAction.APPROVE_TASK)
                     .nextStep(TradeBusinessStep.TASK)
+                    .forPostOwner(true)
                     .build();
                 TradeBusiness consultationOfferTaskRejected = TradeBusiness.builder()
                     .postType(TradePostType.OFFER)
@@ -379,6 +421,7 @@ public class TradeBusinessService implements DtoMapping<TradeBusiness, TradeBusi
                     .currentStep(TradeBusinessStep.TASK_PENDING)
                     .action(TradeBusinessAction.REJECT_TASK)
                     .nextStep(TradeBusinessStep.NEW)
+                    .forPostOwner(true)
                     .build();
                 TradeBusiness consultationOfferEvidenceSent = TradeBusiness.builder()
                     .postType(TradePostType.OFFER)
@@ -386,6 +429,7 @@ public class TradeBusinessService implements DtoMapping<TradeBusiness, TradeBusi
                     .currentStep(TradeBusinessStep.TASK_PENDING)
                     .action(TradeBusinessAction.SEND_EVIDENCE)
                     .nextStep(TradeBusinessStep.COMPLETION_PENDING)
+                    .forPostOwner(false)
                     .build();
                 TradeBusiness consultationOfferEvidenceApproved = TradeBusiness.builder()
                     .postType(TradePostType.OFFER)
@@ -393,6 +437,7 @@ public class TradeBusinessService implements DtoMapping<TradeBusiness, TradeBusi
                     .currentStep(TradeBusinessStep.COMPLETION_PENDING)
                     .action(TradeBusinessAction.APPROVE_EVIDENCE)
                     .nextStep(TradeBusinessStep.COMPLETION)
+                    .forPostOwner(true)
                     .build();
                 TradeBusiness consultationOfferEvidenceRejected = TradeBusiness.builder()
                     .postType(TradePostType.OFFER)
@@ -400,6 +445,7 @@ public class TradeBusinessService implements DtoMapping<TradeBusiness, TradeBusi
                     .currentStep(TradeBusinessStep.COMPLETION_PENDING)
                     .action(TradeBusinessAction.REJECT_EVIDENCE)
                     .nextStep(TradeBusinessStep.TASK)
+                    .forPostOwner(true)
                     .build();
 
 
@@ -409,6 +455,7 @@ public class TradeBusinessService implements DtoMapping<TradeBusiness, TradeBusi
                     .currentStep(TradeBusinessStep.NEW)
                     .action(TradeBusinessAction.SEND_APPLICATION)
                     .nextStep(TradeBusinessStep.APPLICATION_PENDING)
+                    .forPostOwner(false)
                     .build();
                 TradeBusiness collaborationRequestApplicationApproved = TradeBusiness.builder()
                     .postType(TradePostType.REQUEST)
@@ -416,6 +463,7 @@ public class TradeBusinessService implements DtoMapping<TradeBusiness, TradeBusi
                     .currentStep(TradeBusinessStep.APPLICATION_PENDING)
                     .action(TradeBusinessAction.APPROVE_APPLICATION)
                     .nextStep(TradeBusinessStep.APPLICATION)
+                    .forPostOwner(true)
                     .build();
                 TradeBusiness collaborationRequestApplicationRejected = TradeBusiness.builder()
                     .postType(TradePostType.REQUEST)
@@ -423,6 +471,7 @@ public class TradeBusinessService implements DtoMapping<TradeBusiness, TradeBusi
                     .currentStep(TradeBusinessStep.APPLICATION_PENDING)
                     .action(TradeBusinessAction.REJECT_APPLICATION)
                     .nextStep(TradeBusinessStep.NEW)
+                    .forPostOwner(true)
                     .build();
                 TradeBusiness collaborationRequestTaskSent = TradeBusiness.builder()
                     .postType(TradePostType.REQUEST)
@@ -430,6 +479,7 @@ public class TradeBusinessService implements DtoMapping<TradeBusiness, TradeBusi
                     .currentStep(TradeBusinessStep.APPLICATION)
                     .action(TradeBusinessAction.SEND_TASK)
                     .nextStep(TradeBusinessStep.COMPLETION_PENDING)
+                    .forPostOwner(true)
                     .build();
                 TradeBusiness collaborationRequestTaskApproved = TradeBusiness.builder()
                     .postType(TradePostType.REQUEST)
@@ -437,6 +487,7 @@ public class TradeBusinessService implements DtoMapping<TradeBusiness, TradeBusi
                     .currentStep(TradeBusinessStep.COMPLETION_PENDING)
                     .action(TradeBusinessAction.APPROVE_TASK)
                     .nextStep(TradeBusinessStep.COMPLETION)
+                    .forPostOwner(false)
                     .build();
                 TradeBusiness collaborationRequestTaskRejected = TradeBusiness.builder()
                     .postType(TradePostType.REQUEST)
@@ -444,6 +495,7 @@ public class TradeBusinessService implements DtoMapping<TradeBusiness, TradeBusi
                     .currentStep(TradeBusinessStep.COMPLETION_PENDING)
                     .action(TradeBusinessAction.REJECT_TASK)
                     .nextStep(TradeBusinessStep.APPLICATION)
+                    .forPostOwner(false)
                     .build();
 
 
@@ -453,6 +505,7 @@ public class TradeBusinessService implements DtoMapping<TradeBusiness, TradeBusi
                     .currentStep(TradeBusinessStep.NEW)
                     .action(TradeBusinessAction.SEND_TASK)
                     .nextStep(TradeBusinessStep.COMPLETION_PENDING)
+                    .forPostOwner(false)
                     .build();
                 TradeBusiness collaborationOfferTaskApproved = TradeBusiness.builder()
                     .postType(TradePostType.OFFER)
@@ -460,6 +513,7 @@ public class TradeBusinessService implements DtoMapping<TradeBusiness, TradeBusi
                     .currentStep(TradeBusinessStep.COMPLETION_PENDING)
                     .action(TradeBusinessAction.APPROVE_TASK)
                     .nextStep(TradeBusinessStep.COMPLETION)
+                    .forPostOwner(true)
                     .build();
                 TradeBusiness collaborationOfferTaskRejected = TradeBusiness.builder()
                     .postType(TradePostType.OFFER)
@@ -467,6 +521,7 @@ public class TradeBusinessService implements DtoMapping<TradeBusiness, TradeBusi
                     .currentStep(TradeBusinessStep.COMPLETION_PENDING)
                     .action(TradeBusinessAction.REJECT_TASK)
                     .nextStep(TradeBusinessStep.NEW)
+                    .forPostOwner(true)
                     .build();
 
 
@@ -478,7 +533,7 @@ public class TradeBusinessService implements DtoMapping<TradeBusiness, TradeBusi
                 surveyOfferEvidenceSent, surveyOfferEvidenceApproved, surveyOfferEvidenceRejected,
                 resourceRequestApplicationSent, resourceRequestApplicationApproved, resourceRequestApplicationRejected,
                 resourceRequestEvidenceSent, resourceRequestEvidenceApproved, resourceRequestEvidenceRejected,
-                resourceOfferComplete,
+                // resourceOfferComplete,
                 supportRequestApplicationSent, supportRequestApplicationApproved, supportRequestApplicationRejected,
                 supportRequestTaskSent, supportRequestTaskApproved, supportRequestTaskRejected,
                 supportRequestEvidenceSent, supportRequestEvidenceApproved, supportRequestEvidenceRejected,
@@ -512,7 +567,9 @@ public class TradeBusinessService implements DtoMapping<TradeBusiness, TradeBusi
         return tradeBusinessRepository.findByPostTypeAndTradeTypeAndCurrentStepAndAction(
                 tradePost.getPostType(), tradePost.getType(), currentStep, action)
                 .map(TradeBusiness::getNextStep)
-                .orElseThrow(() -> new RuntimeException("Next business step not found for trade post: " + tradePostId));
+                .orElseThrow(() -> new IllegalStateException("Không tìm thấy bước tiếp theo cho bài đăng #" + tradePostId
+                    + " (postType=" + tradePost.getPostType() + ", tradeType=" + tradePost.getType()
+                    + ", step=" + currentStep + ", action=" + action + ")"));
     }
 
     public List<TradeBusinessAction> getAvailableActions(Long tradePostId, String username) {
@@ -522,9 +579,11 @@ public class TradeBusinessService implements DtoMapping<TradeBusiness, TradeBusi
             trade = tradeRepository.findByTradePost_IdAndToUser_Username(tradePostId, username);
         }
         TradeBusinessStep currentStep = (trade != null) ? trade.getBusinessStep() : TradeBusinessStep.NEW;
+        boolean isPostOwner = tradePost.getUser().getUsername().equals(username);
         return tradeBusinessRepository.findByPostTypeAndTradeTypeAndCurrentStep(
                 tradePost.getPostType(), tradePost.getType(), currentStep)
                 .stream()
+                .filter(tb -> tb.getForPostOwner() == null || tb.getForPostOwner() == isPostOwner)
                 .map(TradeBusiness::getAction)
                 .toList();
     }

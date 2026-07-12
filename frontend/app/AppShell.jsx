@@ -155,15 +155,22 @@ export default function AppShell({ children }) {
   const [currentUser, setCurrentUser] = useState(undefined);
   const [roles, setRoles] = useState([]);
   const [permissions, setPermissions] = useState([]);
+  const [userError, setUserError] = useState(null);
 
   const fetchCurrentUser = () => {
+    setLoadingUser(true);
+    setUserError(null);
     authApi.getCurrentUser()
       .then((res) => {
         setCurrentUser(res.data);
-        setRoles(res.data.roles || []);
-        setPermissions(res.data.permissions || []);
+        setRoles(res.data?.roles || []);
+        setPermissions(res.data?.permissions || []);
       })
-      .catch((err) => console.error("Error fetching current user:", err))
+      .catch((err) => {
+        const message = err.response?.data?.message || err.message || "Không thể kết nối đến máy chủ";
+        console.error("Error fetching current user:", err);
+        setUserError(message);
+      })
       .finally(() => setLoadingUser(false));
   };
 
@@ -177,7 +184,7 @@ export default function AppShell({ children }) {
   };
 
   return (
-    <AppShellContext.Provider value={{ currentUser, addNotification, loadingUser }}>
+    <AppShellContext.Provider value={{ currentUser, addNotification, loadingUser, userError, retryFetchUser: fetchCurrentUser }}>
       <div className="app-container">
         <Sidebar activeTab={activeTab} roles={roles} permissions={permissions} currentUser={currentUser} />
         <main className="main-content">

@@ -2,11 +2,7 @@ package com.exe.itsharing.entity.trade;
 
 import java.time.LocalDateTime;
 
-import com.exe.itsharing.enums.entity.AttachmentPaymentType;
-
 import jakarta.persistence.Entity;
-import jakarta.persistence.EnumType;
-import jakarta.persistence.Enumerated;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
@@ -34,8 +30,5 @@ public class TradeResource {
     private Long size;
 
     private LocalDateTime createdAt;
-
-    @Enumerated(EnumType.STRING)
-    private AttachmentPaymentType type;
 
 }

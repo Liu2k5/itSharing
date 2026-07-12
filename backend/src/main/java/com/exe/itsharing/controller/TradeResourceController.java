@@ -21,7 +21,6 @@ import org.springframework.web.multipart.MultipartFile;
 import com.exe.itsharing.config.Urls;
 import com.exe.itsharing.dto.trade.TradeResourceDto;
 import com.exe.itsharing.entity.trade.TradeResource;
-import com.exe.itsharing.enums.entity.AttachmentPaymentType;
 import com.exe.itsharing.service.FileStorageService;
 import com.exe.itsharing.service.trade.TradeResourceService;
 
@@ -58,19 +57,19 @@ public class TradeResourceController {
         String mimeType = file.getContentType();
         long size = file.getSize();
 
-        // Upload to S3
-        fileStorageService.upload(bucket, file.getBytes());
-
-        // Create TradeResource
+        // Create TradeResource first to get its ID
         TradeResource resource = TradeResource.builder()
                 .name(originalName)
                 .mimeType(mimeType != null ? mimeType : "application/octet-stream")
                 .size(size)
-                .url(bucket) // store bucket name for download/delete reference
+                .url(bucket)
                 .createdAt(LocalDateTime.now())
-                .type(AttachmentPaymentType.valueOf(type.toUpperCase()))
                 .build();
         resource = tradeResourceService.save(resource);
+
+        // Upload to S3 with resource ID as key (đồng bộ với download endpoint)
+        fileStorageService.upload(bucket, String.valueOf(resource.getId()), file.getBytes());
+
         return tradeResourceService.toDto(resource);
     }
 

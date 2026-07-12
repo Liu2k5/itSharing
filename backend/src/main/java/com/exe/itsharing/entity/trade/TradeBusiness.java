@@ -44,4 +44,6 @@ public class TradeBusiness implements Serializable {
 
     @Enumerated(EnumType.STRING)
     private TradeBusinessStep nextStep;
+
+    private Boolean forPostOwner;
 }

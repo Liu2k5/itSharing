@@ -30,7 +30,6 @@ import lombok.extern.slf4j.Slf4j;
 public class TradeService implements DtoMapping<Trade, TradeDto> {
     private final TradeRepository tradeRepository;
     private final UserService userService;
-    private final TradePostService tradePostService;
     private final ValidationUtils validationUtils;
     private final TradeBusinessService tradeBusinessService;
     private final TradePostRepository tradePostRepository;
@@ -59,7 +58,7 @@ public class TradeService implements DtoMapping<Trade, TradeDto> {
 
         User fromUser = userService.findById(dto.getFromUsername());
         User toUser = userService.findById(dto.getToUsername());
-        TradePost tradePost = tradePostService.findById(dto.getTradePostId());
+        TradePost tradePost = tradePostRepository.findById(dto.getTradePostId()).orElse(null);
 
         return Trade.builder()
                 .id(dto.getId())
@@ -107,7 +106,7 @@ public class TradeService implements DtoMapping<Trade, TradeDto> {
         String fromUsername = postType == TradePostType.REQUEST ? postUser : principalUsername;
         String toUsername = postType == TradePostType.REQUEST ? principalUsername : postUser;
 
-        Trade existingTrade = tradeRepository.findByTradePost_IdAndFromUser_UsernameAndToUser_Username(tradePostId, fromUsername, toUsername);
+        Trade existingTrade = tradeRepository.findByTradePost_IdAndFromUser_UsernameAndToUser_Username(tradePostId, fromUsername, toUsername).orElse(null);
         if (existingTrade != null) {
             return existingTrade;
         }

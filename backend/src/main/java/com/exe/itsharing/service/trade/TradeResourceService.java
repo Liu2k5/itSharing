@@ -7,7 +7,6 @@ import org.springframework.stereotype.Service;
 
 import com.exe.itsharing.dto.trade.TradeResourceDto;
 import com.exe.itsharing.entity.trade.TradeResource;
-import com.exe.itsharing.enums.entity.AttachmentPaymentType;
 import com.exe.itsharing.interfaces.DtoMapping;
 import com.exe.itsharing.repository.trade.TradeResourceRepository;
 
@@ -32,7 +31,6 @@ public class TradeResourceService implements DtoMapping<TradeResource, TradeReso
                 .name(entity.getName())
                 .size(entity.getSize())
                 .createdAt(entity.getCreatedAt())
-                .type(entity.getType())
                 .build();
     }
 
@@ -48,7 +46,6 @@ public class TradeResourceService implements DtoMapping<TradeResource, TradeReso
                 .name(dto.getName())
                 .size(dto.getSize())
                 .createdAt(dto.getCreatedAt())
-                .type(dto.getType())
                 .build();
     }
 
@@ -82,7 +79,6 @@ public class TradeResourceService implements DtoMapping<TradeResource, TradeReso
                     .name("IT Salary Survey 2025.csv")
                     .size(2_560_000L)
                     .createdAt(now.minusDays(5))
-                    .type(AttachmentPaymentType.PAID)
                     .build());
 
             // 2. Dataset biển báo giao thông → PAID
@@ -92,7 +88,6 @@ public class TradeResourceService implements DtoMapping<TradeResource, TradeReso
                     .name("Traffic Sign Dataset Vietnam.zip")
                     .size(15_800_000L)
                     .createdAt(now.minusDays(3))
-                    .type(AttachmentPaymentType.PAID)
                     .build());
 
             // 3. PDF hướng dẫn React → FREE
@@ -102,7 +97,6 @@ public class TradeResourceService implements DtoMapping<TradeResource, TradeReso
                     .name("React Performance Optimization Guide.pdf")
                     .size(1_200_000L)
                     .createdAt(now.minusDays(7))
-                    .type(AttachmentPaymentType.FREE)
                     .build());
 
             // 4. Script Python ML → FREE
@@ -112,7 +106,6 @@ public class TradeResourceService implements DtoMapping<TradeResource, TradeReso
                     .name("ML Pipeline Training Script.py")
                     .size(45_000L)
                     .createdAt(now.minusDays(1))
-                    .type(AttachmentPaymentType.FREE)
                     .build());
 
             // 5. Báo cáo pentest → PAID
@@ -122,7 +115,6 @@ public class TradeResourceService implements DtoMapping<TradeResource, TradeReso
                     .name("Security Pentest Report - Sample.pdf")
                     .size(3_400_000L)
                     .createdAt(now.minusDays(2))
-                    .type(AttachmentPaymentType.PAID)
                     .build());
 
             // 6. Dataset hành vi e-commerce → FREE
@@ -132,7 +124,6 @@ public class TradeResourceService implements DtoMapping<TradeResource, TradeReso
                     .name("E-commerce User Behavior Dataset.csv")
                     .size(8_900_000L)
                     .createdAt(now.minusDays(10))
-                    .type(AttachmentPaymentType.FREE)
                     .build());
         }
     }

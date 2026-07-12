@@ -22,6 +22,11 @@ public class FileStorageService {
                 RequestBody.fromBytes(data));
     }
 
+    public void upload(String bucketName, String key, byte[] data) {
+        s3Client.putObject(builder -> builder.bucket(bucketName).key(key).build(),
+                RequestBody.fromBytes(data));
+    }
+
     public ResponseInputStream<GetObjectResponse> download(String bucketName, String key) {
         return s3Client.getObject(
             GetObjectRequest.builder()

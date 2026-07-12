@@ -155,6 +155,14 @@ const tradePostsApi = {
   getDetail(id) {
     return apiClient.get(`/trade-post/${id}/detail`);
   },
+
+  /**
+   * POST /api/trade-post/{id}/download
+   * Tải xuống tệp đính kèm của bài đăng (RESOURCE OFFER)
+   */
+  download(id) {
+    return apiClient.post(`/trade-post/${id}/download`, null, { responseType: 'blob' });
+  },
 };
 
 export default tradePostsApi;

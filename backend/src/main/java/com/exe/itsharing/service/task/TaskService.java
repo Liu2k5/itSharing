@@ -16,7 +16,6 @@ import com.exe.itsharing.entity.trade.Trade;
 import com.exe.itsharing.entity.trade.TradePost;
 import com.exe.itsharing.entity.user.User;
 import com.exe.itsharing.enums.TradeBusinessAction;
-import com.exe.itsharing.enums.TradeBusinessStep;
 import com.exe.itsharing.enums.entity.Role;
 import com.exe.itsharing.interfaces.DtoMapping;
 import com.exe.itsharing.repository.task.ApplicationRepository;
@@ -118,7 +117,7 @@ public class TaskService implements DtoMapping<Task, TaskDto> {
         validationUtils.checkExists(principal.getName(), userRepository, "Khong tim thay user voi ten: " + principal.getName());
 
         if (task.getApproved()) {
-            throw new RuntimeException("Task has already been approved");
+            throw new IllegalStateException("Task has already been approved");
         }
 
         try {
@@ -129,7 +128,7 @@ public class TaskService implements DtoMapping<Task, TaskDto> {
 
             tradeService.updateTradeBusinessStep(
                 safeUtils.safe(() -> tradePost.getId()), 
-                TradeBusinessAction.SEND_TASK,
+                yesOrNo ? TradeBusinessAction.APPROVE_TASK : TradeBusinessAction.REJECT_TASK,
                 principal
             );
         } catch (Exception e) {
@@ -179,7 +178,7 @@ public class TaskService implements DtoMapping<Task, TaskDto> {
         User user = validationUtils.checkExists(principal.getName(), userRepository, "Khong tim thay user voi ten: " + principal.getName());
 
         if (!task.getTrade().getTradePost().getUser().getUsername().equals(user.getUsername())) {
-            throw new RuntimeException("Unauthorized: User is not the owner of the task");
+            throw new IllegalStateException("Unauthorized: User is not the owner of the task");
         }
 
         try {

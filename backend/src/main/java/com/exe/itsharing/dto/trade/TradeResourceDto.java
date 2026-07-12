@@ -2,8 +2,6 @@ package com.exe.itsharing.dto.trade;
 
 import java.time.LocalDateTime;
 
-import com.exe.itsharing.enums.entity.AttachmentPaymentType;
-
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Getter;
@@ -22,5 +20,4 @@ public class TradeResourceDto {
     private String name;
     private Long size;
     private LocalDateTime createdAt;
-    private AttachmentPaymentType type;
 }

@@ -272,4 +272,42 @@ public class UserService implements UserDetailsService, DtoMapping<User, UserDto
         }
         return userRepository.save(user);
     }
+
+    public User addBucket(String username, Long amount) {
+        User user = validationUtils.checkExists(
+                username, userRepository, "User not found: " + username);
+        if (amount <= 0) {
+            throw new RuntimeException("Số lượng bucket cần thêm phải lớn hơn 0");
+        }
+        user.setBucket(user.getBucket() + amount);
+        return userRepository.save(user);
+    }
+
+    public User keepBucket(String username, Long amount) {
+        User user = validationUtils.checkExists(
+                username, userRepository, "User not found: " + username);
+        if (amount <= 0) {
+            throw new RuntimeException("Số lượng bucket cần giữ phải lớn hơn 0");
+        }
+        if (user.getBucket() < amount) {
+            throw new RuntimeException("Số lượng bucket cần giữ vượt quá số lượng bucket hiện có");
+        }
+        user.setBucket(user.getBucket() - amount);
+        user.setKeptBucket(user.getKeptBucket() + amount);
+        return userRepository.save(user);
+    }
+
+    public User releaseBucket(String username, Long amount) {
+        User user = validationUtils.checkExists(
+                username, userRepository, "User not found: " + username);
+        if (amount <= 0) {
+            throw new RuntimeException("Số lượng bucket cần giải phóng phải lớn hơn 0");
+        }
+        if (user.getKeptBucket() < amount) {
+            throw new RuntimeException("Số lượng bucket cần giải phóng vượt quá số lượng bucket đang giữ");
+        }
+        user.setBucket(user.getBucket() + amount);
+        user.setKeptBucket(user.getKeptBucket() - amount);
+        return userRepository.save(user);
+    }
 }

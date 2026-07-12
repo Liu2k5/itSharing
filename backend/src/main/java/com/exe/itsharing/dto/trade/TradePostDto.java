@@ -34,7 +34,7 @@ public class TradePostDto {
     private Integer applicationLimit;
     private Integer applicationCount;
     private Long price;
-    private List<TradeResourceDto> tradeResource;
+    private TradeResourceDto tradeResource;
     private Long conversationId;
     private Boolean approved;
     private LocalDateTime createdAt;

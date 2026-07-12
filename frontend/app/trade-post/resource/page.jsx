@@ -73,21 +73,28 @@ function ResourceView({ currentUser, addNotification, loadingUser }) {
 
     try {
       // 1. Upload file → tạo TradeResource
+      let uploadedResource = null;
       if (selectedFile) {
-        await tradeResourcesApi.upload(selectedFile, 'PAID');
+        const uploadRes = await tradeResourcesApi.upload(selectedFile, 'PAID');
+        uploadedResource = uploadRes.data;
       }
 
-      // 2. Tạo bài đăng OFFER + RESOURCE
-      await tradePostsApi.create({
+      // 2. Tạo bài đăng OFFER + RESOURCE, liên kết với file đã upload
+      const maxDownloads = parseInt(window.prompt('Số lượt tải xuống tối đa cho phép (applicationLimit):', '10')) || 1;
+      const postData = {
         title,
         content: `Format: ${format} | Size: ${size} | Desc: ${description}`,
         price: parseInt(pointsCost),
-        applicationLimit: 1,
+        applicationLimit: maxDownloads,
         postType: "OFFER",
         tradeType: "RESOURCE",
         username: currentUser.username,
-        skillId: []
-      });
+        skillId: [],
+      };
+      if (uploadedResource) {
+        postData.tradeResource = { id: uploadedResource.id };
+      }
+      await tradePostsApi.create(postData);
 
       addNotification({
         title: "Đã đăng tải tài nguyên",
@@ -168,28 +175,21 @@ function ResourceView({ currentUser, addNotification, loadingUser }) {
     if (!confirmDownload) return;
 
     try {
-      // Apply trước
-      await tradePostsApi.apply(res.id, {
-        supporterUsername: currentUser.username,
-        postId: res.id,
-        message: "Tải xuống tài nguyên"
-      });
-
-      // Tải file từ API nếu có tradeResource
-      const firstResource = res.tradeResource?.[0];
-      if (firstResource?.id) {
-        const response = await tradeResourcesApi.download(firstResource.id);
+      // Tải file từ API (qua POST /api/trade-post/{id}/download)
+      try {
+        const response = await tradePostsApi.download(res.id);
         const blob = response.data;
         const url = URL.createObjectURL(blob);
+        const fileName = res.tradeResource?.[0]?.name || `resource_${res.id}`;
         const a = document.createElement('a');
         a.href = url;
-        a.download = firstResource.name || `resource_${firstResource.id}`;
+        a.download = fileName;
         document.body.appendChild(a);
         a.click();
         document.body.removeChild(a);
         URL.revokeObjectURL(url);
-      } else {
-        alert('Tài nguyên chưa có tệp đính kèm.');
+      } catch (err) {
+        alert('Lỗi khi tải tệp: ' + (err.response?.data?.message || err.message));
       }
 
       if (!isOwner) {

@@ -14,14 +14,13 @@ import com.exe.itsharing.enums.entity.TradeType;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
-import jakarta.persistence.FetchType;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToMany;
 import jakarta.persistence.ManyToOne;
-import jakarta.persistence.OneToMany;
+import jakarta.persistence.OneToOne;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 import lombok.experimental.SuperBuilder;
@@ -70,8 +69,9 @@ public class TradePost implements Serializable {
 
     private Long price;
 
-    @OneToMany(cascade = {jakarta.persistence.CascadeType.MERGE, jakarta.persistence.CascadeType.REMOVE, jakarta.persistence.CascadeType.REFRESH, jakarta.persistence.CascadeType.DETACH}, orphanRemoval = true, fetch = FetchType.EAGER)
-    private List<TradeResource> tradeResource;
+    @OneToOne
+    @JoinColumn(name = "trade_resource_id")
+    private TradeResource tradeResource;
 
     @ManyToOne
     @JoinColumn(name = "conversation_id")
