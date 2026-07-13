@@ -95,14 +95,13 @@ export default function TradePostActions({ tradePost, currentUser, onActionDone,
           });
           break;
         }
-        case 'APPROVE_TASK': {
-          if (!await confirm('Duyệt công việc này?')) { setActionLoading(null); return; }
-          await tasksApi.approve(tradePost.id, true);
-          break;
-        }
+        case 'APPROVE_TASK':
         case 'REJECT_TASK': {
-          if (!await confirm('Từ chối công việc này?')) { setActionLoading(null); return; }
-          await tasksApi.approve(tradePost.id, false);
+          if (!await confirm(action === 'APPROVE_TASK' ? 'Duyệt công việc này?' : 'Từ chối công việc này?')) { setActionLoading(null); return; }
+          const tasks = (await tasksApi.getByTradePost(tradePost.id)).data;
+          if (tasks.length === 0) { alert('Không tìm thấy công việc nào.'); break; }
+          const task = tasks[0];
+          await tasksApi.approve(task.id, action === 'APPROVE_TASK');
           break;
         }
         case 'SEND_EVIDENCE': {

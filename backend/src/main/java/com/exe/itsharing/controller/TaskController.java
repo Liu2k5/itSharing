@@ -21,18 +21,19 @@ import lombok.RequiredArgsConstructor;
 @RequestMapping(Urls.API + Urls.TASK)
 public class TaskController {
     private final TaskService taskService;
+    @GetMapping("/by-post/{tradePostId}")
+    public List<TaskDto> getTasksByTradePost(@PathVariable Long tradePostId, Principal principal) {
+        return taskService.findTaskDtosByTradePostId(tradePostId, principal);
+    }
+
     @GetMapping("/{tradeId}")
     public List<TaskDto> getTasksForTrade(@PathVariable Long tradeId, Principal principal) {
-        return taskService.findByTrade_Id(tradeId, principal).stream()
-                .map(taskService::toDto)
-                .toList();
+        return taskService.findTaskDtosByTradeId(tradeId, principal);
     }
 
     @GetMapping
     public List<TaskDto> getTasks(Principal principal) {
-        return taskService.findAll(principal).stream()
-                .map(taskService::toDto)
-                .toList();
+        return taskService.findAllTaskDtos(principal);
     }
 
     @PostMapping("/{tradePostId}")

@@ -66,6 +66,7 @@ function SurveyView({ currentUser, addNotification, loadingUser }) {
   const [reward, setReward] = useState(50);
   const [responsesNeeded, setResponsesNeeded] = useState(50);
   const [url, setUrl] = useState('');
+  const [resultUrl, setResultUrl] = useState('');
   const [reqSkillIds, setReqSkillIds] = useState([]);
   const [reqProjectId, setReqProjectId] = useState(null);
 
@@ -93,6 +94,7 @@ function SurveyView({ currentUser, addNotification, loadingUser }) {
       title,
       content: content,
       url: url,
+      resultUrl: resultUrl,
       minutes: parseInt(time),
       price: parseInt(reward),
       applicationLimit: parseInt(responsesNeeded),
@@ -312,6 +314,17 @@ function SurveyView({ currentUser, addNotification, loadingUser }) {
                 placeholder="Nhập link khảo sát (ví dụ: Google Form, Typeform, SurveyMonkey...)"
                 value={url}
                 onChange={(e) => setUrl(e.target.value)}
+                required
+              />
+            </div>
+
+            <div style={{ marginBottom: '16px' }}>
+              <label>Link kết quả khảo sát</label>
+              <textarea 
+                rows="3"
+                placeholder="Nhập link kết quả khảo sát (ví dụ: Google Form, Typeform, SurveyMonkey...)"
+                value={resultUrl}
+                onChange={(e) => setResultUrl(e.target.value)}
                 required
               />
             </div>
@@ -557,7 +570,6 @@ function SurveyView({ currentUser, addNotification, loadingUser }) {
                     <span className="badge badge-secondary" style={{ fontSize: '0.7rem' }}>Khảo sát</span>
                     {isFilled && <span className="badge badge-success" style={{ fontSize: '0.7rem' }}>Đã điền</span>}
                     {isOwner && <span className="badge badge-secondary" style={{ fontSize: '0.7rem' }}>Tác giả</span>}
-                    <a href={`/trade-post/detail?id=${survey.id}`} style={{ textDecoration: 'none' }}><span className="badge" style={{ background: 'rgba(99, 102, 241, 0.15)', color: 'var(--primary)', border: '1px solid rgba(99, 102, 241, 0.3)', fontSize: '0.65rem', cursor: 'pointer' }}>📋 Chi tiết</span></a>
                   </div>
 
                   {/* 2. Price + Duration + Deadline */}
@@ -568,7 +580,14 @@ function SurveyView({ currentUser, addNotification, loadingUser }) {
 
                   {/* 3. Title */}
                   <h3 style={{ fontSize: '1.15rem', marginBottom: '8px', lineHeight: '1.3' }}>
-                    <a href={`/trade-post/detail?id=${survey.id}`} style={{ color: 'inherit', textDecoration: 'none' }}>{survey.title}</a>
+                    {currentUser && !loadingUser && (
+                      <a href={`/trade-post/detail?id=${survey.id}`} style={{ color: 'inherit', textDecoration: 'none' }}>
+                        {survey.title}
+                      </a>
+                    )}
+                    {!currentUser && (
+                      <span>{survey.title}</span>
+                    )}
                   </h3>
 
                   {/* 4. Project Info */}
@@ -630,7 +649,6 @@ function SurveyView({ currentUser, addNotification, loadingUser }) {
                 <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', marginBottom: '10px' }}>
                   <span className="badge badge-secondary" style={{ fontSize: '0.7rem' }}>Cung cấp</span>
                   <span className="badge badge-primary" style={{ fontSize: '0.7rem' }}>Khảo sát</span>
-                  <a href={`/trade-post/detail?id=${prov.id}`} style={{ textDecoration: 'none' }}><span className="badge" style={{ background: 'rgba(99, 102, 241, 0.15)', color: 'var(--primary)', border: '1px solid rgba(99, 102, 241, 0.3)', fontSize: '0.65rem', cursor: 'pointer' }}>📋 Chi tiết</span></a>
                 </div>
 
                 {/* 2. Price + Deadline */}
@@ -639,10 +657,16 @@ function SurveyView({ currentUser, addNotification, loadingUser }) {
                 </div>
 
                 {/* 3. Title */}
-                <h3 style={{ fontSize: '1.15rem', marginBottom: '8px', lineHeight: '1.3' }}><a href={`/trade-post/detail?id=${prov.id}`} style={{ color: 'inherit', textDecoration: 'none' }}>{prov.title}</a></h3>
+                <h3 style={{ fontSize: '1.15rem', marginBottom: '8px', lineHeight: '1.3' }}>
+                  {currentUser && !loadingUser ? (
+                    <a href={`/trade-post/detail?id=${prov.id}`} style={{ color: 'inherit', textDecoration: 'none' }}>{prov.title}</a>
+                  ) : (
+                    <span>{prov.title}</span>
+                  )}
+                </h3>
 
                 {/* 4. Project Info */}
-<RelatedProject tradePost={prov} expandable />
+                <RelatedProject tradePost={prov} expandable />
 
                 {/* 5. Content */}
                 <div style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', marginBottom: '12px', lineHeight: '1.5', flex: 1 }}>{prov.content}</div>

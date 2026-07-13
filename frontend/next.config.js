@@ -1,7 +1,7 @@
 // next.config.js
 /** @type {import('next').NextConfig} */
 const nextConfig = {
-  allowedDevOrigins: ['192.168.1.*'],
+  allowedDevOrigins: ['192.168.1.*', '10.37.141.*'],
   async rewrites() {
     return [
       {

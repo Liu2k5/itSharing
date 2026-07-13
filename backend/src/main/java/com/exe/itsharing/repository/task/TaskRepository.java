@@ -13,6 +13,8 @@ public interface TaskRepository extends JpaRepository<Task, Long> {
 
     List<Task> findByTrade_Id(Long tradeId);
 
+    List<Task> findByTrade_TradePost_Id(Long tradePostId);
+
     boolean existsByTrade_Id(Long tradeId);
 
 }

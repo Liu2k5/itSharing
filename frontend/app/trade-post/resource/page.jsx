@@ -515,7 +515,6 @@ function ResourceView({ currentUser, addNotification, loadingUser }) {
                 <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', marginBottom: '10px' }}>
                   <span className="badge badge-primary" style={{ fontSize: '0.7rem' }}>Yêu cầu</span>
                   <span className="badge badge-secondary" style={{ fontSize: '0.7rem' }}>Tài nguyên</span>
-                  <a href={`/trade-post/detail?id=${req.id}`} style={{ textDecoration: 'none' }}><span className="badge" style={{ background: 'rgba(99, 102, 241, 0.15)', color: 'var(--primary)', border: '1px solid rgba(99, 102, 241, 0.3)', fontSize: '0.65rem', cursor: 'pointer' }}>📋 Chi tiết</span></a>
                 </div>
 
                 {/* 2. Price */}
@@ -524,7 +523,13 @@ function ResourceView({ currentUser, addNotification, loadingUser }) {
                 </div>
 
                 {/* 3. Title */}
-                <h3 style={{ fontSize: '1.15rem', marginBottom: '8px', lineHeight: '1.3' }}><a href={`/trade-post/detail?id=${req.id}`} style={{ color: 'inherit', textDecoration: 'none' }}>{req.title}</a></h3>
+                <h3 style={{ fontSize: '1.15rem', marginBottom: '8px', lineHeight: '1.3' }}>
+                  {currentUser && !loadingUser ? (
+                    <a href={`/trade-post/detail?id=${req.id}`} style={{ color: 'inherit', textDecoration: 'none' }}>{req.title}</a>
+                  ) : (
+                    <span>{req.title}</span>
+                  )}
+                </h3>
 
                 {/* 4. Project Info */}
                 <RelatedProject tradePost={req} expandable />
@@ -576,7 +581,6 @@ function ResourceView({ currentUser, addNotification, loadingUser }) {
                 <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', marginBottom: '10px' }}>
                   <span className="badge badge-secondary" style={{ fontSize: '0.7rem' }}>Cung cấp</span>
                   <span className="badge badge-primary" style={{ fontSize: '0.7rem' }}>Tài nguyên</span>
-                  <a href={`/trade-post/detail?id=${dataset.id}`} style={{ textDecoration: 'none' }}><span className="badge" style={{ background: 'rgba(99, 102, 241, 0.15)', color: 'var(--primary)', border: '1px solid rgba(99, 102, 241, 0.3)', fontSize: '0.65rem', cursor: 'pointer' }}>📋 Chi tiết</span></a>
                 </div>
 
                 {/* 2. Price */}
@@ -585,7 +589,13 @@ function ResourceView({ currentUser, addNotification, loadingUser }) {
                 </div>
 
                 {/* 3. Title */}
-                <h3 style={{ fontSize: '1.15rem', marginBottom: '8px', lineHeight: '1.3' }}><a href={`/trade-post/detail?id=${dataset.id}`} style={{ color: 'inherit', textDecoration: 'none' }}>{dataset.title}</a></h3>
+                <h3 style={{ fontSize: '1.15rem', marginBottom: '8px', lineHeight: '1.3' }}>
+                  {currentUser && !loadingUser ? (
+                    <a href={`/trade-post/detail?id=${dataset.id}`} style={{ color: 'inherit', textDecoration: 'none' }}>{dataset.title}</a>
+                  ) : (
+                    <span>{dataset.title}</span>
+                  )}
+                </h3>
 
                 {/* 4. Project Info */}
                 <RelatedProject tradePost={dataset} expandable />

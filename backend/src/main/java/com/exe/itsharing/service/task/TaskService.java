@@ -19,6 +19,8 @@ import com.exe.itsharing.enums.TradeBusinessAction;
 import com.exe.itsharing.enums.entity.Role;
 import com.exe.itsharing.interfaces.DtoMapping;
 import com.exe.itsharing.repository.task.ApplicationRepository;
+import com.exe.itsharing.repository.resource.ResourceRepository;
+import com.exe.itsharing.service.FileStorageService;
 import com.exe.itsharing.service.resource.ResourceService;
 import com.exe.itsharing.service.trade.TradePostService;
 import com.exe.itsharing.service.trade.TradeService;
@@ -28,9 +30,11 @@ import com.exe.itsharing.util.ValidationUtils;
 
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 
 @Service
 @RequiredArgsConstructor
+@Slf4j
 public class TaskService implements DtoMapping<Task, TaskDto> {
     private final TaskRepository taskRepository;
     private final ApplicationRepository applicationRepository;
@@ -42,6 +46,8 @@ public class TaskService implements DtoMapping<Task, TaskDto> {
     private final ValidationUtils validationUtils;
     private final TradeRepository tradeRepository;
     private final UserRepository userRepository;
+    private final FileStorageService fileStorageService;
+    private final ResourceRepository resourceRepository;
 
     @Override
     @Transactional
@@ -116,13 +122,26 @@ public class TaskService implements DtoMapping<Task, TaskDto> {
         Task task = validationUtils.checkExists(taskId, taskRepository, "Khong tim thay task voi id: " + taskId);
         validationUtils.checkExists(principal.getName(), userRepository, "Khong tim thay user voi ten: " + principal.getName());
 
-        if (task.getApproved()) {
-            throw new IllegalStateException("Task has already been approved");
-        }
-
         try {
-            task.setApproved(yesOrNo);
-            taskRepository.save(task);
+            if (yesOrNo) {
+                task.setApproved(true);
+                taskRepository.save(task);
+            } else {
+                if (task.getResource() != null) {
+                    for (var resource : task.getResource()) {
+                        String bucket = resource.getBucket().name();
+                        String key = resource.getKey();
+                        try {
+                            fileStorageService.delete(bucket, key);
+                        } catch (Exception ex) {
+                            log.warn("Could not delete resource {} from S3: {}", resource.getId(), ex.getMessage());
+                        }
+                        resourceRepository.delete(resource);
+                    }
+                }
+                task.setApproved(false);
+                taskRepository.save(task);
+            }
 
             TradePost tradePost = task.getTrade().getTradePost();
 
@@ -134,6 +153,19 @@ public class TaskService implements DtoMapping<Task, TaskDto> {
         } catch (Exception e) {
             throw new RuntimeException("Loi khi chap nhan/ tu choi task: " + e.getMessage());
         };
+    }
+
+    public List<Task> findByTradePostId(Long tradePostId, Principal principal) {
+        validationUtils.checkPrincipal(principal);
+        return taskRepository.findByTrade_TradePost_Id(tradePostId);
+    }
+
+    @Transactional
+    public List<TaskDto> findTaskDtosByTradePostId(Long tradePostId, Principal principal) {
+        validationUtils.checkPrincipal(principal);
+        return taskRepository.findByTrade_TradePost_Id(tradePostId).stream()
+                .map(this::toDto)
+                .toList();
     }
 
     public List<Task> findByTrade_Id(Long tradeId, Principal principal) {
@@ -150,6 +182,13 @@ public class TaskService implements DtoMapping<Task, TaskDto> {
             ).toList();
         }
         return List.of();
+    }
+
+    public List<TaskDto> findTaskDtosByTradeId(Long tradeId, Principal principal) {
+        validationUtils.checkPrincipal(principal);
+        return findByTrade_Id(tradeId, principal).stream()
+                .map(this::toDto)
+                .toList();
     }
 
     public List<Task> getTasksByTradeId(Long tradeId) {
@@ -170,6 +209,13 @@ public class TaskService implements DtoMapping<Task, TaskDto> {
             .toList();
         }
         return List.of();
+    }
+
+    public List<TaskDto> findAllTaskDtos(Principal principal) {
+        validationUtils.checkPrincipal(principal);
+        return findAll(principal).stream()
+                .map(this::toDto)
+                .toList();
     }
 
     public void update(Long taskId, TaskDto taskDto, Principal principal) {

@@ -16,12 +16,6 @@ import software.amazon.awssdk.services.s3.model.GetObjectResponse;
 public class FileStorageService {
     private final S3Client s3Client;
 
-    public void upload(String bucketName, byte[] data) {
-        String key = UUID.randomUUID().toString();
-        s3Client.putObject(builder -> builder.bucket(bucketName).key(key).build(),
-                RequestBody.fromBytes(data));
-    }
-
     public void upload(String bucketName, String key, byte[] data) {
         s3Client.putObject(builder -> builder.bucket(bucketName).key(key).build(),
                 RequestBody.fromBytes(data));

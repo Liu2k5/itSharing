@@ -97,12 +97,12 @@ public class TradeService implements DtoMapping<Trade, TradeDto> {
         String postUser = tradePost.getUser().getUsername();
         String principalUsername = principal.getName();
         TradePostType postType = tradePost.getPostType();
-        if (postType == TradePostType.REQUEST && postUser.equals(principalUsername)) {
-            throw new IllegalArgumentException("Cannot submit evidence for your own request");
-        }
-        if (postType == TradePostType.OFFER && !postUser.equals(principalUsername)) {
-            throw new IllegalArgumentException("Cannot submit evidence for an offer you did not create");
-        }
+        // if (postType == TradePostType.REQUEST && postUser.equals(principalUsername)) {
+        //     throw new IllegalArgumentException("Cannot create trade for your own request");
+        // }
+        // if (postType == TradePostType.OFFER && !postUser.equals(principalUsername)) {
+        //     throw new IllegalArgumentException("Cannot create trade for an offer you did not create");
+        // }
         String fromUsername = postType == TradePostType.REQUEST ? postUser : principalUsername;
         String toUsername = postType == TradePostType.REQUEST ? principalUsername : postUser;
 

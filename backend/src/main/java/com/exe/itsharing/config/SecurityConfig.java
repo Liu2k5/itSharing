@@ -70,7 +70,7 @@ public class SecurityConfig {
                     .requestMatchers(Urls.DASHBOARD + "/**", Urls.API + Urls.DASHBOARD + "/**").authenticated()
                     .requestMatchers(Urls.CONVERSATION + "/**", Urls.API + Urls.CONVERSATION + "/**").authenticated()
                     .requestMatchers(Urls.PROJECT + "/**", Urls.API + Urls.PROJECT + "/**").authenticated()
-                    .requestMatchers(Urls.TRADE_RESOURCE + "/**", Urls.API + Urls.TRADE_RESOURCE + "/**").hasAuthority(Permission.RESOURCE_DOWNLOAD.name())
+                    .requestMatchers(Urls.RESOURCE + "/**", Urls.API + Urls.RESOURCE + "/**").hasAuthority(Permission.RESOURCE_DOWNLOAD.name())
 
                 // phạm vi quản trị viên
                     .requestMatchers(Urls.ROLE_PERMISSION + "/**", Urls.API + Urls.ROLE_PERMISSION + "/**").hasAuthority(Permission.ROLE_PERMISSION.name())

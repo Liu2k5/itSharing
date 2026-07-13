@@ -3,6 +3,7 @@ package com.exe.itsharing.dto.trade;
 import java.time.LocalDateTime;
 import java.util.List;
 
+import com.exe.itsharing.dto.resource.ResourceDto;
 import com.exe.itsharing.enums.entity.TradePostType;
 import com.exe.itsharing.enums.entity.TradeType;
 import com.exe.itsharing.enums.entity.ProjectType;
@@ -34,7 +35,7 @@ public class TradePostDto {
     private Integer applicationLimit;
     private Integer applicationCount;
     private Long price;
-    private TradeResourceDto tradeResource;
+    private ResourceDto resource;
     private Long conversationId;
     private Boolean approved;
     private LocalDateTime createdAt;

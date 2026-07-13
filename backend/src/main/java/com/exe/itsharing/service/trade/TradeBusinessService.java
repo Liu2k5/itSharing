@@ -88,7 +88,7 @@ public class TradeBusinessService implements DtoMapping<TradeBusiness, TradeBusi
                         .tradeType(TradeType.SURVEY)
                         .currentStep(TradeBusinessStep.COMPLETION_PENDING)
                         .action(TradeBusinessAction.REJECT_EVIDENCE)
-                        .nextStep(TradeBusinessStep.TASK)
+                        .nextStep(TradeBusinessStep.NEW)
                         .forPostOwner(true)
                         .build();
 

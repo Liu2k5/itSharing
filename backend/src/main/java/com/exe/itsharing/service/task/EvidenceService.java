@@ -12,22 +12,28 @@ import com.exe.itsharing.enums.TradeBusinessAction;
 import com.exe.itsharing.interfaces.DtoMapping;
 import com.exe.itsharing.repository.task.EvidenceRepository;
 import com.exe.itsharing.repository.trade.TradePostRepository;
+import com.exe.itsharing.repository.resource.ResourceRepository;
 import com.exe.itsharing.repository.trade.TradeRepository;
+import com.exe.itsharing.service.FileStorageService;
 import com.exe.itsharing.service.trade.TradeService;
 import com.exe.itsharing.util.SafeUtils;
 import com.exe.itsharing.util.ValidationUtils;
 
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 
 @Service
 @RequiredArgsConstructor
+@Slf4j
 public class EvidenceService implements DtoMapping<Evidence, EvidenceDto> {
     private final ValidationUtils validationUtils;
     private final EvidenceRepository evidenceRepository;
     private final TradeService tradeService;
     private final TradePostRepository tradePostRepository;
     private final TradeRepository tradeRepository;
+    private final FileStorageService fileStorageService;
+    private final ResourceRepository resourceRepository;
     private final SafeUtils safeUtils;
 
     @Override
@@ -40,6 +46,7 @@ public class EvidenceService implements DtoMapping<Evidence, EvidenceDto> {
                 .id(entity.getId())
                 .tradeId(safeUtils.safe(() -> entity.getTrade().getId()))
                 .postId(safeUtils.safe(() -> entity.getTrade().getTradePost().getId()))
+                .approved(entity.getApproved())
                 .submittedAt(entity.getSubmittedAt())
                 .build();
     }
@@ -95,8 +102,24 @@ public class EvidenceService implements DtoMapping<Evidence, EvidenceDto> {
                 evidenceId, evidenceRepository, "Evidence not found: " + evidenceId);
 
         try {
-            evidence.setApproved(yesOrNo);
-            evidenceRepository.save(evidence);
+            if (yesOrNo) {
+                evidence.setApproved(true);
+                evidenceRepository.save(evidence);
+            } else {
+                if (evidence.getResource() != null) {
+                    for (var resource : evidence.getResource()) {
+                        String bucket = resource.getBucket().name();
+                        String key = resource.getKey();
+                        try {
+                            fileStorageService.delete(bucket, key);
+                        } catch (Exception ex) {
+                            log.warn("Could not delete resource {} from S3: {}", resource.getId(), ex.getMessage());
+                        }
+                        resourceRepository.delete(resource);
+                    }
+                }
+                evidenceRepository.delete(evidence);
+            }
 
             tradeService.updateTradeBusinessStep(
                 safeUtils.safe(() -> evidence.getTrade().getTradePost().getId()), 

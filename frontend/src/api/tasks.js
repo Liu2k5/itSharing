@@ -6,6 +6,11 @@ const tasksApi = {
     return apiClient.get('/task');
   },
 
+  /** GET /api/task/by-post/{tradePostId} — Lấy tasks theo bài đăng */
+  getByTradePost(tradePostId) {
+    return apiClient.get(`/task/by-post/${tradePostId}`);
+  },
+
   /** GET /api/task/{tradeId} — Lấy tasks theo trade */
   getByTrade(tradeId) {
     return apiClient.get(`/task/${tradeId}`);

@@ -3,7 +3,11 @@ package com.exe.itsharing.entity.resource;
 import java.io.Serializable;
 import java.time.LocalDateTime;
 
+import com.exe.itsharing.enums.StorageBucket;
+
 import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
@@ -24,7 +28,10 @@ public class Resource implements Serializable {
 
     private String mimeType;
 
-    private String url;
+    @Enumerated(EnumType.STRING)
+    private StorageBucket bucket;
+
+    private String key;
 
     private String name;
 

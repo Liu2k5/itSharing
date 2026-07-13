@@ -5,7 +5,6 @@ import java.time.LocalDateTime;
 import java.util.List;
 
 import org.springframework.core.io.ByteArrayResource;
-import org.springframework.core.io.Resource;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -19,10 +18,12 @@ import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
 
 import com.exe.itsharing.config.Urls;
-import com.exe.itsharing.dto.trade.TradeResourceDto;
-import com.exe.itsharing.entity.trade.TradeResource;
+import com.exe.itsharing.dto.resource.ResourceDto;
+import com.exe.itsharing.entity.resource.Resource;
+import com.exe.itsharing.enums.StorageBucket;
 import com.exe.itsharing.service.FileStorageService;
-import com.exe.itsharing.service.trade.TradeResourceService;
+import com.exe.itsharing.service.resource.ResourceService;
+import com.exe.itsharing.util.ValidationUtils;
 
 import lombok.RequiredArgsConstructor;
 import software.amazon.awssdk.core.ResponseInputStream;
@@ -30,59 +31,60 @@ import software.amazon.awssdk.services.s3.model.GetObjectResponse;
 
 @RestController
 @RequiredArgsConstructor
-@RequestMapping(Urls.API + Urls.TRADE_RESOURCE)
-public class TradeResourceController {
-    private final TradeResourceService tradeResourceService;
+@RequestMapping(Urls.API + Urls.RESOURCE)
+public class ResourceController {
+    private final ResourceService resourceService;
     private final FileStorageService fileStorageService;
+    private final ValidationUtils validationUtils;
 
     @GetMapping
-    public List<TradeResourceDto> getAll() {
-        return tradeResourceService.findAll().stream()
-                .map(tradeResourceService::toDto)
+    public List<ResourceDto> getAll() {
+        return resourceService.findAll().stream()
+                .map(resourceService::toDto)
                 .toList();
     }
 
     @GetMapping("/{id}")
-    public TradeResourceDto get(@PathVariable Long id) {
-        return tradeResourceService.toDto(tradeResourceService.findById(id));
+    public ResourceDto get(@PathVariable Long id) {
+        return resourceService.toDto(resourceService.findById(id));
     }
 
     @PostMapping("/upload")
-    public TradeResourceDto upload(
-            @RequestParam("file") MultipartFile file,
-            @RequestParam(value = "type", defaultValue = "FREE") String type,
-            @RequestParam(value = "bucket", defaultValue = "itsharing") String bucket) throws IOException {
+    public ResourceDto upload(
+            @RequestParam("file") MultipartFile file) throws IOException {
 
         String originalName = file.getOriginalFilename();
         String mimeType = file.getContentType();
         long size = file.getSize();
 
-        // Create TradeResource first to get its ID
-        TradeResource resource = TradeResource.builder()
+        // Create Resource first then assign bucket info
+        com.exe.itsharing.entity.resource.Resource res = com.exe.itsharing.entity.resource.Resource.builder()
                 .name(originalName)
                 .mimeType(mimeType != null ? mimeType : "application/octet-stream")
                 .size(size)
-                .url(bucket)
+                .key(String.valueOf(System.currentTimeMillis()))
                 .createdAt(LocalDateTime.now())
                 .build();
-        resource = tradeResourceService.save(resource);
+        res = resourceService.save(res);
 
-        // Upload to S3 with resource ID as key (đồng bộ với download endpoint)
-        fileStorageService.upload(bucket, String.valueOf(resource.getId()), file.getBytes());
+        // Assign bucket after save, then upload to S3
+        res.setBucket(StorageBucket.OFFER);
+        res.setKey(String.valueOf(res.getId()));
+        resourceService.save(res);
+        fileStorageService.upload(StorageBucket.OFFER.name(), res.getKey(), file.getBytes());
 
-        return tradeResourceService.toDto(resource);
+        return resourceService.toDto(res);
     }
 
     @GetMapping("/{id}/download")
-    public ResponseEntity<Resource> download(@PathVariable Long id) throws IOException {
-        TradeResource resource = tradeResourceService.findById(id);
+    public ResponseEntity<org.springframework.core.io.Resource> download(@PathVariable Long id) throws IOException {
+        Resource resource = resourceService.findById(id);
         if (resource == null) {
             return ResponseEntity.notFound().build();
         }
 
-        String bucket = resource.getUrl();
-        // The S3 key is the resource id as string
-        String key = String.valueOf(resource.getId());
+        String bucket = resource.getBucket().name();
+        String key = resource.getKey();
         
         ResponseInputStream<GetObjectResponse> s3Stream = fileStorageService.download(bucket, key);
         byte[] data = s3Stream.readAllBytes();
@@ -98,12 +100,12 @@ public class TradeResourceController {
 
     @DeleteMapping("/{id}")
     public void delete(@PathVariable Long id) {
-        TradeResource resource = tradeResourceService.findById(id);
+        com.exe.itsharing.entity.resource.Resource resource = resourceService.findById(id);
         if (resource != null) {
-            String bucket = resource.getUrl();
-            String key = String.valueOf(resource.getId());
+            String bucket = resource.getBucket().name();
+            String key = resource.getKey();
             fileStorageService.delete(bucket, key);
-            tradeResourceService.delete(id);
+            resourceService.delete(id);
         }
     }
 }

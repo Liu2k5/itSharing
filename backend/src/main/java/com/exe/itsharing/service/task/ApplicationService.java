@@ -142,7 +142,7 @@ public class ApplicationService implements DtoMapping<Application, ApplicationDt
         
         validationUtils.checkNotNull(applicationDto, "Đơn ứng tuyển không được null");
 
-        if (tradePost.getApplicationCount() >= tradePost.getApplicationLimit()) {
+        if (tradePost.getApplicationCount() != null && tradePost.getApplicationCount() + 1 > tradePost.getApplicationLimit()) {
             throw new RuntimeException("Het so luong ung tuyen");
         }
 
@@ -180,10 +180,6 @@ public class ApplicationService implements DtoMapping<Application, ApplicationDt
 
         if (!application.getPost().getUser().getUsername().equals(user.getUsername())) {
             throw new RuntimeException("Unauthorized: Only the post owner can approve or reject applications");
-        }
-
-        if (application.getApproved()) {
-            throw new RuntimeException("Application has already been approved");
         }
 
         try {

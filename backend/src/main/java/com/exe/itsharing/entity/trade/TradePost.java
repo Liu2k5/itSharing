@@ -6,6 +6,7 @@ import java.util.List;
 
 import com.exe.itsharing.entity.message.Conversation;
 import com.exe.itsharing.entity.project.Project;
+import com.exe.itsharing.entity.resource.Resource;
 import com.exe.itsharing.entity.skill.Skill;
 import com.exe.itsharing.entity.user.User;
 import com.exe.itsharing.enums.entity.TradePostType;
@@ -70,8 +71,8 @@ public class TradePost implements Serializable {
     private Long price;
 
     @OneToOne
-    @JoinColumn(name = "trade_resource_id")
-    private TradeResource tradeResource;
+    @JoinColumn(name = "resource_id")
+    private Resource resource;
 
     @ManyToOne
     @JoinColumn(name = "conversation_id")

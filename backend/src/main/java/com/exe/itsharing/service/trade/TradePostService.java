@@ -6,23 +6,25 @@ import java.util.Optional;
 
 import org.springframework.stereotype.Service;
 
-import com.exe.itsharing.dto.trade.TradeResourceDto;
+import com.exe.itsharing.dto.resource.ResourceDto;
 import com.exe.itsharing.dto.trade.TradePostDto;
+import com.exe.itsharing.dto.task.ApplicationDto;
+import com.exe.itsharing.dto.task.EvidenceDto;
+import com.exe.itsharing.dto.task.TaskDto;
 import com.exe.itsharing.dto.trade.TradePostDetailDto;
 import com.exe.itsharing.dto.trade.TradePostDetailDto.TradeParticipantDto;
 import com.exe.itsharing.entity.message.Conversation;
 import com.exe.itsharing.entity.message.ConversationParticipant;
 import com.exe.itsharing.entity.project.Project;
+import com.exe.itsharing.entity.resource.Resource;
 import com.exe.itsharing.entity.skill.Skill;
 import com.exe.itsharing.entity.task.Application;
 import com.exe.itsharing.entity.task.ApplicationId;
 import com.exe.itsharing.entity.task.Evidence;
 import com.exe.itsharing.entity.task.Task;
 import com.exe.itsharing.entity.trade.Trade;
-import com.exe.itsharing.entity.trade.TradeResource;
 import com.exe.itsharing.entity.trade.TradePost;
 import com.exe.itsharing.entity.user.User;
-import com.exe.itsharing.enums.TradeBusinessAction;
 import com.exe.itsharing.enums.TradeBusinessStep;
 import com.exe.itsharing.enums.entity.TradePostType;
 import com.exe.itsharing.enums.entity.TradeType;
@@ -37,6 +39,7 @@ import com.exe.itsharing.repository.task.EvidenceRepository;
 import com.exe.itsharing.repository.task.TaskRepository;
 import com.exe.itsharing.service.FileStorageService;
 import com.exe.itsharing.service.project.ProjectService;
+import com.exe.itsharing.service.resource.ResourceService;
 import com.exe.itsharing.service.skill.SkillService;
 import com.exe.itsharing.service.user.UserService;
 import com.exe.itsharing.util.SafeUtils;
@@ -55,7 +58,7 @@ public class TradePostService implements DtoMapping<TradePost, TradePostDto> {
     private final SkillService skillService;
     private final ProjectService projectService;
     private final ValidationUtils validationUtils;
-    private final TradeResourceService tradeResourceService;
+    private final ResourceService resourceService;
     private final ConversationRepository conversationRepository;
     private final ConversationParticipantRepository conversationParticipantRepository;
     private final TradeRepository tradeRepository;
@@ -73,13 +76,16 @@ public class TradePostService implements DtoMapping<TradePost, TradePostDto> {
         if (entity == null) {
             return null;
         }
-        TradeResourceDto tradeResourceDto = entity.getTradeResource() == null ? null : tradeResourceService.toDto(entity.getTradeResource());
+
+        List<Skill> skills = entity.getSkill();
+
+        ResourceDto resourceDto = entity.getResource() == null ? null : resourceService.toDto(entity.getResource());
         return TradePostDto.builder()
                 .id(entity.getId())
                 .postType(safeUtils.safe(() -> entity.getPostType()))
                 .username(entity.getUser().getUsername())
                 .tradeType(safeUtils.safe(() -> entity.getType()))
-                .skillId(entity.getSkill().stream().map(skill -> safeUtils.safe(() -> skill.getId())).toList())
+                .skillId(skills.stream().map(skill -> safeUtils.safe(() -> skill.getId())).toList())
                 .minutes(entity.getMinutes())
                 .title(entity.getTitle())
                 .content(entity.getContent())
@@ -90,14 +96,14 @@ public class TradePostService implements DtoMapping<TradePost, TradePostDto> {
                 .applicationLimit(entity.getApplicationLimit())
                 .applicationCount(entity.getApplicationCount())
                 .price(entity.getPrice())
-                .tradeResource(tradeResourceDto)
+                .resource(resourceDto)
                 .conversationId(safeUtils.safe(() -> entity.getConversation().getId()))
                 .approved(entity.getApproved())
                 .createdAt(entity.getCreatedAt())
                 .userFullName(safeUtils.safe(() -> entity.getUser().getFullname()))
                 .postTypeString(safeUtils.safe(() -> entity.getPostType().name()))
                 .tradeTypeString(safeUtils.safe(() -> entity.getType().name()))
-                .skillName(entity.getSkill().stream().map(skill -> safeUtils.safe(() -> skill.getName())).toList())
+                .skillName(skills.stream().map(skill -> safeUtils.safe(() -> skill.getName())).toList())
                 .projectName(safeUtils.safe(() -> entity.getProject().getName()))
                 .projectDescription(safeUtils.safe(() -> entity.getProject().getDescription()))
                 .projectType(safeUtils.safe(() -> entity.getProject().getType()))
@@ -119,9 +125,9 @@ public class TradePostService implements DtoMapping<TradePost, TradePostDto> {
         Project project = dto.getProjectId() != null 
             ? projectService.findById(dto.getProjectId()) 
             : null;
-        TradeResource tradeResource = dto.getTradeResource() == null 
+        Resource resource = dto.getResource() == null 
                                 ? null 
-                                : tradeResourceService.toEntity(dto.getTradeResource());
+                                : resourceService.toEntity(dto.getResource());
 
         return TradePost.builder()
                 .id(dto.getId())
@@ -139,7 +145,7 @@ public class TradePostService implements DtoMapping<TradePost, TradePostDto> {
                 .applicationLimit(dto.getApplicationLimit())
                 .applicationCount(dto.getApplicationCount())
                 .price(dto.getPrice())
-                .tradeResource(tradeResource)
+                .resource(resource)
                 .approved(dto.getApproved())
                 .createdAt(dto.getCreatedAt())
                 .build();
@@ -215,7 +221,7 @@ public class TradePostService implements DtoMapping<TradePost, TradePostDto> {
                     .build();
 
             // OFFER: Cung cấp tài nguyên — kèm attachments (file có thể tải về)
-            List<TradeResource> tradeResources = tradeResourceService.findAll();
+            List<com.exe.itsharing.entity.resource.Resource> resources = resourceService.findAll();
             TradePost resourceOffer = TradePost.builder()
                     .postType(TradePostType.OFFER)
                     .user(member2)
@@ -229,7 +235,7 @@ public class TradePostService implements DtoMapping<TradePost, TradePostDto> {
                     .applicationCount(2)
                     .approved(true)
                     .project(project2)
-                    .tradeResource(tradeResources.get(0))
+                    .resource(resources.get(0))
                     .build();
 
             // ===== 3. SUPPORT =====
@@ -459,12 +465,16 @@ public class TradePostService implements DtoMapping<TradePost, TradePostDto> {
     }
 
     @Transactional
-    public TradePostDetailDto getDetail(Long tradePostId, String currentUsername) {
+    public TradePostDetailDto getDetail(Long tradePostId, Principal principal) {
+        validationUtils.checkPrincipal(principal);
+        String currentUsername = principal.getName();
         TradePost post = validationUtils.checkExists(tradePostId, tradePostRepository, "TradePost not found: " + tradePostId);
         TradePostDto postDto = toDto(post);
         boolean isOwner = post.getUser().getUsername().equals(currentUsername);
 
-        List<Trade> trades = tradeRepository.findAllByTradePost_IdAndFromUser_Username(tradePostId, currentUsername);
+        List<Trade> trades = (post.getUser().getUsername().equals(currentUsername) ?
+            tradeRepository.findAllByTradePost_IdAndFromUser_Username(tradePostId, currentUsername) :
+            tradeRepository.findAllByTradePost_IdAndToUser_Username(tradePostId, currentUsername));
         List<TradeParticipantDto> participants = trades.stream().map(trade -> {
             // The other participant (not the post owner)
             User participantUser = isOwner ? trade.getToUser() : trade.getFromUser();
@@ -479,17 +489,17 @@ public class TradePostService implements DtoMapping<TradePost, TradePostDto> {
             List<Task> tasks = taskRepository.findByTrade_Id(trade.getId());
             List<Evidence> evidenceList = evidenceRepository.findByTrade_Id(trade.getId());
 
-            com.exe.itsharing.dto.task.ApplicationDto appDto = null;
+            ApplicationDto appDto = null;
             if (appOpt.isPresent()) {
                 Application a = appOpt.get();
-                appDto = com.exe.itsharing.dto.task.ApplicationDto.builder()
+                appDto = ApplicationDto.builder()
                     .applicantUsername(a.getApplicant().getUsername())
                     .postId(a.getPost().getId())
                     .message(a.getMessage())
                     .price(a.getPrice())
                     .deadline(a.getDeadline())
                     .approved(a.getApproved())
-                    .createdAt(a.getCreatedAt())
+                    .createdAt(a.getCreatedAt())                    
                     .applicantFullname(a.getApplicant().getFullname())
                     .postTitle(a.getPost().getTitle())
                     .build();
@@ -501,18 +511,30 @@ public class TradePostService implements DtoMapping<TradePost, TradePostDto> {
                 .tradeId(trade.getId())
                 .businessStep(trade.getBusinessStep())
                 .application(appDto)
-                .tasks(tasks.stream().map(task -> com.exe.itsharing.dto.task.TaskDto.builder()
+                .tasks(tasks.stream().map(task -> TaskDto.builder()
                     .id(task.getId())
                     .tradeId(task.getTrade() != null ? task.getTrade().getId() : null)
                     .price(task.getPrice())
                     .deadline(task.getDeadline())
                     .approved(task.getApproved())
                     .createdAt(task.getCreatedAt())
+                    .resource(task.getResource() != null ? task.getResource().stream()
+                        .map(r -> ResourceDto.builder()
+                            .id(r.getId())
+                            .mimeType(r.getMimeType())
+                            .bucket(r.getBucket())
+                            .key(r.getKey())
+                            .name(r.getName())
+                            .size(r.getSize())
+                            .createdAt(r.getCreatedAt())
+                            .build())
+                        .toList() : null)
                     .build()).toList())
-                .evidence(evidenceList.stream().map(ev -> com.exe.itsharing.dto.task.EvidenceDto.builder()
+                .evidence(evidenceList.stream().map(ev -> EvidenceDto.builder()
                     .id(ev.getId())
                     .tradeId(ev.getTrade() != null ? ev.getTrade().getId() : null)
                     .postId(ev.getTrade() != null && ev.getTrade().getTradePost() != null ? ev.getTrade().getTradePost().getId() : null)
+                    .approved(ev.getApproved())
                     .submittedAt(ev.getSubmittedAt())
                     .build()).toList())
                 .build();
@@ -557,14 +579,14 @@ public class TradePostService implements DtoMapping<TradePost, TradePostDto> {
     }
 
     @Transactional
-    public TradeResource downloadAttachment(Long tradePostId, Principal principal) {
+    public Resource downloadAttachment(Long tradePostId, Principal principal) {
         validationUtils.checkPrincipal(principal);
         TradePost tradePost = validationUtils.checkExists(
                 tradePostId, tradePostRepository, "TradePost not found: " + tradePostId);
         if (tradePost.getPostType() != TradePostType.OFFER || tradePost.getType() != TradeType.RESOURCE) {
             throw new IllegalStateException("TradePost #" + tradePostId + " is not an OFFER of type RESOURCE. Cannot download attachment.");
         }
-        validationUtils.checkNotNull(tradePost.getTradeResource(), "TradePost #" + tradePostId + " has no attachment to download.");
+        validationUtils.checkNotNull(tradePost.getResource(), "TradePost #" + tradePostId + " has no attachment to download.");
 
         String postUser = tradePost.getUser().getUsername();
         String principalUsername = principal.getName();
@@ -577,9 +599,6 @@ public class TradePostService implements DtoMapping<TradePost, TradePostDto> {
             !validationUtils.isAdminOrModerator(principal.getName())
         ) {
             throw new IllegalStateException("User " + principal.getName() + " is not authorized to download attachment for TradePost #" + tradePostId);
-        }
-        if (tradePost.getApplicationCount() != null && tradePost.getApplicationCount() >= tradePost.getApplicationLimit()) {
-            throw new IllegalStateException("TradePost #" + tradePostId + " has reached its application limit (" + tradePost.getApplicationLimit() + "). Cannot download attachment.");
         }
         
         try {
@@ -600,26 +619,25 @@ public class TradePostService implements DtoMapping<TradePost, TradePostDto> {
 
                 // neu trade chua co -> chua co giao dich, tao moi trade va cap nhat business step
                 if (trade == null) {
-                    trade = Trade.builder()
-                        .tradePost(tradePost)
-                        .fromUser(fromUser)
-                        .toUser(toUser)
-                        .businessStep(TradeBusinessStep.NEW)
-                        .build();
-                    tradeRepository.save(trade);
+                    trade = tradeService.createIfYetAndReturn(tradePostId, principal);
+
+                    if (tradePost.getApplicationCount() != null && tradePost.getApplicationCount() + 1 > tradePost.getApplicationLimit()) {
+                        throw new IllegalStateException("TradePost #" + tradePostId + " has reached its application limit (" + tradePost.getApplicationLimit() + "). Cannot download attachment.");
+                    }
+    
+                    tradePost.setApplicationCount(tradePost.getApplicationCount() + 1);
+                    tradePostRepository.save(tradePost);
+    
+                    if (trade.getBusinessStep() != TradeBusinessStep.COMPLETION) {
+                        trade.setBusinessStep(TradeBusinessStep.COMPLETION);
+                        tradeRepository.save(trade);
+                    }
                 }
 
-                tradePost.setApplicationCount(tradePost.getApplicationCount() + 1);
-                tradePostRepository.save(tradePost);
-
-                if (trade.getBusinessStep() != TradeBusinessStep.COMPLETION) {
-                    trade.setBusinessStep(TradeBusinessStep.COMPLETION);
-                    tradeRepository.save(trade);
-                }
             }
 
             
-            return tradePost.getTradeResource();
+            return tradePost.getResource();
             
         } catch (Exception e) {
             throw new RuntimeException("Error during attachment download for TradePost #" + tradePostId + ": " + e.getMessage(), e);

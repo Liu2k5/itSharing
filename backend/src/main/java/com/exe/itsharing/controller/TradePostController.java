@@ -24,7 +24,6 @@ import com.exe.itsharing.entity.user.User;
 import com.exe.itsharing.enums.TradeBusinessAction;
 import com.exe.itsharing.service.message.ConversationService;
 import com.exe.itsharing.service.task.ApplicationService;
-import com.exe.itsharing.entity.trade.TradeResource;
 import com.exe.itsharing.service.FileStorageService;
 import com.exe.itsharing.service.trade.TradePostService;
 import com.exe.itsharing.service.trade.TradeService;
@@ -112,17 +111,17 @@ public class TradePostController {
     /** GET /api/trade-post/{id}/detail — Chi tiết bài đăng kèm participants, applications, tasks, evidence */
     @GetMapping("/{id}/detail")
     public TradePostDetailDto getDetail(@PathVariable Long id, Principal principal) {
-        return tradePostService.getDetail(id, principal.getName());
+        return tradePostService.getDetail(id, principal);
     }
 
     @PostMapping("/{id}/download")
     public ResponseEntity<Resource> download(@PathVariable Long id, Principal principal) throws Exception {
-        TradeResource resource = tradePostService.downloadAttachment(id, principal);
+        com.exe.itsharing.entity.resource.Resource resource = tradePostService.downloadAttachment(id, principal);
         if (resource == null) {
             return ResponseEntity.notFound().build();
         }
-        String bucket = resource.getUrl();
-        String key = String.valueOf(resource.getId());
+        String bucket = resource.getBucket().name();
+        String key = resource.getKey();
         ResponseInputStream<GetObjectResponse> s3Stream = fileStorageService.download(bucket, key);
         byte[] data = s3Stream.readAllBytes();
         ByteArrayResource body = new ByteArrayResource(data);
