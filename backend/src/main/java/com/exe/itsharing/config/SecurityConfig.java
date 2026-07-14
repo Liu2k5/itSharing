@@ -70,7 +70,7 @@ public class SecurityConfig {
                     .requestMatchers(Urls.DASHBOARD + "/**", Urls.API + Urls.DASHBOARD + "/**").authenticated()
                     .requestMatchers(Urls.CONVERSATION + "/**", Urls.API + Urls.CONVERSATION + "/**").authenticated()
                     .requestMatchers(Urls.PROJECT + "/**", Urls.API + Urls.PROJECT + "/**").authenticated()
-                    .requestMatchers(Urls.RESOURCE + "/**", Urls.API + Urls.RESOURCE + "/**").hasAuthority(Permission.RESOURCE_DOWNLOAD.name())
+                    .requestMatchers(Urls.RESOURCE + "/**", Urls.API + Urls.RESOURCE + "/**").hasAuthority(Permission.RESOURCE.name())
 
                 // phạm vi quản trị viên
                     .requestMatchers(Urls.ROLE_PERMISSION + "/**", Urls.API + Urls.ROLE_PERMISSION + "/**").hasAuthority(Permission.ROLE_PERMISSION.name())
@@ -90,7 +90,8 @@ public class SecurityConfig {
                     .requestMatchers(Urls.APPLICATION + "/**", Urls.API + Urls.APPLICATION + "/**").hasAuthority(Permission.APPLICATION.name())
                     .requestMatchers(Urls.TASK + "/**", Urls.API + Urls.TASK + "/**").hasAuthority(Permission.TASK.name())
                     .requestMatchers(Urls.EVIDENCE + "/**", Urls.API + Urls.EVIDENCE + "/**").hasAuthority(Permission.EVIDENCE.name())
-                    .requestMatchers(Urls.RESOURCE + "/**", Urls.API + Urls.RESOURCE + "/**").hasAuthority(Permission.RESOURCE_DOWNLOAD.name())
+                    .requestMatchers(Urls.RESOURCE + "/**", Urls.API + Urls.RESOURCE + "/**").hasAuthority(Permission.RESOURCE.name())
+                    .requestMatchers(Urls.FILE_STORAGE + "/**", Urls.API + Urls.FILE_STORAGE + "/**").hasAuthority(Permission.FILE_STORAGE.name())
 
 
                     .anyRequest().authenticated()

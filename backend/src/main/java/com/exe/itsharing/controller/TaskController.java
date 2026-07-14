@@ -36,14 +36,14 @@ public class TaskController {
         return taskService.findAllTaskDtos(principal);
     }
 
-    @PostMapping("/{tradePostId}")
-    public void add(@PathVariable Long tradePostId, @RequestBody TaskDto taskDto, Principal principal) {
-        taskService.send(tradePostId, taskDto, principal);
+    @PostMapping("/{tradePostId}/{username1}/{username2}")
+    public void send(@PathVariable Long tradePostId, @RequestBody TaskDto taskDto, @PathVariable String username1, @PathVariable String username2, Principal principal) {
+        taskService.send(tradePostId, taskDto, username1, username2, principal);
     }
 
-    @PostMapping("/approve/{taskId}/{yesOrNo}")
-    public void approve(@PathVariable Long taskId, @PathVariable boolean yesOrNo, Principal principal) {
-        taskService.approve(taskId, yesOrNo, principal);
+    @PostMapping("/approve/{taskId}/{yesOrNo}/{username1}/{username2}")
+    public void approve(@PathVariable Long taskId, @PathVariable boolean yesOrNo, @PathVariable String username1, @PathVariable String username2, Principal principal) {
+        taskService.approve(taskId, yesOrNo, username1, username2, principal);
     }
 
 }

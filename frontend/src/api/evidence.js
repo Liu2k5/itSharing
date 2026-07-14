@@ -7,13 +7,13 @@ const evidenceApi = {
   },
 
   /** POST /api/evidence/{tradePostId} — Gửi evidence / bằng chứng hoàn thành */
-  submit(tradePostId, data) {
-    return apiClient.post(`/evidence/${tradePostId}`, data);
+  submit(tradePostId, data, username1, username2) {
+    return apiClient.post(`/evidence/${tradePostId}/${username1}/${username2}`, data);
   },
 
-  /** POST /api/evidence/approve/{evidenceId}/{yesOrNo} — Phê duyệt / từ chối evidence */
-  approve(evidenceId, yesOrNo) {
-    return apiClient.post(`/evidence/approve/${evidenceId}/${yesOrNo}`);
+  /** POST /api/evidence/approve/{evidenceId}/{yesOrNo}/{username1}/{username2} — Phê duyệt / từ chối evidence */
+  approve(evidenceId, yesOrNo, username1, username2) {
+    return apiClient.post(`/evidence/approve/${evidenceId}/${yesOrNo}/${username1}/${username2}`);
   }
 };
 

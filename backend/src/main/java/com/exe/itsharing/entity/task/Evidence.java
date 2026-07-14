@@ -33,6 +33,8 @@ public class Evidence {
     @JoinColumn(name = "trade_id")
     private Trade trade;
 
+    private String description;
+
     @OneToMany(cascade = CascadeType.ALL)
     private List<Resource> resource;
 

@@ -33,7 +33,6 @@ public class TradePostDto {
     private Long projectId;
     private LocalDateTime deadline;
     private Integer applicationLimit;
-    private Integer applicationCount;
     private Long price;
     private ResourceDto resource;
     private Long conversationId;
@@ -47,5 +46,6 @@ public class TradePostDto {
     private String projectName;
     private String projectDescription;
     private ProjectType projectType;
+    private Integer applicationCount;
 
 }

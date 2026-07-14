@@ -17,6 +17,7 @@ public class EvidenceDto {
     private Long id;
     private Long tradeId;
     private Long postId;
-    private LocalDateTime submittedAt;
+    private String description;
     private Boolean approved;
+    private LocalDateTime submittedAt;
 }

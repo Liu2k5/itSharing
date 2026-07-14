@@ -8,7 +8,7 @@ public enum Permission {
     APPLICATION,
     TASK,
     EVIDENCE,
-    RESOURCE_DOWNLOAD,
+    RESOURCE,
     ROLE_PERMISSION,
     SETTING,
     CATEGORY_SKILL,
@@ -16,4 +16,5 @@ public enum Permission {
     PROJECT_CREATE,
     PROJECT_UPDATE,
     PROJECT_DELETE,
+    FILE_STORAGE,
 }

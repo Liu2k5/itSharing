@@ -49,29 +49,32 @@ public class ResourceController {
         return resourceService.toDto(resourceService.findById(id));
     }
 
-    @PostMapping("/upload")
+    @PostMapping("/upload/{bucketString}")
     public ResourceDto upload(
+            @PathVariable String bucketString,
             @RequestParam("file") MultipartFile file) throws IOException {
 
         String originalName = file.getOriginalFilename();
         String mimeType = file.getContentType();
         long size = file.getSize();
+        StorageBucket bucket = StorageBucket.valueOf(bucketString);
 
         // Create Resource first then assign bucket info
         com.exe.itsharing.entity.resource.Resource res = com.exe.itsharing.entity.resource.Resource.builder()
                 .name(originalName)
                 .mimeType(mimeType != null ? mimeType : "application/octet-stream")
                 .size(size)
-                .key(String.valueOf(System.currentTimeMillis()))
+                .bucket(bucket)
+                .key(String.valueOf(originalName + System.currentTimeMillis()))
                 .createdAt(LocalDateTime.now())
                 .build();
         res = resourceService.save(res);
 
         // Assign bucket after save, then upload to S3
-        res.setBucket(StorageBucket.OFFER);
+        res.setBucket(bucket);
         res.setKey(String.valueOf(res.getId()));
         resourceService.save(res);
-        fileStorageService.upload(StorageBucket.OFFER.name(), res.getKey(), file.getBytes());
+        fileStorageService.upload(bucket.name(), res.getKey(), file.getBytes());
 
         return resourceService.toDto(res);
     }

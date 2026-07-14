@@ -66,8 +66,6 @@ public class TradePost implements Serializable {
 
     private Integer applicationLimit;
 
-    private Integer applicationCount;
-
     private Long price;
 
     @OneToOne

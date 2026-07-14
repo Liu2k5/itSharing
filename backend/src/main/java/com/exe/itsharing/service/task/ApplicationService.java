@@ -132,7 +132,7 @@ public class ApplicationService implements DtoMapping<Application, ApplicationDt
     }
 
     @Transactional
-    public void send(Long tradePostId, ApplicationDto applicationDto, Principal principal) {
+    public void send(Long tradePostId, ApplicationDto applicationDto, String username1, String username2, Principal principal) {
         validationUtils.checkPrincipal(principal);
         TradePost tradePost = validationUtils.checkExists(
                 tradePostId,
@@ -142,20 +142,21 @@ public class ApplicationService implements DtoMapping<Application, ApplicationDt
         
         validationUtils.checkNotNull(applicationDto, "Đơn ứng tuyển không được null");
 
-        if (tradePost.getApplicationCount() != null && tradePost.getApplicationCount() + 1 > tradePost.getApplicationLimit()) {
-            throw new RuntimeException("Het so luong ung tuyen");
+        if (!validationUtils.hasMoreInteractions(tradePostId)) {
+            throw new RuntimeException("Hết lượt ứng tuyển cho bài đăng này");
         }
 
         try {
             Application application = toEntity(applicationDto);
             application.setApproved(null);
             applicationRepository.save(application);
-            tradePost.setApplicationCount(tradePost.getApplicationCount() + 1);
             tradePostService.save(tradePost);
 
             tradeService.updateTradeBusinessStep(
                 tradePostId, 
                 TradeBusinessAction.SEND_APPLICATION,
+                username1,
+                username2,
                 principal
             );
 
@@ -165,7 +166,7 @@ public class ApplicationService implements DtoMapping<Application, ApplicationDt
     }
 
     @Transactional
-    public void approve(ApplicationId applicationId, boolean yesOrNo, Principal principal) {
+    public void approve(ApplicationId applicationId, boolean yesOrNo, String username1, String username2, Principal principal) {
         validationUtils.checkPrincipal(principal);
         Application application = validationUtils.checkExists(
                 applicationId,
@@ -186,12 +187,13 @@ public class ApplicationService implements DtoMapping<Application, ApplicationDt
             application.setApproved(yesOrNo);
             applicationRepository.save(application);
             TradePost tradePost = application.getPost();
-            tradePost.setApplicationCount(yesOrNo ? tradePost.getApplicationCount() - 1 : tradePost.getApplicationCount());
             tradePostService.save(tradePost);
 
             tradeService.updateTradeBusinessStep(
                 tradePost.getId(), 
                 (yesOrNo ? TradeBusinessAction.APPROVE_APPLICATION : TradeBusinessAction.REJECT_APPLICATION),
+                username1,
+                username2,
                 principal
             );
 

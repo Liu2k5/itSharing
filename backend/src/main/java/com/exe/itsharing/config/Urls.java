@@ -12,7 +12,6 @@ public class Urls {
     public static final String TRADE_POST = "/trade-post";
     public static final String APPLICATION = "/application";
     public static final String TASK = "/task";
-    public static final String RESOURCE = "/resource";
     public static final String EVIDENCE = "/evidence";
     public static final String DASHBOARD = "/dashboard";
     public static final String NOTIFICATION = "/notification";
@@ -25,6 +24,8 @@ public class Urls {
     public static final String MEMBER = "/member";
     public static final String CONVERSATION = "/conversation";
     public static final String PROJECT = "/project";
+    public static final String RESOURCE = "/resource";
+    public static final String FILE_STORAGE = "/file-storage";
 
     public static final String LOGIN = "/login";
     public static final String LOGOUT = "/logout";

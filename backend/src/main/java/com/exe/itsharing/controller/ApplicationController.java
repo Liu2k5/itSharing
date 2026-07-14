@@ -37,13 +37,13 @@ public class ApplicationController {
                 .toList();
     }
 
-    @PostMapping("/{tradePostId}")
-    public void send(@PathVariable Long tradePostId, @RequestBody ApplicationDto applicationDto, Principal principal) {
-        applicationService.send(tradePostId, applicationDto, principal);
+    @PostMapping("/{tradePostId}/{username1}/{username2}")
+    public void send(@PathVariable Long tradePostId, @RequestBody ApplicationDto applicationDto, @PathVariable String username1, @PathVariable String username2, Principal principal) {
+        applicationService.send(tradePostId, applicationDto, username1, username2, principal);
     }
 
-    @PostMapping("/approve/{applicationId}/{yesOrNo}")
-    public void approve(@PathVariable ApplicationId applicationId, @PathVariable boolean yesOrNo, Principal principal) {
-        applicationService.approve(applicationId, yesOrNo, principal);
+    @PostMapping("/approve/{applicationId}/{yesOrNo}/{username1}/{username2}")
+    public void approve(@PathVariable ApplicationId applicationId, @PathVariable boolean yesOrNo, @PathVariable String username1, @PathVariable String username2, Principal principal) {
+        applicationService.approve(applicationId, yesOrNo, username1, username2, principal);
     }
 }

@@ -127,12 +127,19 @@ public class TradeService implements DtoMapping<Trade, TradeDto> {
     }
 
     @Transactional
-    public void updateTradeBusinessStep(Long tradePostId, TradeBusinessAction action, Principal principal) {
+    public void updateTradeBusinessStep(Long tradePostId, TradeBusinessAction action, String username1, String username2, Principal principal) {
         validationUtils.checkPrincipal(principal);
         log.error("Updating trade business step for postId: {}, action: {}, principal: {}", tradePostId, action, principal.getName());
-        
-        Trade trade = tradeRepository.findByTradePost_IdAndFromUser_Username(tradePostId, principal.getName());
-        trade = trade != null ? trade : tradeRepository.findByTradePost_IdAndToUser_Username(tradePostId, principal.getName());
+
+        TradePost tradePost = validationUtils.checkExists(
+                tradePostId, tradePostRepository, "TradePost not found: " + tradePostId);
+
+        String postUser = tradePost.getUser().getUsername();
+        String withUser = postUser.equals(username1) ? username2 : username1;
+        Trade trade = (switch (tradePost.getPostType()) {
+            case REQUEST -> tradeRepository.findByTradePost_IdAndFromUser_UsernameAndToUser_Username(tradePostId, postUser, withUser).orElse(null);
+            case OFFER -> tradeRepository.findByTradePost_IdAndFromUser_UsernameAndToUser_Username(tradePostId, withUser, postUser).orElse(null);
+        });
         validationUtils.checkNotNull(trade, "Trade not found for postId: " + tradePostId + " and user: " + principal.getName());
 
         TradeBusinessStep nextStep = tradeBusinessService.getNextBusinessStep(tradePostId, principal, action);
@@ -148,6 +155,10 @@ public class TradeService implements DtoMapping<Trade, TradeDto> {
 
     public Trade findByTradePost_Id(Long tradePostId, Principal principal) {
         validationUtils.checkPrincipal(principal);
-        return tradeRepository.findByTradePost_IdAndFromUser_Username(tradePostId, principal.getName());
+        return tradeRepository.findByTradePost_IdAndFromUser_Username(tradePostId, principal.getName()).getFirst();
+    }
+
+    public Integer countTradesByTradePostId(Long tradePostId) {
+        return tradeRepository.countByTradePost_Id(tradePostId);
     }
 }

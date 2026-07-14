@@ -11,8 +11,9 @@ import com.exe.itsharing.entity.trade.TradePost;
 import com.exe.itsharing.entity.user.User;
 import com.exe.itsharing.enums.entity.Role;
 import com.exe.itsharing.repository.project.ProjectMemberRepository;
+import com.exe.itsharing.repository.trade.TradePostRepository;
+import com.exe.itsharing.repository.trade.TradeRepository;
 import com.exe.itsharing.repository.user.UserRepository;
-
 import lombok.RequiredArgsConstructor;
 
 @Component
@@ -20,6 +21,8 @@ import lombok.RequiredArgsConstructor;
 public final class ValidationUtils {
     private final ProjectMemberRepository projectMemberRepository;
     private final UserRepository userRepository;
+    private final TradeRepository tradeRepository;
+    private final TradePostRepository tradePostRepository;
 
     /** Kiểm tra entity không null */
     public <T> T checkNotNull(T entity, String message) {
@@ -75,5 +78,11 @@ public final class ValidationUtils {
         User user = userRepository.findById(username).orElse(null);
         checkNotNull(user, "User not found");
         return user.getRole().contains(Role.ADMIN) || user.getRole().contains(Role.MODERATOR);
+    }
+
+    public boolean hasMoreInteractions(Long tradePostId) {
+        TradePost tradePost = tradePostRepository.findById(tradePostId).orElseThrow(() -> new RuntimeException("TradePost not found: " + tradePostId));
+        checkNotNull(tradePost, "TradePost not found");
+        return tradeRepository.countByTradePost_Id(tradePostId) < tradePost.getApplicationLimit();
     }
 }

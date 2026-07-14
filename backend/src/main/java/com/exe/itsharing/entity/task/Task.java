@@ -2,7 +2,6 @@ package com.exe.itsharing.entity.task;
 
 import java.io.Serializable;
 import java.time.LocalDateTime;
-import java.util.List;
 
 import com.exe.itsharing.entity.resource.Resource;
 import com.exe.itsharing.entity.trade.Trade;
@@ -14,7 +13,7 @@ import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
-import jakarta.persistence.OneToMany;
+import jakarta.persistence.OneToOne;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -34,12 +33,14 @@ public class Task implements Serializable {
     @JoinColumn(name = "trade_id")
     private Trade trade;
 
+    private String description;
+
     private Long price;
 
     private LocalDateTime deadline;
 
-    @OneToMany(cascade = CascadeType.ALL)
-    private List<Resource> resource;
+    @OneToOne(cascade = CascadeType.ALL)
+    private Resource resource;
 
     private Boolean approved;
 

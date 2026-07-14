@@ -11,12 +11,10 @@ public interface TradeRepository extends JpaRepository<Trade, Long> {
 
     Optional<Trade> findByTradePost_IdAndFromUser_UsernameAndToUser_Username(Long tradePostId, String username, String username2);
 
-    Trade findByTradePost_IdAndFromUser_Username(Long tradePostId, String username);
+    List<Trade> findByTradePost_IdAndFromUser_Username(Long tradePostId, String username);
 
-    List<Trade> findAllByTradePost_IdAndFromUser_Username(Long tradePostId, String username);
+    List<Trade> findByTradePost_IdAndToUser_Username(Long tradePostId, String name);
 
-    Trade findByTradePost_IdAndToUser_Username(Long tradePostId, String name);
-
-    List<Trade> findAllByTradePost_IdAndToUser_Username(Long tradePostId, String currentUsername);
+    Integer countByTradePost_Id(Long tradePostId);
 
 }

@@ -1,7 +1,7 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
-import { tradePostsApi, evidenceApi, applicationsApi, tasksApi } from '../../src/api';
+import React, { useState, useEffect, useRef } from 'react';
+import { tradePostsApi, evidenceApi, applicationsApi, tasksApi, resourcesApi } from '../../src/api';
 import { useConfirm } from './ConfirmModal';
 
 const ACTION_CONFIG = {
@@ -35,6 +35,34 @@ export default function TradePostActions({ tradePost, currentUser, onActionDone,
     ? isOwnerProp
     : (currentUser && tradePost && tradePost.username === currentUser.username);
 
+  const fileInputRef = useRef(null);
+  const pendingActionRef = useRef(null);
+
+  /** Mở file picker và upload file, trả về resource data */
+  const pickAndUploadFile = async () => {
+    return new Promise((resolve, reject) => {
+      pendingActionRef.current = { resolve, reject };
+      fileInputRef.current?.click();
+    });
+  };
+
+  /** Upload file đã chọn lên server */
+  const handleFileSelected = async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) {
+      pendingActionRef.current?.reject?.(new Error('Không có tệp nào được chọn'));
+      return;
+    }
+    try {
+      const res = await resourcesApi.upload(file, 'OFFER');
+      pendingActionRef.current?.resolve?.(res.data);
+    } catch (err) {
+      pendingActionRef.current?.reject?.(err);
+    } finally {
+      e.target.value = '';
+    }
+  };
+
   useEffect(() => {
     if (!tradePost?.id) {
       setLoading(false);
@@ -66,7 +94,7 @@ export default function TradePostActions({ tradePost, currentUser, onActionDone,
             applicantUsername: currentUser.username,
             postId: tradePost.id,
             message: msg,
-          });
+          }, tradePost.username, currentUser.username);
           break;
         }
         case 'APPROVE_APPLICATION': {
@@ -75,7 +103,7 @@ export default function TradePostActions({ tradePost, currentUser, onActionDone,
           if (apps.length === 0) { alert('Không tìm thấy đơn ứng tuyển nào.'); break; }
           const app = apps[0];
           // ApplicationId format: {applicantUsername}_{postId}
-          await applicationsApi.approve(`${app.applicantUsername}_${tradePost.id}`, true);
+          await applicationsApi.approve(`${app.applicantUsername}_${tradePost.id}`, true, tradePost.username, currentUser.username);
           break;
         }
         case 'REJECT_APPLICATION': {
@@ -83,16 +111,28 @@ export default function TradePostActions({ tradePost, currentUser, onActionDone,
           const appsR = (await applicationsApi.getByPost(tradePost.id)).data;
           if (appsR.length === 0) { alert('Không tìm thấy đơn ứng tuyển nào.'); break; }
           const appR = appsR[0];
-          await applicationsApi.approve(`${appR.applicantUsername}_${tradePost.id}`, false);
+          await applicationsApi.approve(`${appR.applicantUsername}_${tradePost.id}`, false, tradePost.username, currentUser.username);
           break;
         }
         case 'SEND_TASK': {
-          const desc = window.prompt('Mô tả công việc:', '');
+          const desc = window.prompt('📝 Mô tả công việc:', '');
           if (desc === null) { setActionLoading(null); return; }
+          const attachFile = window.confirm('Bạn có muốn đính kèm tệp tin cho công việc này không?');
+          let resourceData = null;
+          if (attachFile) {
+            try {
+              resourceData = await pickAndUploadFile();
+            } catch (err) {
+              alert('Lỗi khi tải tệp: ' + (err.response?.data?.message || err.message));
+              setActionLoading(null);
+              return;
+            }
+          }
           await tasksApi.create(tradePost.id, {
             description: desc,
             postId: tradePost.id,
-          });
+            resource: resourceData ? { id: resourceData.id } : undefined,
+          }, tradePost.username, currentUser.username);
           break;
         }
         case 'APPROVE_TASK':
@@ -101,17 +141,29 @@ export default function TradePostActions({ tradePost, currentUser, onActionDone,
           const tasks = (await tasksApi.getByTradePost(tradePost.id)).data;
           if (tasks.length === 0) { alert('Không tìm thấy công việc nào.'); break; }
           const task = tasks[0];
-          await tasksApi.approve(task.id, action === 'APPROVE_TASK');
+          await tasksApi.approve(task.id, action === 'APPROVE_TASK', tradePost.username, currentUser.username);
           break;
         }
         case 'SEND_EVIDENCE': {
-          const msg = window.prompt('Nhập nội dung bằng chứng:', 'Hoàn thành');
+          const msg = window.prompt('📝 Nhập nội dung bằng chứng:', 'Hoàn thành');
           if (msg === null) { setActionLoading(null); return; }
+          const attachFile = window.confirm('Bạn có muốn đính kèm tệp tin làm bằng chứng không?');
+          let resourceData = null;
+          if (attachFile) {
+            try {
+              resourceData = await pickAndUploadFile();
+            } catch (err) {
+              alert('Lỗi khi tải tệp: ' + (err.response?.data?.message || err.message));
+              setActionLoading(null);
+              return;
+            }
+          }
           await evidenceApi.submit(tradePost.id, {
             supporterUsername: currentUser.username,
             postId: tradePost.id,
-            message: msg,
-          });
+            description: msg,
+            resource: resourceData ? { id: resourceData.id } : undefined,
+          }, tradePost.username, currentUser.username);
           break;
         }
         case 'APPROVE_EVIDENCE': {
@@ -122,7 +174,7 @@ export default function TradePostActions({ tradePost, currentUser, onActionDone,
           const ev = evs.find(e => Number(e.postId) === postId);
           if (!ev) { alert('Không tìm thấy bằng chứng nào.'); break; }
           console.log('Found evidence:', ev);
-          await evidenceApi.approve(ev.id, true);
+          await evidenceApi.approve(ev.id, true, tradePost.username, currentUser.username);
           console.log('Approved evidence', ev.id);
           break;
         }
@@ -131,7 +183,7 @@ export default function TradePostActions({ tradePost, currentUser, onActionDone,
           const postIdR = Number(tradePost.id);
           const evR = evsR.find(e => Number(e.postId) === postIdR);
           if (!evR) { alert('Không tìm thấy bằng chứng nào.'); break; }
-          await evidenceApi.approve(evR.id, false);
+          await evidenceApi.approve(evR.id, false, tradePost.username, currentUser.username);
           break;
         }
       }
@@ -159,6 +211,7 @@ export default function TradePostActions({ tradePost, currentUser, onActionDone,
   return (
     <>
       <ConfirmModal />
+      <input type="file" ref={fileInputRef} style={{ display: 'none' }} onChange={handleFileSelected} />
       <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', marginTop: '12px' }}>
       {actions.map(action => {
         const cfg = ACTION_CONFIG[action];

@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect } from 'react';
 import AppShell, { useAppShell } from '../../AppShell';
-import { tradePostsApi, tradeResourcesApi } from '../../../src/api';
+import { tradePostsApi, resourcesApi } from '../../../src/api';
 import TradePostFormOptions from '../TradePostFormOptions';
 import TradePostActions from '../TradePostActions';
 import TradePostContactButton from '../TradePostContactButton';
@@ -72,10 +72,10 @@ function ResourceView({ currentUser, addNotification, loadingUser }) {
     setUploading(true);
 
     try {
-      // 1. Upload file → tạo TradeResource
+      // 1. Upload file → tạo Resource
       let uploadedResource = null;
       if (selectedFile) {
-        const uploadRes = await tradeResourcesApi.upload(selectedFile, 'PAID');
+        const uploadRes = await resourcesApi.upload(selectedFile, 'PAID');
         uploadedResource = uploadRes.data;
       }
 
@@ -92,7 +92,7 @@ function ResourceView({ currentUser, addNotification, loadingUser }) {
         skillId: [],
       };
       if (uploadedResource) {
-        postData.tradeResource = { id: uploadedResource.id };
+        postData.resource = { id: uploadedResource.id };
       }
       await tradePostsApi.create(postData);
 
@@ -180,7 +180,7 @@ function ResourceView({ currentUser, addNotification, loadingUser }) {
         const response = await tradePostsApi.download(res.id);
         const blob = response.data;
         const url = URL.createObjectURL(blob);
-        const fileName = res.tradeResource?.[0]?.name || `resource_${res.id}`;
+        const fileName = res.resource?.[0]?.name || `resource_${res.id}`;
         const a = document.createElement('a');
         a.href = url;
         a.download = fileName;

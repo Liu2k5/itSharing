@@ -8,6 +8,7 @@ import org.springframework.stereotype.Service;
 import com.exe.itsharing.dto.task.EvidenceDto;
 import com.exe.itsharing.entity.task.Evidence;
 import com.exe.itsharing.entity.trade.Trade;
+import com.exe.itsharing.entity.trade.TradePost;
 import com.exe.itsharing.enums.TradeBusinessAction;
 import com.exe.itsharing.interfaces.DtoMapping;
 import com.exe.itsharing.repository.task.EvidenceRepository;
@@ -46,6 +47,7 @@ public class EvidenceService implements DtoMapping<Evidence, EvidenceDto> {
                 .id(entity.getId())
                 .tradeId(safeUtils.safe(() -> entity.getTrade().getId()))
                 .postId(safeUtils.safe(() -> entity.getTrade().getTradePost().getId()))
+                .description(entity.getDescription())
                 .approved(entity.getApproved())
                 .submittedAt(entity.getSubmittedAt())
                 .build();
@@ -61,6 +63,8 @@ public class EvidenceService implements DtoMapping<Evidence, EvidenceDto> {
         return Evidence.builder()
                 .id(dto.getId())
                 .trade(trade)
+                .description(dto.getDescription())
+                .approved(dto.getApproved())
                 .submittedAt(dto.getSubmittedAt())
                 .build();
     }
@@ -74,9 +78,13 @@ public class EvidenceService implements DtoMapping<Evidence, EvidenceDto> {
     }
     
     @Transactional
-    public void send(Long tradePostId, EvidenceDto evidenceDto, Principal principal) {
+    public void send(Long tradePostId, EvidenceDto evidenceDto, String username1, String username2, Principal principal) {
         validationUtils.checkPrincipal(principal);
         Evidence evidence = toEntity(evidenceDto);
+
+        if (!validationUtils.hasMoreInteractions(tradePostId)) {
+            throw new IllegalArgumentException("Trade post has reached its application limit.");
+        }
 
         try {
             Trade trade = tradeService.createIfYetAndReturn(tradePostId, principal);
@@ -87,6 +95,8 @@ public class EvidenceService implements DtoMapping<Evidence, EvidenceDto> {
             tradeService.updateTradeBusinessStep(
                 tradePostId, 
                 TradeBusinessAction.SEND_EVIDENCE,
+                username1,
+                username2,
                 principal
             );
             
@@ -96,7 +106,7 @@ public class EvidenceService implements DtoMapping<Evidence, EvidenceDto> {
     }
 
     @Transactional
-    public void approve(Long evidenceId, boolean yesOrNo, Principal principal) {
+    public void approve(Long evidenceId, boolean yesOrNo, String username1, String username2, Principal principal) {
         validationUtils.checkPrincipal(principal);
         Evidence evidence = validationUtils.checkExists(
                 evidenceId, evidenceRepository, "Evidence not found: " + evidenceId);
@@ -124,6 +134,8 @@ public class EvidenceService implements DtoMapping<Evidence, EvidenceDto> {
             tradeService.updateTradeBusinessStep(
                 safeUtils.safe(() -> evidence.getTrade().getTradePost().getId()), 
                 (yesOrNo ? TradeBusinessAction.APPROVE_EVIDENCE : TradeBusinessAction.REJECT_EVIDENCE),
+                username1,
+                username2,
                 principal
             );
         } catch (Exception e) {
@@ -134,9 +146,9 @@ public class EvidenceService implements DtoMapping<Evidence, EvidenceDto> {
     public List<EvidenceDto> getEvidences(Long tradePostId, Principal principal) {
         validationUtils.checkPrincipal(principal);
 
-        Trade trade = tradeRepository.findByTradePost_IdAndFromUser_Username(tradePostId, principal.getName());
+        Trade trade = tradeRepository.findByTradePost_IdAndFromUser_Username(tradePostId, principal.getName()).getFirst();
         if (trade == null) {
-            trade = tradeRepository.findByTradePost_IdAndToUser_Username(tradePostId, principal.getName());
+            trade = tradeRepository.findByTradePost_IdAndToUser_Username(tradePostId, principal.getName()).getFirst();
         }
         if (trade == null) {
             throw new IllegalArgumentException("Principal is not involved in any trade for this post");

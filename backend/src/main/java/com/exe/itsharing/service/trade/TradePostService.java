@@ -94,7 +94,6 @@ public class TradePostService implements DtoMapping<TradePost, TradePostDto> {
                 .projectId(safeUtils.safe(() -> entity.getProject().getId()))
                 .deadline(entity.getDeadline())
                 .applicationLimit(entity.getApplicationLimit())
-                .applicationCount(entity.getApplicationCount())
                 .price(entity.getPrice())
                 .resource(resourceDto)
                 .conversationId(safeUtils.safe(() -> entity.getConversation().getId()))
@@ -107,6 +106,7 @@ public class TradePostService implements DtoMapping<TradePost, TradePostDto> {
                 .projectName(safeUtils.safe(() -> entity.getProject().getName()))
                 .projectDescription(safeUtils.safe(() -> entity.getProject().getDescription()))
                 .projectType(safeUtils.safe(() -> entity.getProject().getType()))
+                .applicationCount(tradeService.countTradesByTradePostId(entity.getId()))
                 .build();
     }
 
@@ -143,7 +143,6 @@ public class TradePostService implements DtoMapping<TradePost, TradePostDto> {
                 .project(project)
                 .deadline(dto.getDeadline())
                 .applicationLimit(dto.getApplicationLimit())
-                .applicationCount(dto.getApplicationCount())
                 .price(dto.getPrice())
                 .resource(resource)
                 .approved(dto.getApproved())
@@ -182,7 +181,6 @@ public class TradePostService implements DtoMapping<TradePost, TradePostDto> {
                     .minutes(60)
                     .price(50L)
                     .applicationLimit(100)
-                    .applicationCount(0)
                     .approved(true)
                     .project(project1)
                     .build();
@@ -198,7 +196,6 @@ public class TradePostService implements DtoMapping<TradePost, TradePostDto> {
                     .minutes(120)
                     .price(200L)
                     .applicationLimit(50)
-                    .applicationCount(0)
                     .approved(true)
                     .project(project2)
                     .build();
@@ -215,13 +212,11 @@ public class TradePostService implements DtoMapping<TradePost, TradePostDto> {
                     .minutes(0)
                     .price(300L)
                     .applicationLimit(5)
-                    .applicationCount(0)
                     .approved(true)
                     .project(project1)
                     .build();
 
             // OFFER: Cung cấp tài nguyên — kèm attachments (file có thể tải về)
-            List<com.exe.itsharing.entity.resource.Resource> resources = resourceService.findAll();
             TradePost resourceOffer = TradePost.builder()
                     .postType(TradePostType.OFFER)
                     .user(member2)
@@ -232,10 +227,9 @@ public class TradePostService implements DtoMapping<TradePost, TradePostDto> {
                     .minutes(0)
                     .price(150L)
                     .applicationLimit(10)
-                    .applicationCount(2)
                     .approved(true)
                     .project(project2)
-                    .resource(resources.get(0))
+                    .resource(null)
                     .build();
 
             // ===== 3. SUPPORT =====
@@ -250,7 +244,6 @@ public class TradePostService implements DtoMapping<TradePost, TradePostDto> {
                     .minutes(120)
                     .price(300L)
                     .applicationLimit(3)
-                    .applicationCount(1)
                     .approved(true)
                     .project(project1)
                     .build();
@@ -266,7 +259,6 @@ public class TradePostService implements DtoMapping<TradePost, TradePostDto> {
                     .minutes(180)
                     .price(400L)
                     .applicationLimit(5)
-                    .applicationCount(3)
                     .approved(true)
                     .project(project2)
                     .build();
@@ -283,7 +275,6 @@ public class TradePostService implements DtoMapping<TradePost, TradePostDto> {
                     .minutes(90)
                     .price(500L)
                     .applicationLimit(2)
-                    .applicationCount(0)
                     .approved(true)
                     .project(project3)
                     .build();
@@ -299,7 +290,6 @@ public class TradePostService implements DtoMapping<TradePost, TradePostDto> {
                     .minutes(60)
                     .price(600L)
                     .applicationLimit(3)
-                    .applicationCount(1)
                     .approved(true)
                     .project(project2)
                     .build();
@@ -316,7 +306,6 @@ public class TradePostService implements DtoMapping<TradePost, TradePostDto> {
                     .minutes(0)
                     .price(500L)
                     .applicationLimit(3)
-                    .applicationCount(0)
                     .approved(true)
                     .project(project1)
                     .build();
@@ -332,7 +321,6 @@ public class TradePostService implements DtoMapping<TradePost, TradePostDto> {
                     .minutes(0)
                     .price(800L)
                     .applicationLimit(5)
-                    .applicationCount(2)
                     .approved(true)
                     .project(project2)
                     .build();
@@ -349,7 +337,6 @@ public class TradePostService implements DtoMapping<TradePost, TradePostDto> {
                     .minutes(0)
                     .price(1000L)
                     .applicationLimit(3)
-                    .applicationCount(1)
                     .approved(true)
                     .project(project3)
                     .build();
@@ -365,7 +352,6 @@ public class TradePostService implements DtoMapping<TradePost, TradePostDto> {
                     .minutes(0)
                     .price(200L)
                     .applicationLimit(5)
-                    .applicationCount(4)
                     .approved(true)
                     .project(project2)
                     .build();
@@ -418,9 +404,7 @@ public class TradePostService implements DtoMapping<TradePost, TradePostDto> {
     
             TradePost tradePost = toEntity(tradePostDto);
             tradePost.setId(null);
-            if (tradePost.getApplicationCount() == null) {
-                tradePost.setApplicationCount(0);
-            }
+
             tradePostRepository.save(tradePost);
         } catch (Exception e) {
             throw new RuntimeException("Loi khi tao bai dang: " + e.getMessage());
@@ -473,8 +457,8 @@ public class TradePostService implements DtoMapping<TradePost, TradePostDto> {
         boolean isOwner = post.getUser().getUsername().equals(currentUsername);
 
         List<Trade> trades = (post.getUser().getUsername().equals(currentUsername) ?
-            tradeRepository.findAllByTradePost_IdAndFromUser_Username(tradePostId, currentUsername) :
-            tradeRepository.findAllByTradePost_IdAndToUser_Username(tradePostId, currentUsername));
+            tradeRepository.findByTradePost_IdAndFromUser_Username(tradePostId, currentUsername) :
+            tradeRepository.findByTradePost_IdAndToUser_Username(tradePostId, currentUsername));
         List<TradeParticipantDto> participants = trades.stream().map(trade -> {
             // The other participant (not the post owner)
             User participantUser = isOwner ? trade.getToUser() : trade.getFromUser();
@@ -511,25 +495,31 @@ public class TradePostService implements DtoMapping<TradePost, TradePostDto> {
                 .tradeId(trade.getId())
                 .businessStep(trade.getBusinessStep())
                 .application(appDto)
-                .tasks(tasks.stream().map(task -> TaskDto.builder()
-                    .id(task.getId())
-                    .tradeId(task.getTrade() != null ? task.getTrade().getId() : null)
-                    .price(task.getPrice())
-                    .deadline(task.getDeadline())
-                    .approved(task.getApproved())
-                    .createdAt(task.getCreatedAt())
-                    .resource(task.getResource() != null ? task.getResource().stream()
-                        .map(r -> ResourceDto.builder()
-                            .id(r.getId())
-                            .mimeType(r.getMimeType())
-                            .bucket(r.getBucket())
-                            .key(r.getKey())
-                            .name(r.getName())
-                            .size(r.getSize())
-                            .createdAt(r.getCreatedAt())
-                            .build())
-                        .toList() : null)
-                    .build()).toList())
+                .tasks(
+                    
+                    tasks.stream().map(task -> {
+                    ResourceDto resourceDto = task.getResource() != null ? ResourceDto.builder()
+                        .id(task.getResource().getId())
+                        .mimeType(task.getResource().getMimeType())
+                        .bucket(task.getResource().getBucket())
+                        .key(task.getResource().getKey())
+                        .name(task.getResource().getName())
+                        .size(task.getResource().getSize())
+                        .createdAt(task.getResource().getCreatedAt())
+                        .build() : null;
+
+                    return TaskDto.builder()
+                        .id(task.getId())
+                        .tradeId(task.getTrade() != null ? task.getTrade().getId() : null)
+                        .price(task.getPrice())
+                        .deadline(task.getDeadline())
+                        .approved(task.getApproved())
+                        .createdAt(task.getCreatedAt())
+                        .resource(resourceDto)
+                        .build();
+                }).toList()
+                    
+               )
                 .evidence(evidenceList.stream().map(ev -> EvidenceDto.builder()
                     .id(ev.getId())
                     .tradeId(ev.getTrade() != null ? ev.getTrade().getId() : null)
@@ -621,11 +611,9 @@ public class TradePostService implements DtoMapping<TradePost, TradePostDto> {
                 if (trade == null) {
                     trade = tradeService.createIfYetAndReturn(tradePostId, principal);
 
-                    if (tradePost.getApplicationCount() != null && tradePost.getApplicationCount() + 1 > tradePost.getApplicationLimit()) {
+                    if (!validationUtils.hasMoreInteractions(tradePostId)) {
                         throw new IllegalStateException("TradePost #" + tradePostId + " has reached its application limit (" + tradePost.getApplicationLimit() + "). Cannot download attachment.");
                     }
-    
-                    tradePost.setApplicationCount(tradePost.getApplicationCount() + 1);
                     tradePostRepository.save(tradePost);
     
                     if (trade.getBusinessStep() != TradeBusinessStep.COMPLETION) {

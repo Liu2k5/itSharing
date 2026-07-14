@@ -11,6 +11,7 @@ import org.springframework.stereotype.Service;
 
 import com.exe.itsharing.dto.resource.ResourceDto;
 import com.exe.itsharing.dto.task.TaskDto;
+import com.exe.itsharing.entity.resource.Resource;
 import com.exe.itsharing.entity.task.Task;
 import com.exe.itsharing.entity.trade.Trade;
 import com.exe.itsharing.entity.trade.TradePost;
@@ -56,16 +57,15 @@ public class TaskService implements DtoMapping<Task, TaskDto> {
             return null;
         }
 
-        List<ResourceDto> resourceDtos = entity.getResource().stream()
-                .map(resource -> resourceService.toDto(resource))
-                .toList();
+        ResourceDto resourceDto = resourceService.toDto(entity.getResource());
 
         return TaskDto.builder()
                 .id(entity.getId())
                 .tradeId(safeUtils.safe(() -> entity.getTrade().getId()))
+                .description(entity.getDescription())
                 .price(entity.getPrice())
                 .deadline(entity.getDeadline())
-                .resource(resourceDtos)
+                .resource(resourceDto)
                 .approved(entity.getApproved())
                 .createdAt(entity.getCreatedAt())
                 .build();
@@ -78,12 +78,15 @@ public class TaskService implements DtoMapping<Task, TaskDto> {
         }
 
         Trade trade = tradeService.findById(dto.getTradeId());
+        Resource resource = resourceService.findById(safeUtils.safe(() -> dto.getResource().getId()));
 
         return Task.builder()
                 .id(dto.getId())
                 .trade(trade)
+                .description(dto.getDescription())
                 .price(dto.getPrice())
                 .deadline(dto.getDeadline())
+                .resource(resource)
                 .approved(dto.getApproved())
                 .createdAt(dto.getCreatedAt())
                 .build();
@@ -95,7 +98,7 @@ public class TaskService implements DtoMapping<Task, TaskDto> {
 
 
     @Transactional
-    public void send(Long tradePostId, TaskDto taskDto, Principal principal) {
+    public void send(Long tradePostId, TaskDto taskDto, String username1, String username2, Principal principal) {
         validationUtils.checkPrincipal(principal);
 
         try {
@@ -109,6 +112,8 @@ public class TaskService implements DtoMapping<Task, TaskDto> {
             tradeService.updateTradeBusinessStep(
                 safeUtils.safe(() -> task.getTrade().getTradePost().getId()), 
                 TradeBusinessAction.SEND_TASK,
+                username1,
+                username2,
                 principal
             );
         } catch (Exception e) {
@@ -117,7 +122,7 @@ public class TaskService implements DtoMapping<Task, TaskDto> {
     }
 
     @Transactional
-    public void approve(Long taskId, boolean yesOrNo, Principal principal) {
+    public void approve(Long taskId, boolean yesOrNo, String username1, String username2, Principal principal) {
         validationUtils.checkPrincipal(principal);
         Task task = validationUtils.checkExists(taskId, taskRepository, "Khong tim thay task voi id: " + taskId);
         validationUtils.checkExists(principal.getName(), userRepository, "Khong tim thay user voi ten: " + principal.getName());
@@ -128,16 +133,15 @@ public class TaskService implements DtoMapping<Task, TaskDto> {
                 taskRepository.save(task);
             } else {
                 if (task.getResource() != null) {
-                    for (var resource : task.getResource()) {
-                        String bucket = resource.getBucket().name();
-                        String key = resource.getKey();
-                        try {
-                            fileStorageService.delete(bucket, key);
-                        } catch (Exception ex) {
-                            log.warn("Could not delete resource {} from S3: {}", resource.getId(), ex.getMessage());
-                        }
-                        resourceRepository.delete(resource);
+                    Resource resource = task.getResource();
+                    String bucket = resource.getBucket().name();
+                    String key = resource.getKey();
+                    try {
+                        fileStorageService.delete(bucket, key);
+                    } catch (Exception ex) {
+                        log.warn("Could not delete resource {} from S3: {}", resource.getId(), ex.getMessage());
                     }
+                    resourceRepository.delete(resource);
                 }
                 task.setApproved(false);
                 taskRepository.save(task);
@@ -148,6 +152,8 @@ public class TaskService implements DtoMapping<Task, TaskDto> {
             tradeService.updateTradeBusinessStep(
                 safeUtils.safe(() -> tradePost.getId()), 
                 yesOrNo ? TradeBusinessAction.APPROVE_TASK : TradeBusinessAction.REJECT_TASK,
+                username1,
+                username2,
                 principal
             );
         } catch (Exception e) {

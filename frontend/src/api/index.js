@@ -19,5 +19,5 @@ export { default as categorySkillsApi } from './categorySkills';
 export { default as userProfileApi } from './userProfile';
 export { default as conversationsApi } from './conversations';
 export { default as projectsApi } from './projects';
-export { default as tradeResourcesApi } from './tradeResources';
+export { default as resourcesApi } from './resources';
 export { default as apiClient } from './client';

@@ -123,7 +123,7 @@ public class TradeBusinessService implements DtoMapping<TradeBusiness, TradeBusi
                     .currentStep(TradeBusinessStep.TASK)
                     .action(TradeBusinessAction.SEND_EVIDENCE)
                     .nextStep(TradeBusinessStep.COMPLETION_PENDING)
-                    .forPostOwner(false)
+                    .forPostOwner(true)
                     .build();
                 TradeBusiness surveyOfferEvidenceApproved = TradeBusiness.builder()
                     .postType(TradePostType.OFFER)
@@ -131,7 +131,7 @@ public class TradeBusinessService implements DtoMapping<TradeBusiness, TradeBusi
                     .currentStep(TradeBusinessStep.COMPLETION_PENDING)
                     .action(TradeBusinessAction.APPROVE_EVIDENCE)
                     .nextStep(TradeBusinessStep.COMPLETION)
-                    .forPostOwner(true)
+                    .forPostOwner(false)
                     .build();
                 TradeBusiness surveyOfferEvidenceRejected = TradeBusiness.builder()
                     .postType(TradePostType.OFFER)
@@ -139,7 +139,7 @@ public class TradeBusinessService implements DtoMapping<TradeBusiness, TradeBusi
                     .currentStep(TradeBusinessStep.COMPLETION_PENDING)
                     .action(TradeBusinessAction.REJECT_EVIDENCE)
                     .nextStep(TradeBusinessStep.TASK)
-                    .forPostOwner(true)
+                    .forPostOwner(false)
                     .build();
 
 
@@ -305,7 +305,7 @@ public class TradeBusinessService implements DtoMapping<TradeBusiness, TradeBusi
                     .currentStep(TradeBusinessStep.TASK_PENDING)
                     .action(TradeBusinessAction.SEND_EVIDENCE)
                     .nextStep(TradeBusinessStep.COMPLETION_PENDING)
-                    .forPostOwner(false)
+                    .forPostOwner(true)
                     .build();
                 TradeBusiness supportOfferEvidenceApproved = TradeBusiness.builder()
                     .postType(TradePostType.OFFER)
@@ -313,7 +313,7 @@ public class TradeBusinessService implements DtoMapping<TradeBusiness, TradeBusi
                     .currentStep(TradeBusinessStep.COMPLETION_PENDING)
                     .action(TradeBusinessAction.APPROVE_EVIDENCE)
                     .nextStep(TradeBusinessStep.COMPLETION)
-                    .forPostOwner(true)
+                    .forPostOwner(false)
                     .build();
                 TradeBusiness supportOfferEvidenceRejected = TradeBusiness.builder()
                     .postType(TradePostType.OFFER)
@@ -321,7 +321,7 @@ public class TradeBusinessService implements DtoMapping<TradeBusiness, TradeBusi
                     .currentStep(TradeBusinessStep.COMPLETION_PENDING)
                     .action(TradeBusinessAction.REJECT_EVIDENCE)
                     .nextStep(TradeBusinessStep.TASK)
-                    .forPostOwner(true)
+                    .forPostOwner(false)
                     .build();
                     
 
@@ -429,7 +429,7 @@ public class TradeBusinessService implements DtoMapping<TradeBusiness, TradeBusi
                     .currentStep(TradeBusinessStep.TASK_PENDING)
                     .action(TradeBusinessAction.SEND_EVIDENCE)
                     .nextStep(TradeBusinessStep.COMPLETION_PENDING)
-                    .forPostOwner(false)
+                    .forPostOwner(true)
                     .build();
                 TradeBusiness consultationOfferEvidenceApproved = TradeBusiness.builder()
                     .postType(TradePostType.OFFER)
@@ -437,7 +437,7 @@ public class TradeBusinessService implements DtoMapping<TradeBusiness, TradeBusi
                     .currentStep(TradeBusinessStep.COMPLETION_PENDING)
                     .action(TradeBusinessAction.APPROVE_EVIDENCE)
                     .nextStep(TradeBusinessStep.COMPLETION)
-                    .forPostOwner(true)
+                    .forPostOwner(false)
                     .build();
                 TradeBusiness consultationOfferEvidenceRejected = TradeBusiness.builder()
                     .postType(TradePostType.OFFER)
@@ -445,7 +445,7 @@ public class TradeBusinessService implements DtoMapping<TradeBusiness, TradeBusi
                     .currentStep(TradeBusinessStep.COMPLETION_PENDING)
                     .action(TradeBusinessAction.REJECT_EVIDENCE)
                     .nextStep(TradeBusinessStep.TASK)
-                    .forPostOwner(true)
+                    .forPostOwner(false)
                     .build();
 
 
@@ -558,25 +558,39 @@ public class TradeBusinessService implements DtoMapping<TradeBusiness, TradeBusi
     public TradeBusinessStep getNextBusinessStep(Long tradePostId, Principal principal,
             TradeBusinessAction action) {
         validationUtils.checkPrincipal(principal);
-        TradePost tradePost = validationUtils.checkExists(tradePostId, tradePostRepository, "TradePost not found: " + tradePostId);
-        Trade trade = tradeRepository.findByTradePost_IdAndFromUser_Username(tradePostId, principal.getName());
-        trade = (trade != null) ? trade : tradeRepository.findByTradePost_IdAndToUser_Username(tradePostId, principal.getName());
+
+        log.error("....TradePostId: {}, Principal: {}", tradePostId, principal.getName());
+
+        Trade trade = safeUtils.safe(() -> tradeRepository.findByTradePost_IdAndFromUser_Username(tradePostId, principal.getName()).getFirst());
+        if (trade == null) {
+            trade = safeUtils.safe(() -> tradeRepository.findByTradePost_IdAndToUser_Username(tradePostId, principal.getName()).getFirst());
+        }
+        TradePost tradePost = validationUtils.checkExists(tradePostId, tradePostRepository, "Không tìm thấy bài đăng với id: " + tradePostId);
+
+        log.error("Trade found for postId: {}, principal: {}: {}", tradePostId, principal.getName(), trade != null ? trade.getId() : "null");
+        // log.error(trade.getBusinessStep() == null ? "Current step is null" : "Current step: " + trade.getBusinessStep());
+
+        // log.error("Next business step: " + trade.getBusinessStep() + ", action: " + action);
 
         TradeBusinessStep currentStep = (trade != null) ? trade.getBusinessStep() : TradeBusinessStep.NEW;
+        // TradeBusinessStep currentStep = TradeBusinessStep.TASK;
         log.error("Getting next business step for post type: {}, trade type: {}, current step: {}, action: {}", tradePost.getPostType(), tradePost.getType(), currentStep, action);
         return tradeBusinessRepository.findByPostTypeAndTradeTypeAndCurrentStepAndAction(
                 tradePost.getPostType(), tradePost.getType(), currentStep, action)
                 .map(TradeBusiness::getNextStep)
-                .orElseThrow(() -> new IllegalStateException("Không tìm thấy bước tiếp theo cho bài đăng #" + tradePostId
+                .orElseThrow(() -> new IllegalStateException("Không tìm thấy bước tiếp theo cho giao dịch #" + tradePostId
                     + " (postType=" + tradePost.getPostType() + ", tradeType=" + tradePost.getType()
                     + ", step=" + currentStep + ", action=" + action + ")"));
     }
 
-    public List<TradeBusinessAction> getAvailableActions(Long tradePostId, String username) {
-        TradePost tradePost = validationUtils.checkExists(tradePostId, tradePostRepository, "TradePost not found: " + tradePostId);
-        Trade trade = tradeRepository.findByTradePost_IdAndFromUser_Username(tradePostId, username);
+    public List<TradeBusinessAction> getAvailableActions(Long tradePostId, String username) {        
+        TradePost tradePost = tradePostRepository.findById(tradePostId).orElse(null);
+        if (tradePost == null) {
+            return List.of();
+        }
+        Trade trade = safeUtils.safe(() -> tradeRepository.findByTradePost_IdAndFromUser_Username(tradePostId, username).getFirst());
         if (trade == null) {
-            trade = tradeRepository.findByTradePost_IdAndToUser_Username(tradePostId, username);
+            trade = safeUtils.safe(() -> tradeRepository.findByTradePost_IdAndToUser_Username(tradePostId, username).getFirst());
         }
         TradeBusinessStep currentStep = (trade != null) ? trade.getBusinessStep() : TradeBusinessStep.NEW;
         boolean isPostOwner = tradePost.getUser().getUsername().equals(username);

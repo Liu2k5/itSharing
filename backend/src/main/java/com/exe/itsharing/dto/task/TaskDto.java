@@ -19,9 +19,10 @@ import lombok.Setter;
 public class TaskDto {
     private Long id;
     private Long tradeId;
+    private String description;
     private Long price;
     private LocalDateTime deadline;
-    private List<ResourceDto> resource;
+    private ResourceDto resource;
     private Boolean approved;
     private LocalDateTime createdAt;
 }

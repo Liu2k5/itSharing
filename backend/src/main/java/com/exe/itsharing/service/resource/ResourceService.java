@@ -1,7 +1,6 @@
 package com.exe.itsharing.service.resource;
 
 import java.time.LocalDateTime;
-import java.util.Collection;
 import java.util.List;
 
 import org.springframework.stereotype.Service;
@@ -60,6 +59,9 @@ public class ResourceService implements DtoMapping<Resource, ResourceDto> {
     }
 
     public Resource findById(Long resourceId) {
+        if (resourceId == null) {
+            return null;
+        }
         return resourceRepository.findById(resourceId).orElse(null);
     }
 
@@ -124,13 +126,11 @@ public class ResourceService implements DtoMapping<Resource, ResourceDto> {
     }
 
     public void delete(Long id) {
-        // TODO Auto-generated method stub
-        throw new UnsupportedOperationException("Unimplemented method 'delete'");
+        resourceRepository.deleteById(id);
     }
 
     public Resource save(Resource resource) {
-        // TODO Auto-generated method stub
-        throw new UnsupportedOperationException("Unimplemented method 'save'");
+        return resourceRepository.save(resource);
     }
 
     public List<Resource> findAll() {
