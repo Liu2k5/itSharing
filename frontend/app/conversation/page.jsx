@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useEffect, useRef, useCallback } from 'react';
+import { useSearchParams } from 'next/navigation';
 import AppShell, { useAppShell } from '../AppShell';
 import { conversationsApi } from '../../src/api';
 
@@ -16,12 +17,14 @@ export default function ConversationPage() {
 
 function ConversationInner() {
   const { currentUser, loadingUser } = useAppShell();
-  return <ConversationView currentUser={currentUser} loadingUser={loadingUser} />;
+  const searchParams = useSearchParams();
+  const initialConvId = searchParams.get('id') ? Number(searchParams.get('id')) : null;
+  return <ConversationView currentUser={currentUser} loadingUser={loadingUser} initialConvId={initialConvId} />;
 }
 
-function ConversationView({ currentUser, loadingUser }) {
+function ConversationView({ currentUser, loadingUser, initialConvId }) {
   const [conversations, setConversations] = useState([]);
-  const [activeConvId, setActiveConvId] = useState(null);
+  const [activeConvId, setActiveConvId] = useState(initialConvId);
   const [messages, setMessages] = useState([]);
   const [messagePage, setMessagePage] = useState(0);
   const [hasMoreMessages, setHasMoreMessages] = useState(true);
@@ -51,12 +54,15 @@ function ConversationView({ currentUser, loadingUser }) {
         const list = res.data;
         setConversations(list);
         if (list.length > 0 && !activeConvId) {
-          setActiveConvId(list[0].id);
+          // Nếu có initialConvId từ URL thì giữ nguyên, không tự chọn conversation đầu
+          if (!initialConvId) {
+            setActiveConvId(list[0].id);
+          }
         }
       })
       .catch(err => console.error('Lỗi khi tải hội thoại:', err))
       .finally(() => setLoading(false));
-  }, [activeConvId]);
+  }, [activeConvId, initialConvId]);
 
   useEffect(() => { fetchConversations(); }, []);
 

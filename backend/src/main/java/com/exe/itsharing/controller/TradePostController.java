@@ -54,9 +54,7 @@ public class TradePostController {
 
     @GetMapping("/{postTypeCode}/{typeCode}")
     public List<TradePostDto> getTradePosts(@PathVariable String typeCode, @PathVariable String postTypeCode) {
-        return tradePostService.findByPostType_CodeAndType_Code(postTypeCode, typeCode).stream()
-                                .map(tradePostService::toDto)
-                                .toList();
+        return tradePostService.findByPostType_CodeAndType_Code(postTypeCode, typeCode);
     }
 
     @PostMapping
@@ -92,7 +90,7 @@ public class TradePostController {
     @PostMapping("/{id}/connect-conversation")
     public Map<String, Object> connectConversation(@PathVariable Long id, @RequestBody Map<String, String> body, Principal principal) {
         String conversationName = body.get("conversationName");
-        TradePostDto post = tradePostService.toDto(tradePostService.findById(id));
+        TradePostDto post = tradePostService.findDtoById(id);
         User currentUser = userService.findById(principal.getName());
         User postOwner = userService.findById(post.getUsername());
 

@@ -10,20 +10,24 @@ import com.exe.itsharing.entity.resource.Resource;
 import com.exe.itsharing.enums.StorageBucket;
 import com.exe.itsharing.interfaces.DtoMapping;
 import com.exe.itsharing.repository.resource.ResourceRepository;
+import com.exe.itsharing.service.FileStorageService;
 import com.exe.itsharing.service.user.UserService;
 import com.exe.itsharing.util.SafeUtils;
 import com.exe.itsharing.util.ValidationUtils;
 
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 
 @Service
 @RequiredArgsConstructor
+@Slf4j
 public class ResourceService implements DtoMapping<Resource, ResourceDto> {
     private final ResourceRepository resourceRepository;
     private final UserService userService;
     private final SafeUtils safeUtils;
     private final ValidationUtils validationUtils;
+    private final FileStorageService fileStorageService;
 
     @Override
     @Transactional
@@ -126,6 +130,19 @@ public class ResourceService implements DtoMapping<Resource, ResourceDto> {
     }
 
     public void delete(Long id) {
+        if (id == null) {
+            return;
+        }
+        Resource resource = resourceRepository.findById(id).orElse(null);
+        if (resource != null) {
+            String bucket = resource.getBucket().name();
+            String key = resource.getKey();
+            try {
+                fileStorageService.delete(bucket, key);
+            } catch (Exception ex) {
+                log.warn("Could not delete resource {} from S3: {}", resource.getId(), ex.getMessage());
+            }
+        }                
         resourceRepository.deleteById(id);
     }
 

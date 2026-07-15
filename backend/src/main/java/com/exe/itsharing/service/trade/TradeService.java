@@ -97,12 +97,7 @@ public class TradeService implements DtoMapping<Trade, TradeDto> {
         String postUser = tradePost.getUser().getUsername();
         String principalUsername = principal.getName();
         TradePostType postType = tradePost.getPostType();
-        // if (postType == TradePostType.REQUEST && postUser.equals(principalUsername)) {
-        //     throw new IllegalArgumentException("Cannot create trade for your own request");
-        // }
-        // if (postType == TradePostType.OFFER && !postUser.equals(principalUsername)) {
-        //     throw new IllegalArgumentException("Cannot create trade for an offer you did not create");
-        // }
+
         String fromUsername = postType == TradePostType.REQUEST ? postUser : principalUsername;
         String toUsername = postType == TradePostType.REQUEST ? principalUsername : postUser;
 
@@ -127,22 +122,17 @@ public class TradeService implements DtoMapping<Trade, TradeDto> {
     }
 
     @Transactional
-    public void updateTradeBusinessStep(Long tradePostId, TradeBusinessAction action, String username1, String username2, Principal principal) {
+    public void updateTradeBusinessStep(Long tradePostId, TradeBusinessAction action, Long tradeId, Principal principal) {
         validationUtils.checkPrincipal(principal);
         log.error("Updating trade business step for postId: {}, action: {}, principal: {}", tradePostId, action, principal.getName());
 
-        TradePost tradePost = validationUtils.checkExists(
-                tradePostId, tradePostRepository, "TradePost not found: " + tradePostId);
+        log.error("got tradeId: {}", tradeId);
+        Trade trade = validationUtils.checkNotNull(
+                tradeRepository.findById(tradeId).orElse(null),
+                "Trade not found: " + tradeId + ". need to call createIfYetReturn first.");
 
-        String postUser = tradePost.getUser().getUsername();
-        String withUser = postUser.equals(username1) ? username2 : username1;
-        Trade trade = (switch (tradePost.getPostType()) {
-            case REQUEST -> tradeRepository.findByTradePost_IdAndFromUser_UsernameAndToUser_Username(tradePostId, postUser, withUser).orElse(null);
-            case OFFER -> tradeRepository.findByTradePost_IdAndFromUser_UsernameAndToUser_Username(tradePostId, withUser, postUser).orElse(null);
-        });
-        validationUtils.checkNotNull(trade, "Trade not found for postId: " + tradePostId + " and user: " + principal.getName());
-
-        TradeBusinessStep nextStep = tradeBusinessService.getNextBusinessStep(tradePostId, principal, action);
+        TradeBusinessStep nextStep = tradeBusinessService.getNextBusinessStep(tradePostId, trade.getId(), action, principal);
+        
         validationUtils.checkNotNull(nextStep, "Next business step not found for post: " + tradePostId);
         trade.setBusinessStep(nextStep);
         tradeRepository.save(trade);

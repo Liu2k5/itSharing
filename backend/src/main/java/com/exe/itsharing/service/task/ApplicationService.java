@@ -8,6 +8,7 @@ import org.springframework.stereotype.Service;
 import com.exe.itsharing.dto.task.ApplicationDto;
 import com.exe.itsharing.entity.task.Application;
 import com.exe.itsharing.entity.task.ApplicationId;
+import com.exe.itsharing.entity.trade.Trade;
 import com.exe.itsharing.entity.trade.TradePost;
 import com.exe.itsharing.entity.user.User;
 import com.exe.itsharing.enums.TradeBusinessAction;
@@ -15,6 +16,7 @@ import com.exe.itsharing.enums.entity.Role;
 import com.exe.itsharing.interfaces.DtoMapping;
 import com.exe.itsharing.repository.task.ApplicationRepository;
 import com.exe.itsharing.repository.trade.TradePostRepository;
+import com.exe.itsharing.repository.trade.TradeRepository;
 import com.exe.itsharing.repository.user.UserRepository;
 import com.exe.itsharing.service.trade.TradePostService;
 import com.exe.itsharing.service.trade.TradeService;
@@ -24,9 +26,11 @@ import com.exe.itsharing.util.ValidationUtils;
 
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 
 @Service
 @RequiredArgsConstructor
+@Slf4j
 public class ApplicationService implements DtoMapping<Application, ApplicationDto> {
     private final ValidationUtils validationUtils;
     private final ApplicationRepository applicationRepository;
@@ -35,6 +39,7 @@ public class ApplicationService implements DtoMapping<Application, ApplicationDt
     private final TradeService tradeService;
     private final TradePostRepository tradePostRepository;
     private final UserRepository userRepository;
+    private final TradeRepository tradeRepository;
     private final SafeUtils safeUtils;
 
     @Override
@@ -132,31 +137,37 @@ public class ApplicationService implements DtoMapping<Application, ApplicationDt
     }
 
     @Transactional
-    public void send(Long tradePostId, ApplicationDto applicationDto, String username1, String username2, Principal principal) {
+    public void send(Long tradePostId, ApplicationDto applicationDto, Long tradeId, Principal principal) {
         validationUtils.checkPrincipal(principal);
-        TradePost tradePost = validationUtils.checkExists(
-                tradePostId,
-                tradePostRepository,
-                "TradePost not found: " + tradePostId
-        );
-        
         validationUtils.checkNotNull(applicationDto, "Đơn ứng tuyển không được null");
-
-        if (!validationUtils.hasMoreInteractions(tradePostId)) {
+        // truong hop trade chua co, kiem tra xem co vuot qua gioi han ung tuyen hay khong
+        if (tradeId == null && !validationUtils.hasMoreInteractions(tradePostId)) {
             throw new RuntimeException("Hết lượt ứng tuyển cho bài đăng này");
         }
 
+        TradeBusinessAction send = TradeBusinessAction.SEND_APPLICATION;
+        List<TradeBusinessAction> allowedActions = tradeService.getAvailableActions(tradePostId, principal);
+        if (!allowedActions.contains(send)) {
+            throw new RuntimeException("Bạn không có quyền thực hiện hành động này");
+        }
+
         try {
+            Trade trade = tradeService.findById(tradeId);
+            if (trade == null) {
+                trade = tradeService.createIfYetAndReturn(tradePostId, principal);
+            }
+
             Application application = toEntity(applicationDto);
             application.setApproved(null);
             applicationRepository.save(application);
-            tradePostService.save(tradePost);
+
+            log.info("Application sent successfully: \n applicationId: {}\n tradePostId: {} \nsend: {} \ntradeId: {} \nprincipal: {}", 
+                application.getId(), tradePostId, send, trade.getId(), principal.getName());
 
             tradeService.updateTradeBusinessStep(
                 tradePostId, 
-                TradeBusinessAction.SEND_APPLICATION,
-                username1,
-                username2,
+                send,
+                trade.getId(),
                 principal
             );
 
@@ -166,34 +177,26 @@ public class ApplicationService implements DtoMapping<Application, ApplicationDt
     }
 
     @Transactional
-    public void approve(ApplicationId applicationId, boolean yesOrNo, String username1, String username2, Principal principal) {
+    public void approve(ApplicationId applicationId, boolean yesOrNo, Long tradeId, Principal principal) {
         validationUtils.checkPrincipal(principal);
-        Application application = validationUtils.checkExists(
-                applicationId,
-                applicationRepository,
-                "Application not found: " + applicationId
-        );
-        User user = validationUtils.checkExists(
-                principal.getName(),
-                userRepository,
-                "User not found"
-        );
+        Application application = validationUtils.checkExists(applicationId, applicationRepository, "Application not found: " + applicationId);
 
-        if (!application.getPost().getUser().getUsername().equals(user.getUsername())) {
-            throw new RuntimeException("Unauthorized: Only the post owner can approve or reject applications");
+        TradeBusinessAction approveAction = TradeBusinessAction.APPROVE_APPLICATION;
+        TradeBusinessAction rejectAction = TradeBusinessAction.REJECT_APPLICATION;
+        TradePost tradePost = application.getPost();
+        List<TradeBusinessAction> allowedActions = tradeService.getAvailableActions(tradePost.getId(), principal);
+        if (!allowedActions.contains(yesOrNo ? approveAction : rejectAction)) {
+            throw new RuntimeException("Bạn không có quyền thực hiện hành động này");
         }
 
         try {
             application.setApproved(yesOrNo);
             applicationRepository.save(application);
-            TradePost tradePost = application.getPost();
-            tradePostService.save(tradePost);
 
             tradeService.updateTradeBusinessStep(
                 tradePost.getId(), 
-                (yesOrNo ? TradeBusinessAction.APPROVE_APPLICATION : TradeBusinessAction.REJECT_APPLICATION),
-                username1,
-                username2,
+                (yesOrNo ? approveAction : rejectAction),
+                tradeId,
                 principal
             );
 

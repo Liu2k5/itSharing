@@ -369,6 +369,7 @@ public class TradePostService implements DtoMapping<TradePost, TradePostDto> {
         }
     }
 
+    @Transactional
     public List<TradePostDto> findAll() {
         return tradePostRepository.findAll().stream()
                 .map(this::toDto)
@@ -426,18 +427,24 @@ public class TradePostService implements DtoMapping<TradePost, TradePostDto> {
         tradePostRepository.deleteById(id);
     }
 
-    public List<TradePost> findByPostType_CodeAndType_Code(String postTypeCode, String typeCode) {
+    @Transactional
+    public List<TradePostDto> findByPostType_CodeAndType_Code(String postTypeCode, String typeCode) {
         TradePostType postType = TradePostType.valueOf(postTypeCode.toUpperCase());
         TradeType type = TradeType.valueOf(typeCode.toUpperCase());
-        log.info("Find by postTypeCode: " + postTypeCode + " and typeCode: " + typeCode);
-
-        List<TradePost> tradePosts = tradePostRepository.findByPostTypeAndType(postType, type);
-        log.info("Found {} trade posts", tradePosts.size());
-        return tradePosts;
+        return tradePostRepository.findByPostTypeAndType(postType, type).stream()
+                .map(this::toDto)
+                .toList();
     }
 
+    @Transactional
     public TradePost findById(Long postId) {
         return tradePostRepository.findById(postId).orElse(null);
+    }
+
+    @Transactional
+    public TradePostDto findDtoById(Long postId) {
+        TradePost entity = tradePostRepository.findById(postId).orElse(null);
+        return toDto(entity);
     }
 
     public void save(TradePost tradePost) {
@@ -523,7 +530,7 @@ public class TradePostService implements DtoMapping<TradePost, TradePostDto> {
                 .evidence(evidenceList.stream().map(ev -> EvidenceDto.builder()
                     .id(ev.getId())
                     .tradeId(ev.getTrade() != null ? ev.getTrade().getId() : null)
-                    .postId(ev.getTrade() != null && ev.getTrade().getTradePost() != null ? ev.getTrade().getTradePost().getId() : null)
+                    .resourceId(ev.getResource() != null ? ev.getResource().getId() : null)
                     .approved(ev.getApproved())
                     .submittedAt(ev.getSubmittedAt())
                     .build()).toList())

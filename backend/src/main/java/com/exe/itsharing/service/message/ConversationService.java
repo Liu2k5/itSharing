@@ -12,8 +12,10 @@ import com.exe.itsharing.entity.message.ConversationParticipant;
 import com.exe.itsharing.entity.message.ConversationParticipantId;
 import com.exe.itsharing.entity.user.User;
 import com.exe.itsharing.interfaces.DtoMapping;
+import com.exe.itsharing.repository.complaint.ComplaintRepository;
 import com.exe.itsharing.repository.message.ConversationParticipantRepository;
 import com.exe.itsharing.repository.message.ConversationRepository;
+import com.exe.itsharing.repository.trade.TradePostRepository;
 import com.exe.itsharing.repository.user.UserRepository;
 import com.exe.itsharing.service.user.UserService;
 import com.exe.itsharing.util.ValidationUtils;
@@ -29,6 +31,8 @@ public class ConversationService implements DtoMapping<Conversation, Conversatio
     private final MessageService messageService;
     private final UserService userService;
     private final UserRepository userRepository;
+    private final TradePostRepository tradePostRepository;
+    private final ComplaintRepository complaintRepository;
     private final ValidationUtils validationUtils;
     
     @Override
@@ -138,16 +142,29 @@ public class ConversationService implements DtoMapping<Conversation, Conversatio
         if (!owner.getUsername().equals(principal.getName())) {
             throw new RuntimeException("Only the owner can delete the conversation");
         }
+
+        if (tradePostRepository.existsByConversation_Id(id)) {
+            throw new RuntimeException("Cannot delete conversation linked to a trade post");
+        }
+
+        if (complaintRepository.existsByConversation_Id(id)) {
+            throw new RuntimeException("Cannot delete conversation linked to a complaint");
+        }
+
+        try {
+            conversationParticipantRepository
+                    .findByConversation_Id(id)
+                    .forEach(conversationParticipantRepository::delete);
+            // Xóa tất cả messages
+            messageService
+                    .findByConversation_Id(id)
+                    .forEach(messageService::delete);
+            // Xóa cuộc hội thoại
+            conversationRepository.delete(conversation);
+        } catch (Exception e) {
+            throw new RuntimeException("Error deleting conversation: " + e.getMessage());
+        }
         // Xóa tất cả participants
-        conversationParticipantRepository
-                .findByConversation_Id(id)
-                .forEach(conversationParticipantRepository::delete);
-        // Xóa tất cả messages
-        messageService
-                .findByConversation_Id(id)
-                .forEach(messageService::delete);
-        // Xóa cuộc hội thoại
-        conversationRepository.delete(conversation);
     }
 
     @Transactional

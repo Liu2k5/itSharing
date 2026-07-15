@@ -16,14 +16,14 @@ const tasksApi = {
     return apiClient.get(`/task/${tradeId}`);
   },
 
-  /** POST /api/task/{tradePostId} — Tạo task mới */
-  create(tradePostId, data, username1, username2) {
-    return apiClient.post(`/task/${tradePostId}/${username1}/${username2}`, data);
+  /** POST /api/task/{tradePostId}/{tradeId} — Tạo task mới */
+  create(tradePostId, data, tradeId) {
+    return apiClient.post(`/task/${tradePostId}/${tradeId ?? 0}`, data);
   },
 
-  /** POST /api/task/approve/{taskId}/{yesOrNo}/{username1}/{username2} — Phê duyệt / từ chối task */
-  approve(taskId, approve, username1, username2) {
-    return apiClient.post(`/task/approve/${taskId}/${approve}/${username1}/${username2}`);
+  /** POST /api/task/approve/{taskId}/{yesOrNo}/{tradeId} — Phê duyệt / từ chối task */
+  approve(taskId, approve, tradeId) {
+    return apiClient.post(`/task/approve/${taskId}/${approve}/${tradeId ?? 0}`);
   },
 };
 

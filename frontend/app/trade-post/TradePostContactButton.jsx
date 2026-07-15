@@ -22,7 +22,7 @@ export default function TradePostContactButton({ tradePost, currentUser, onActio
   const handleOpenConversation = () => {
     if (!conversationId) return;
     // Navigate to conversation page
-    window.open(`/chat?conversationId=${conversationId}`, '_blank');
+    window.open(`/conversation?id=${conversationId}`, '_blank');
   };
 
   const handleCreateAndConnect = async () => {
@@ -37,7 +37,7 @@ export default function TradePostContactButton({ tradePost, currentUser, onActio
       setShowInput(false);
       setConversationName('');
       // Mở ngay cuộc trò chuyện vừa tạo
-      window.open(`/chat?conversationId=${newConversationId}`, '_blank');
+      window.open(`/conversation?id=${newConversationId}`, '_blank');
     } catch (err) {
       alert('Lỗi khi tạo cuộc trò chuyện: ' + (err.response?.data?.message || err.message));
     } finally {

@@ -1,6 +1,7 @@
 package com.exe.itsharing.service.task;
 
 import com.exe.itsharing.repository.task.TaskRepository;
+import com.exe.itsharing.repository.trade.TradePostRepository;
 import com.exe.itsharing.repository.trade.TradeRepository;
 import com.exe.itsharing.repository.user.UserRepository;
 
@@ -49,6 +50,7 @@ public class TaskService implements DtoMapping<Task, TaskDto> {
     private final UserRepository userRepository;
     private final FileStorageService fileStorageService;
     private final ResourceRepository resourceRepository;
+    private final TradePostRepository tradePostRepository;
 
     @Override
     @Transactional
@@ -98,11 +100,25 @@ public class TaskService implements DtoMapping<Task, TaskDto> {
 
 
     @Transactional
-    public void send(Long tradePostId, TaskDto taskDto, String username1, String username2, Principal principal) {
+    public void send(Long tradePostId, TaskDto taskDto, Long tradeId, Principal principal) {
         validationUtils.checkPrincipal(principal);
+        validationUtils.checkNotNull(taskDto, "TaskDto khong duoc null");
+        // truong hop trade chua co, kiem tra xem co vuot qua gioi han ung tuyen hay khong
+        if (tradeId == null && !validationUtils.hasMoreInteractions(tradePostId)) {
+            throw new IllegalArgumentException("Trade post has reached its application limit.");
+        }
+
+        TradeBusinessAction sendTaskAction = TradeBusinessAction.SEND_TASK;
+        List<TradeBusinessAction> allowedActions = tradeService.getAvailableActions(tradePostId, principal);
+        if (!allowedActions.contains(sendTaskAction)) {
+            throw new IllegalStateException("User is not allowed to send task for this trade post");
+        }
 
         try {
-            Trade trade = tradeService.createIfYetAndReturn(tradePostId, principal);
+            Trade trade = tradeService.findById(tradeId);
+            if (trade == null) {
+                trade = tradeService.createIfYetAndReturn(tradePostId, principal);
+            }
 
             Task task = toEntity(taskDto);
             task.setTrade(trade);
@@ -110,10 +126,9 @@ public class TaskService implements DtoMapping<Task, TaskDto> {
             taskRepository.save(task);
         
             tradeService.updateTradeBusinessStep(
-                safeUtils.safe(() -> task.getTrade().getTradePost().getId()), 
-                TradeBusinessAction.SEND_TASK,
-                username1,
-                username2,
+                tradePostId, 
+                sendTaskAction,
+                trade.getId(),
                 principal
             );
         } catch (Exception e) {
@@ -122,10 +137,17 @@ public class TaskService implements DtoMapping<Task, TaskDto> {
     }
 
     @Transactional
-    public void approve(Long taskId, boolean yesOrNo, String username1, String username2, Principal principal) {
+    public void approve(Long taskId, boolean yesOrNo, Long tradeId, Principal principal) {
         validationUtils.checkPrincipal(principal);
         Task task = validationUtils.checkExists(taskId, taskRepository, "Khong tim thay task voi id: " + taskId);
-        validationUtils.checkExists(principal.getName(), userRepository, "Khong tim thay user voi ten: " + principal.getName());
+
+        TradeBusinessAction approveAction = TradeBusinessAction.APPROVE_TASK;
+        TradeBusinessAction rejectAction = TradeBusinessAction.REJECT_TASK;
+        TradePost tradePost = task.getTrade().getTradePost();
+        List<TradeBusinessAction> allowedActions = tradeService.getAvailableActions(tradePost.getId(), principal);
+        if (!allowedActions.contains(yesOrNo ? approveAction : rejectAction)) {
+            throw new RuntimeException("Bạn không có quyền thực hiện hành động này");
+        }
 
         try {
             if (yesOrNo) {
@@ -147,13 +169,10 @@ public class TaskService implements DtoMapping<Task, TaskDto> {
                 taskRepository.save(task);
             }
 
-            TradePost tradePost = task.getTrade().getTradePost();
-
             tradeService.updateTradeBusinessStep(
                 safeUtils.safe(() -> tradePost.getId()), 
-                yesOrNo ? TradeBusinessAction.APPROVE_TASK : TradeBusinessAction.REJECT_TASK,
-                username1,
-                username2,
+                yesOrNo ? approveAction : rejectAction,
+                tradeId,
                 principal
             );
         } catch (Exception e) {

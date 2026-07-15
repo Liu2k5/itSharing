@@ -559,7 +559,7 @@ function SurveyView({ currentUser, addNotification, loadingUser }) {
               const isOwner = survey.username === currentUser.username;
               const isFilled = completedSurveyIds.includes(survey.id);
               const isCompleted = survey.applicationCount >= survey.applicationLimit;
-              const progressPercent = Math.min(100, Math.round((survey.applicationCount / survey.applicationLimit) * 100));
+              const progressPercent = Math.min(100, Math.round(((survey.applicationCount || 0) / (survey.applicationLimit || 1)) * 100));
               const parsedTime = survey.minutes || 5;
 
               return (
@@ -578,7 +578,15 @@ function SurveyView({ currentUser, addNotification, loadingUser }) {
                     <span style={{ color: 'var(--text-muted)', fontSize: '0.85rem' }}>⏱ {parsedTime} phút</span>
                   </div>
 
-                  {/* 3. Title */}
+                  {/* 3. Owner */}
+                  <div style={{ marginBottom: '8px', fontSize: '0.8rem' }}>
+                    <a href={`/member/${survey.username}`} style={{ color: 'var(--primary)', textDecoration: 'none', fontWeight: 500 }}>
+                      👤 @{survey.username}
+                    </a>
+                    {survey.userFullName && <span style={{ color: 'var(--text-muted)', marginLeft: '6px' }}>({survey.userFullName})</span>}
+                  </div>
+
+                  {/* 4. Title */}
                   <h3 style={{ fontSize: '1.15rem', marginBottom: '8px', lineHeight: '1.3' }}>
                     {currentUser && !loadingUser && (
                       <a href={`/trade-post/detail?id=${survey.id}`} style={{ color: 'inherit', textDecoration: 'none' }}>
@@ -587,7 +595,7 @@ function SurveyView({ currentUser, addNotification, loadingUser }) {
                     )}
                     {!currentUser && (
                       <span>{survey.title}</span>
-                    )}
+                    )}    
                   </h3>
 
                   {/* 4. Project Info */}
@@ -602,7 +610,7 @@ function SurveyView({ currentUser, addNotification, loadingUser }) {
                     <div style={{ marginBottom: '10px' }}>
                       <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.8rem', color: 'var(--text-muted)', marginBottom: '4px' }}>
                         <span>Đã thu thập</span>
-                        <span>{survey.applicationCount} / {survey.applicationLimit}</span>
+                        <span>{(survey.applicationCount || 0)} / {(survey.applicationLimit || 1)}</span>
                       </div>
                       <div style={{ width: '100%', height: '6px', background: 'rgba(255,255,255,0.05)', borderRadius: '3px', overflow: 'hidden' }}>
                         <div style={{ width: `${progressPercent}%`, height: '100%', background: 'linear-gradient(90deg, var(--primary) 0%, var(--secondary) 100%)', borderRadius: '3px' }}></div>
@@ -656,7 +664,15 @@ function SurveyView({ currentUser, addNotification, loadingUser }) {
                   <span style={{ fontSize: '1rem', fontWeight: 'bold', color: 'var(--primary)' }}>{prov.price} Pts</span>
                 </div>
 
-                {/* 3. Title */}
+                {/* 3. Owner */}
+                <div style={{ marginBottom: '8px', fontSize: '0.8rem' }}>
+                  <a href={`/member/${prov.username}`} style={{ color: 'var(--primary)', textDecoration: 'none', fontWeight: 500 }}>
+                    👤 @{prov.username}
+                  </a>
+                  {prov.userFullName && <span style={{ color: 'var(--text-muted)', marginLeft: '6px' }}>({prov.userFullName})</span>}
+                </div>
+
+                {/* 4. Title */}
                 <h3 style={{ fontSize: '1.15rem', marginBottom: '8px', lineHeight: '1.3' }}>
                   {currentUser && !loadingUser ? (
                     <a href={`/trade-post/detail?id=${prov.id}`} style={{ color: 'inherit', textDecoration: 'none' }}>{prov.title}</a>
@@ -677,10 +693,10 @@ function SurveyView({ currentUser, addNotification, loadingUser }) {
                   <div style={{ marginBottom: '10px' }}>
                     <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.8rem', color: 'var(--text-muted)', marginBottom: '4px' }}>
                       <span>Đã thuê</span>
-                      <span>{prov.applicationCount} / {prov.applicationLimit}</span>
+                      <span>{(prov.applicationCount || 0)} / {(prov.applicationLimit || 1)}</span>
                     </div>
                     <div style={{ width: '100%', height: '6px', background: 'rgba(255,255,255,0.05)', borderRadius: '3px', overflow: 'hidden' }}>
-                      <div style={{ width: `${Math.min(100, Math.round((prov.applicationCount / prov.applicationLimit) * 100))}%`, height: '100%', background: 'linear-gradient(90deg, var(--primary) 0%, var(--secondary) 100%)', borderRadius: '3px' }}></div>
+                      <div style={{ width: `${Math.min(100, Math.round(((prov.applicationCount || 0) / (prov.applicationLimit || 1)) * 100))}%`, height: '100%', background: 'linear-gradient(90deg, var(--primary) 0%, var(--secondary) 100%)', borderRadius: '3px' }}></div>
                     </div>
                   </div>
 

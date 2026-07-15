@@ -1,8 +1,6 @@
 package com.exe.itsharing.entity.task;
 
 import java.time.LocalDateTime;
-import java.util.List;
-
 import com.exe.itsharing.entity.resource.Resource;
 import com.exe.itsharing.entity.trade.Trade;
 
@@ -13,7 +11,7 @@ import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
-import jakarta.persistence.OneToMany;
+import jakarta.persistence.OneToOne;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -35,8 +33,8 @@ public class Evidence {
 
     private String description;
 
-    @OneToMany(cascade = CascadeType.ALL)
-    private List<Resource> resource;
+    @OneToOne(cascade = CascadeType.ALL)
+    private Resource resource;
 
     private Boolean approved;
 

@@ -4,7 +4,7 @@ import java.io.IOException;
 import java.time.LocalDateTime;
 import java.util.List;
 
-import org.springframework.core.io.ByteArrayResource;
+import org.springframework.core.io.InputStreamResource;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -74,28 +74,27 @@ public class ResourceController {
         res.setBucket(bucket);
         res.setKey(String.valueOf(res.getId()));
         resourceService.save(res);
-        fileStorageService.upload(bucket.name(), res.getKey(), file.getBytes());
+        fileStorageService.upload(bucket.name().toLowerCase(), res.getKey(), file.getInputStream());
 
         return resourceService.toDto(res);
     }
 
     @GetMapping("/{id}/download")
-    public ResponseEntity<org.springframework.core.io.Resource> download(@PathVariable Long id) throws IOException {
+    public ResponseEntity<InputStreamResource> download(@PathVariable Long id) throws IOException {
         Resource resource = resourceService.findById(id);
         if (resource == null) {
             return ResponseEntity.notFound().build();
         }
 
-        String bucket = resource.getBucket().name();
+        String bucket = resource.getBucket().name().toLowerCase();
         String key = resource.getKey();
         
         ResponseInputStream<GetObjectResponse> s3Stream = fileStorageService.download(bucket, key);
-        byte[] data = s3Stream.readAllBytes();
 
-        ByteArrayResource body = new ByteArrayResource(data);
+        InputStreamResource body = new InputStreamResource(s3Stream);
         return ResponseEntity.ok()
                 .contentType(MediaType.parseMediaType(resource.getMimeType()))
-                .contentLength(data.length)
+                .contentLength(s3Stream.response().contentLength())
                 .header(HttpHeaders.CONTENT_DISPOSITION,
                         "attachment; filename=\"" + resource.getName() + "\"")
                 .body(body);
@@ -105,7 +104,7 @@ public class ResourceController {
     public void delete(@PathVariable Long id) {
         com.exe.itsharing.entity.resource.Resource resource = resourceService.findById(id);
         if (resource != null) {
-            String bucket = resource.getBucket().name();
+            String bucket = resource.getBucket().name().toLowerCase();
             String key = resource.getKey();
             fileStorageService.delete(bucket, key);
             resourceService.delete(id);

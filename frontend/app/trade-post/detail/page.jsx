@@ -3,7 +3,7 @@
 import React, { useState, useEffect } from 'react';
 import { useSearchParams } from 'next/navigation';
 import AppShell, { useAppShell } from '../../AppShell';
-import { tradePostsApi, applicationsApi, evidenceApi, tasksApi } from '../../../src/api';
+import { tradePostsApi, applicationsApi, evidenceApi, tasksApi, resourcesApi } from '../../../src/api';
 import TradePostActions from '../TradePostActions';
 import RelatedProject from '../RelatedProject';
 
@@ -90,23 +90,23 @@ function DetailView() {
         <div style={{ display: 'flex', gap: '16px', flexWrap: 'wrap', marginBottom: '12px', fontSize: '0.9rem', color: 'var(--text-secondary)' }}>
           <span>💰 <strong>{tradePost.price}</strong> Pts</span>
           {tradePost.minutes && <span>⏱ {tradePost.minutes} phút</span>}
-          <span>👤 @{tradePost.username}</span>
+          <a href={`/member/${tradePost.username}`} style={{ color: 'var(--text-secondary)', textDecoration: 'none' }}>👤 @{tradePost.username}</a>
         </div>
 
         <p style={{ color: 'var(--text-secondary)', lineHeight: '1.6', marginBottom: '12px' }}>{tradePost.content}</p>
 
         {/* Project info */}
-        <RelatedProject tradePost={tradePost} />
+        <RelatedProject tradePost={tradePost} expandable />
 
         {/* Progress bar */}
         <div style={{ marginTop: '16px' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.85rem', color: 'var(--text-muted)', marginBottom: '4px' }}>
             <span>Tương tác</span>
-            <span>{tradePost.applicationCount} / {tradePost.applicationLimit}</span>
+            <span>{(tradePost.applicationCount || 0)} / {(tradePost.applicationLimit || 1)}</span>
           </div>
           <div style={{ width: '100%', height: '8px', background: 'rgba(255,255,255,0.05)', borderRadius: '4px', overflow: 'hidden' }}>
             <div style={{
-              width: `${Math.min(100, Math.round((tradePost.applicationCount / tradePost.applicationLimit) * 100))}%`,
+              width: `${Math.min(100, Math.round(((tradePost.applicationCount || 0) / (tradePost.applicationLimit || 1)) * 100))}%`,
               height: '100%', background: 'linear-gradient(90deg, var(--primary) 0%, var(--secondary) 100%)', borderRadius: '4px'
             }}></div>
           </div>
@@ -148,7 +148,7 @@ function ParticipantCard({ participant, isOwner, tradePostId, currentUser, onRef
     if (!window.confirm(`Duyệt đơn ứng tuyển của @${participant.username}?`)) return;
     setActionLoading(`approve-app-${participant.tradeId}`);
     try {
-      await applicationsApi.approve(`${participant.username}_${tradePostId}`, true);
+      await applicationsApi.approve(`${participant.username}_${tradePostId}`, true, participant.tradeId);
       onRefresh();
     } catch (err) {
       alert('Lỗi: ' + (err.response?.data?.message || err.message));
@@ -161,7 +161,7 @@ function ParticipantCard({ participant, isOwner, tradePostId, currentUser, onRef
     if (!window.confirm(`Từ chối đơn ứng tuyển của @${participant.username}?`)) return;
     setActionLoading(`reject-app-${participant.tradeId}`);
     try {
-      await applicationsApi.approve(`${participant.username}_${tradePostId}`, false);
+      await applicationsApi.approve(`${participant.username}_${tradePostId}`, false, participant.tradeId);
       onRefresh();
     } catch (err) {
       alert('Lỗi: ' + (err.response?.data?.message || err.message));
@@ -175,7 +175,7 @@ function ParticipantCard({ participant, isOwner, tradePostId, currentUser, onRef
     if (!desc) return;
     setActionLoading(`task-${participant.tradeId}`);
     try {
-      await tasksApi.create(tradePostId, { description: desc });
+      await tasksApi.create(tradePostId, { description: desc }, participant.tradeId);
       onRefresh();
     } catch (err) {
       alert('Lỗi: ' + (err.response?.data?.message || err.message));
@@ -188,7 +188,7 @@ function ParticipantCard({ participant, isOwner, tradePostId, currentUser, onRef
     if (!window.confirm('Duyệt công việc này?')) return;
     setActionLoading(`approve-task-${taskId}`);
     try {
-      await tasksApi.approve(taskId, true);
+      await tasksApi.approve(taskId, true, participant.tradeId);
       onRefresh();
     } catch (err) {
       alert('Lỗi: ' + (err.response?.data?.message || err.message));
@@ -197,11 +197,28 @@ function ParticipantCard({ participant, isOwner, tradePostId, currentUser, onRef
     }
   };
 
+  const handleDownloadResource = async (resourceId, fileName) => {
+    try {
+      const res = await resourcesApi.download(resourceId);
+      const blob = res.data;
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = fileName || `resource_${resourceId}`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    } catch (err) {
+      alert('Lỗi khi tải tệp: ' + (err.response?.data?.message || err.message));
+    }
+  };
+
   const handleApproveEvidence = async (evidenceId) => {
     if (!window.confirm('Duyệt bằng chứng này?')) return;
     setActionLoading(`approve-evidence-${evidenceId}`);
     try {
-      await evidenceApi.approve(evidenceId, true);
+      await evidenceApi.approve(evidenceId, true, participant.tradeId);
       onRefresh();
     } catch (err) {
       alert('Lỗi: ' + (err.response?.data?.message || err.message));
@@ -266,17 +283,31 @@ function ParticipantCard({ participant, isOwner, tradePostId, currentUser, onRef
         <div style={{ marginBottom: '12px' }}>
           <div style={{ fontWeight: 600, marginBottom: '8px', fontSize: '0.9rem' }}>📤 Công việc</div>
           {participant.tasks.map((task, idx) => (
-            <div key={task.id || idx} style={{ padding: '10px 12px', background: 'rgba(255,255,255,0.02)', borderRadius: '6px', border: '1px solid var(--border-subtle)', marginBottom: '6px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px' }}>
-              <div style={{ fontSize: '0.85rem', color: 'var(--text-secondary)' }}>
-                #{task.id} {task.approved === true && <span className="badge badge-success" style={{ fontSize: '0.6rem', marginLeft: '4px' }}>✅</span>}
-                {task.approved === false && <span className="badge" style={{ background: 'rgba(239, 68, 68, 0.1)', color: '#ef4444', fontSize: '0.6rem', marginLeft: '4px' }}>❌</span>}
-                {task.createdAt && <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)', marginLeft: '8px' }}>📅 {new Date(task.createdAt).toLocaleDateString('vi-VN')}</span>}
+            <div key={task.id || idx} style={{ padding: '10px 12px', background: 'rgba(255,255,255,0.02)', borderRadius: '6px', border: '1px solid var(--border-subtle)', marginBottom: '6px' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px' }}>
+                <div style={{ fontSize: '0.85rem', color: 'var(--text-secondary)' }}>
+                  #{task.id} {task.approved === true && <span className="badge badge-success" style={{ fontSize: '0.6rem', marginLeft: '4px' }}>✅</span>}
+                  {task.approved === false && <span className="badge" style={{ background: 'rgba(239, 68, 68, 0.1)', color: '#ef4444', fontSize: '0.6rem', marginLeft: '4px' }}>❌</span>}
+                  {task.createdAt && <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)', marginLeft: '8px' }}>📅 {new Date(task.createdAt).toLocaleDateString('vi-VN')}</span>}
+                </div>
+                {task.approved === null && (isOwner || isMe) && (
+                  <button className="btn btn-sm" style={{ background: 'rgba(34, 197, 94, 0.15)', color: '#22c55e', border: '1px solid rgba(34, 197, 94, 0.3)', fontSize: '0.7rem' }}
+                    onClick={() => handleApproveTask(task.id)} disabled={isLoading(`approve-task-${task.id}`)}>
+                    {isLoading(`approve-task-${task.id}`) ? '⏳...' : '✅ Duyệt'}
+                  </button>
+                )}
               </div>
-              {task.approved === null && (isOwner || isMe) && (
-                <button className="btn btn-sm" style={{ background: 'rgba(34, 197, 94, 0.15)', color: '#22c55e', border: '1px solid rgba(34, 197, 94, 0.3)', fontSize: '0.7rem' }}
-                  onClick={() => handleApproveTask(task.id)} disabled={isLoading(`approve-task-${task.id}`)}>
-                  {isLoading(`approve-task-${task.id}`) ? '⏳...' : '✅ Duyệt'}
-                </button>
+              {/* File đính kèm */}
+              {task.resource && (
+                <div style={{ marginTop: '6px', fontSize: '0.8rem', color: 'var(--text-muted)', display: 'flex', alignItems: 'center', gap: '8px', padding: '6px 8px', background: 'rgba(99,102,241,0.05)', borderRadius: '4px' }}>
+                  <span>📎</span>
+                  <span style={{ flex: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{task.resource.name || `Resource #${task.resource.id}`}</span>
+                  {task.resource.size && <span>({(task.resource.size / 1024).toFixed(1)} KB)</span>}
+                  <button style={{ padding: '2px 8px', fontSize: '0.7rem', cursor: 'pointer', background: 'var(--primary)', color: '#000', border: 'none', borderRadius: '4px', fontWeight: 600 }}
+                    onClick={() => handleDownloadResource(task.resource.id, task.resource.name)}>
+                    Tải xuống
+                  </button>
+                </div>
               )}
             </div>
           ))}
@@ -288,15 +319,30 @@ function ParticipantCard({ participant, isOwner, tradePostId, currentUser, onRef
         <div style={{ marginBottom: '12px' }}>
           <div style={{ fontWeight: 600, marginBottom: '8px', fontSize: '0.9rem' }}>📎 Bằng chứng</div>
           {participant.evidence.map((ev, idx) => (
-            <div key={ev.id || idx} style={{ padding: '10px 12px', background: 'rgba(255,255,255,0.02)', borderRadius: '6px', border: '1px solid var(--border-subtle)', marginBottom: '6px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px' }}>
-              <div style={{ fontSize: '0.85rem', color: 'var(--text-secondary)' }}>
-                #{ev.id} {ev.submittedAt && <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>📅 {new Date(ev.submittedAt).toLocaleDateString('vi-VN')}</span>}
+            <div key={ev.id || idx} style={{ padding: '10px 12px', background: 'rgba(255,255,255,0.02)', borderRadius: '6px', border: '1px solid var(--border-subtle)', marginBottom: '6px' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px' }}>
+                <div style={{ fontSize: '0.85rem', color: 'var(--text-secondary)' }}>
+                  #{ev.id} {ev.approved === true && <span className="badge badge-success" style={{ fontSize: '0.6rem', marginLeft: '4px' }}>✅</span>}
+                  {ev.approved === false && <span className="badge" style={{ background: 'rgba(239, 68, 68, 0.1)', color: '#ef4444', fontSize: '0.6rem', marginLeft: '4px' }}>❌</span>}
+                  {ev.submittedAt && <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)', marginLeft: '8px' }}>📅 {new Date(ev.submittedAt).toLocaleDateString('vi-VN')}</span>}
+                </div>
+                {ev.approved === null && (isOwner || isMe) && (
+                  <button className="btn btn-sm" style={{ background: 'rgba(34, 197, 94, 0.15)', color: '#22c55e', border: '1px solid rgba(34, 197, 94, 0.3)', fontSize: '0.7rem' }}
+                    onClick={() => handleApproveEvidence(ev.id)} disabled={isLoading(`approve-evidence-${ev.id}`)}>
+                    {isLoading(`approve-evidence-${ev.id}`) ? '⏳...' : '✅ Duyệt'}
+                  </button>
+                )}
               </div>
-              {ev.approved === null && (isOwner || isMe) && (
-                <button className="btn btn-sm" style={{ background: 'rgba(34, 197, 94, 0.15)', color: '#22c55e', border: '1px solid rgba(34, 197, 94, 0.3)', fontSize: '0.7rem' }}
-                  onClick={() => handleApproveEvidence(ev.id)} disabled={isLoading(`approve-evidence-${ev.id}`)}>
-                  {isLoading(`approve-evidence-${ev.id}`) ? '⏳...' : '✅ Duyệt'}
-                </button>
+              {/* File đính kèm */}
+              {ev.resourceId && (
+                <div style={{ marginTop: '6px', fontSize: '0.8rem', color: 'var(--text-muted)', display: 'flex', alignItems: 'center', gap: '8px', padding: '6px 8px', background: 'rgba(99,102,241,0.05)', borderRadius: '4px' }}>
+                  <span>📎</span>
+                  <span style={{ flex: 1 }}>Tệp đính kèm</span>
+                  <button style={{ padding: '2px 8px', fontSize: '0.7rem', cursor: 'pointer', background: 'var(--primary)', color: '#000', border: 'none', borderRadius: '4px', fontWeight: 600 }}
+                    onClick={() => handleDownloadResource(ev.resourceId)}>
+                    Tải xuống
+                  </button>
+                </div>
               )}
             </div>
           ))}
@@ -311,7 +357,7 @@ function ParticipantCard({ participant, isOwner, tradePostId, currentUser, onRef
           </button>
         )}
       </div>
-      <TradePostActions tradePost={{ id: tradePostId, username: participant.username }} currentUser={currentUser} onActionDone={onRefresh} />
+      <TradePostActions tradePost={{ id: tradePostId, username: participant.username }} currentUser={currentUser} onActionDone={onRefresh} tradeId={participant.tradeId} />
     </div>
   );
 }

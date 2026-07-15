@@ -302,7 +302,7 @@ public class TradeBusinessService implements DtoMapping<TradeBusiness, TradeBusi
                 TradeBusiness supportOfferEvidenceSent = TradeBusiness.builder()
                     .postType(TradePostType.OFFER)
                     .tradeType(TradeType.SUPPORT)
-                    .currentStep(TradeBusinessStep.TASK_PENDING)
+                    .currentStep(TradeBusinessStep.TASK)
                     .action(TradeBusinessAction.SEND_EVIDENCE)
                     .nextStep(TradeBusinessStep.COMPLETION_PENDING)
                     .forPostOwner(true)
@@ -555,30 +555,32 @@ public class TradeBusinessService implements DtoMapping<TradeBusiness, TradeBusi
         return tradeBusinessRepository.findByPostTypeAndTradeType(postType, tradeType);
     }
 
-    public TradeBusinessStep getNextBusinessStep(Long tradePostId, Principal principal,
-            TradeBusinessAction action) {
+    public TradeBusinessStep getNextBusinessStep(Long tradePostId, Long tradeId, TradeBusinessAction action, Principal principal) {
         validationUtils.checkPrincipal(principal);
 
-        log.error("....TradePostId: {}, Principal: {}", tradePostId, principal.getName());
+        log.error("....TradeId: {}, Principal: {}", tradeId, principal.getName());
 
-        Trade trade = safeUtils.safe(() -> tradeRepository.findByTradePost_IdAndFromUser_Username(tradePostId, principal.getName()).getFirst());
-        if (trade == null) {
-            trade = safeUtils.safe(() -> tradeRepository.findByTradePost_IdAndToUser_Username(tradePostId, principal.getName()).getFirst());
+        TradePost tradePost = tradePostRepository.findById(tradePostId).orElse(null);
+        if (tradePost == null) {
+            throw new IllegalArgumentException("TradePost not found for id: " + tradePostId);
         }
-        TradePost tradePost = validationUtils.checkExists(tradePostId, tradePostRepository, "Không tìm thấy bài đăng với id: " + tradePostId);
+        Trade trade = tradeRepository.findById(tradeId).orElse(null);
+        if (trade == null) {
+            throw new IllegalArgumentException("Trade not found for id: " + tradeId);
+        }
 
-        log.error("Trade found for postId: {}, principal: {}: {}", tradePostId, principal.getName(), trade != null ? trade.getId() : "null");
+        // log.error("Trade found for tradeId: {}, principal: {}: {}", tradeId, principal.getName(), trade != null ? trade.getId() : "null");
         // log.error(trade.getBusinessStep() == null ? "Current step is null" : "Current step: " + trade.getBusinessStep());
 
-        // log.error("Next business step: " + trade.getBusinessStep() + ", action: " + action);
+        // log.error("Next business step: " + trade.getBusinessStep() + ", action: " + action); 
 
         TradeBusinessStep currentStep = (trade != null) ? trade.getBusinessStep() : TradeBusinessStep.NEW;
         // TradeBusinessStep currentStep = TradeBusinessStep.TASK;
-        log.error("Getting next business step for post type: {}, trade type: {}, current step: {}, action: {}", tradePost.getPostType(), tradePost.getType(), currentStep, action);
+        // log.error("Getting next business step for post type: {}, trade type: {}, current step: {}, action: {}", tradePost.getPostType(), tradePost.getType(), currentStep, action);
         return tradeBusinessRepository.findByPostTypeAndTradeTypeAndCurrentStepAndAction(
                 tradePost.getPostType(), tradePost.getType(), currentStep, action)
                 .map(TradeBusiness::getNextStep)
-                .orElseThrow(() -> new IllegalStateException("Không tìm thấy bước tiếp theo cho giao dịch #" + tradePostId
+                .orElseThrow(() -> new IllegalStateException("Không tìm thấy bước tiếp theo cho giao dịch #" + trade.getId()
                     + " (postType=" + tradePost.getPostType() + ", tradeType=" + tradePost.getType()
                     + ", step=" + currentStep + ", action=" + action + ")"));
     }

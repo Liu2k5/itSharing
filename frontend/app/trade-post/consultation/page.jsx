@@ -428,7 +428,15 @@ function ConsultationView({ currentUser, addNotification, loadingUser }) {
                   <span style={{ fontSize: '1rem', fontWeight: 'bold', color: 'var(--primary)' }}>+{req.price} Pts</span>
                 </div>
 
-                {/* 3. Title */}
+                {/* 3. Owner */}
+                <div style={{ marginBottom: '8px', fontSize: '0.8rem' }}>
+                  <a href={`/member/${req.username}`} style={{ color: 'var(--primary)', textDecoration: 'none', fontWeight: 500 }}>
+                    👤 @{req.username}
+                  </a>
+                  {req.userFullName && <span style={{ color: 'var(--text-muted)', marginLeft: '6px' }}>({req.userFullName})</span>}
+                </div>
+
+                {/* 4. Title */}
                 <h3 style={{ fontSize: '1.15rem', marginBottom: '8px', lineHeight: '1.3' }}>
                   {currentUser && !loadingUser ? (
                     <a href={`/trade-post/detail?id=${req.id}`} style={{ color: 'inherit', textDecoration: 'none' }}>{req.title}</a>
@@ -452,7 +460,7 @@ function ConsultationView({ currentUser, addNotification, loadingUser }) {
                       <span>{req.applicationCount} / {req.applicationLimit}</span>
                     </div>
                     <div style={{ width: '100%', height: '6px', background: 'rgba(255,255,255,0.05)', borderRadius: '3px', overflow: 'hidden' }}>
-                      <div style={{ width: `${Math.min(100, Math.round((req.applicationCount / req.applicationLimit) * 100))}%`, height: '100%', background: 'linear-gradient(90deg, var(--primary) 0%, var(--secondary) 100%)', borderRadius: '3px' }}></div>
+                      <div style={{ width: `${Math.min(100, Math.round(((req.applicationCount || 0) / (req.applicationLimit || 1)) * 100))}%`, height: '100%', background: 'linear-gradient(90deg, var(--primary) 0%, var(--secondary) 100%)', borderRadius: '3px' }}></div>
                     </div>
                   </div>
 

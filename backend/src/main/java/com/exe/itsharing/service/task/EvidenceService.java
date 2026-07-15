@@ -16,6 +16,7 @@ import com.exe.itsharing.repository.trade.TradePostRepository;
 import com.exe.itsharing.repository.resource.ResourceRepository;
 import com.exe.itsharing.repository.trade.TradeRepository;
 import com.exe.itsharing.service.FileStorageService;
+import com.exe.itsharing.service.resource.ResourceService;
 import com.exe.itsharing.service.trade.TradeService;
 import com.exe.itsharing.util.SafeUtils;
 import com.exe.itsharing.util.ValidationUtils;
@@ -35,6 +36,7 @@ public class EvidenceService implements DtoMapping<Evidence, EvidenceDto> {
     private final TradeRepository tradeRepository;
     private final FileStorageService fileStorageService;
     private final ResourceRepository resourceRepository;
+    private final ResourceService resourceService;
     private final SafeUtils safeUtils;
 
     @Override
@@ -46,8 +48,8 @@ public class EvidenceService implements DtoMapping<Evidence, EvidenceDto> {
         return EvidenceDto.builder()
                 .id(entity.getId())
                 .tradeId(safeUtils.safe(() -> entity.getTrade().getId()))
-                .postId(safeUtils.safe(() -> entity.getTrade().getTradePost().getId()))
                 .description(entity.getDescription())
+                .resourceId(safeUtils.safe(() -> entity.getResource().getId()))
                 .approved(entity.getApproved())
                 .submittedAt(entity.getSubmittedAt())
                 .build();
@@ -64,6 +66,7 @@ public class EvidenceService implements DtoMapping<Evidence, EvidenceDto> {
                 .id(dto.getId())
                 .trade(trade)
                 .description(dto.getDescription())
+                .resource(safeUtils.safe(() -> resourceService.findById(dto.getResourceId())))
                 .approved(dto.getApproved())
                 .submittedAt(dto.getSubmittedAt())
                 .build();
@@ -78,25 +81,35 @@ public class EvidenceService implements DtoMapping<Evidence, EvidenceDto> {
     }
     
     @Transactional
-    public void send(Long tradePostId, EvidenceDto evidenceDto, String username1, String username2, Principal principal) {
+    public void send(Long tradePostId, EvidenceDto evidenceDto, Long tradeId, Principal principal) {
         validationUtils.checkPrincipal(principal);
-        Evidence evidence = toEntity(evidenceDto);
-
-        if (!validationUtils.hasMoreInteractions(tradePostId)) {
+        validationUtils.checkNotNull(evidenceDto, "EvidenceDto không được null");
+        // truong hop trade chua co, kiem tra xem co vuot qua gioi han ung tuyen hay khong
+        if (tradeId == null && !validationUtils.hasMoreInteractions(tradePostId)) {
             throw new IllegalArgumentException("Trade post has reached its application limit.");
         }
 
+        TradeBusinessAction sendEvidenceAction = TradeBusinessAction.SEND_EVIDENCE;
+        List<TradeBusinessAction> allowedActions = tradeService.getAvailableActions(tradePostId, principal);
+        if (!allowedActions.contains(sendEvidenceAction)) {
+            throw new RuntimeException("Bạn không có quyền thực hiện hành động này");
+        }
+
         try {
-            Trade trade = tradeService.createIfYetAndReturn(tradePostId, principal);
+            Trade trade = tradeService.findById(tradeId);
+            if (trade == null) {
+                trade = tradeService.createIfYetAndReturn(tradePostId, principal);
+            }
+
+            Evidence evidence = toEntity(evidenceDto);
             evidence.setTrade(trade);
             evidence.setApproved(null);
             evidenceRepository.save(evidence);
 
             tradeService.updateTradeBusinessStep(
                 tradePostId, 
-                TradeBusinessAction.SEND_EVIDENCE,
-                username1,
-                username2,
+                sendEvidenceAction,
+                trade.getId(),
                 principal
             );
             
@@ -106,36 +119,32 @@ public class EvidenceService implements DtoMapping<Evidence, EvidenceDto> {
     }
 
     @Transactional
-    public void approve(Long evidenceId, boolean yesOrNo, String username1, String username2, Principal principal) {
+    public void approve(Long evidenceId, boolean yesOrNo, Long tradeId, Principal principal) {
         validationUtils.checkPrincipal(principal);
-        Evidence evidence = validationUtils.checkExists(
-                evidenceId, evidenceRepository, "Evidence not found: " + evidenceId);
+        Evidence evidence = validationUtils.checkExists(evidenceId, evidenceRepository, "Evidence not found: " + evidenceId);
+
+        TradeBusinessAction approveAction = TradeBusinessAction.APPROVE_EVIDENCE;
+        TradeBusinessAction rejectAction = TradeBusinessAction.REJECT_EVIDENCE;
+        TradePost tradePost = evidence.getTrade().getTradePost();
+        List<TradeBusinessAction> allowedActions = tradeService.getAvailableActions(tradePost.getId(), principal);
+        if (!allowedActions.contains(yesOrNo ? approveAction : rejectAction)) {
+            throw new RuntimeException("Bạn không có quyền thực hiện hành động này");
+        }
 
         try {
             if (yesOrNo) {
                 evidence.setApproved(true);
                 evidenceRepository.save(evidence);
             } else {
-                if (evidence.getResource() != null) {
-                    for (var resource : evidence.getResource()) {
-                        String bucket = resource.getBucket().name();
-                        String key = resource.getKey();
-                        try {
-                            fileStorageService.delete(bucket, key);
-                        } catch (Exception ex) {
-                            log.warn("Could not delete resource {} from S3: {}", resource.getId(), ex.getMessage());
-                        }
-                        resourceRepository.delete(resource);
-                    }
-                }
+                evidence.setApproved(false);
+                resourceService.delete(safeUtils.safe(() -> evidence.getResource().getId()));
                 evidenceRepository.delete(evidence);
             }
 
             tradeService.updateTradeBusinessStep(
-                safeUtils.safe(() -> evidence.getTrade().getTradePost().getId()), 
-                (yesOrNo ? TradeBusinessAction.APPROVE_EVIDENCE : TradeBusinessAction.REJECT_EVIDENCE),
-                username1,
-                username2,
+                safeUtils.safe(() -> tradePost.getId()), 
+                yesOrNo ? approveAction : rejectAction,
+                tradeId,
                 principal
             );
         } catch (Exception e) {
