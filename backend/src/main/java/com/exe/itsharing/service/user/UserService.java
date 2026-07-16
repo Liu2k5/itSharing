@@ -319,7 +319,6 @@ public class UserService implements UserDetailsService, DtoMapping<User, UserDto
         if (user.getKeptBucket() < amount) {
             throw new RuntimeException("Số lượng bucket cần giải phóng vượt quá số lượng bucket đang giữ");
         }
-        user.setBucket(user.getBucket() + amount);
         user.setKeptBucket(user.getKeptBucket() - amount);
         return userRepository.save(user);
     }

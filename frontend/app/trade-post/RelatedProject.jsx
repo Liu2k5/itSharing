@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
+import Link from 'next/link';
 
 /**
  * RelatedProject — Hiển thị dự án liên quan của một trade post.
@@ -24,6 +25,14 @@ export default function RelatedProject({ tradePost, expandable = false, compact 
             ({tradePost.projectType})
           </span>
         )}
+        {tradePost.projectWebsite && (
+          <a href={tradePost.projectWebsite.startsWith('http') ? tradePost.projectWebsite : 'https://' + tradePost.projectWebsite}
+             target="_blank" rel="noopener noreferrer"
+             onClick={e => e.stopPropagation()}
+             style={{ marginLeft: '6px', fontSize: '0.7rem', color: 'var(--primary)', textDecoration: 'underline' }}>
+            🌐 Web
+          </a>
+        )}
       </span>
     );
   }
@@ -41,11 +50,21 @@ export default function RelatedProject({ tradePost, expandable = false, compact 
       onClick={() => expandable && setExpanded(!expanded)}
     >
       <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '0.85rem', color: 'var(--primary)', fontWeight: 500 }}>
-        📌 {tradePost.projectName}
+        <Link href={`/project?id=${tradePost.projectId}`} style={{ textDecoration: 'none', color: 'inherit' }}>
+          📌 {tradePost.projectName}
+        </Link>
         {tradePost.projectType && (
           <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)', fontWeight: 400 }}>
             ({tradePost.projectType})
           </span>
+        )}
+        {tradePost.projectWebsite && (
+          <a href={tradePost.projectWebsite.startsWith('http') ? tradePost.projectWebsite : 'https://' + tradePost.projectWebsite}
+             target="_blank" rel="noopener noreferrer"
+             onClick={e => e.stopPropagation()}
+             style={{ marginLeft: 'auto', fontSize: '0.75rem', color: 'var(--primary)', textDecoration: 'underline' }}>
+            🌐 Website
+          </a>
         )}
         {expandable && tradePost.projectDescription && (
           <span style={{ marginLeft: 'auto', fontSize: '0.7rem', color: 'var(--text-muted)' }}>

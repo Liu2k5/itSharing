@@ -118,6 +118,15 @@ public class TradeService implements DtoMapping<Trade, TradeDto> {
                 .businessStep(businessStep)
                 .build();
         tradeRepository.save(trade);
+
+        // Với OFFER: người tương tác ký quỹ ngay khi trade được tạo
+        if (postType == TradePostType.OFFER) {
+            Long amount = tradePost.getPrice();
+            if (amount != null && amount > 0 && !fromUsername.equals(toUsername)) {
+                userService.keepBucket(fromUsername, amount);
+            }
+        }
+
         return trade;
     }
 
@@ -135,6 +144,28 @@ public class TradeService implements DtoMapping<Trade, TradeDto> {
         
         validationUtils.checkNotNull(nextStep, "Next business step not found for post: " + tradePostId);
         trade.setBusinessStep(nextStep);
+
+        // Khi chuyển sang COMPLETION: thực hiện giải ngân
+        if (nextStep == TradeBusinessStep.COMPLETION) {
+            User fromUser = trade.getFromUser();
+            User toUser = trade.getToUser();
+            TradePost tradePost = trade.getTradePost();
+            Long amount = tradePost.getPrice();
+            if (amount != null && amount > 0 && !fromUser.getUsername().equals(toUser.getUsername())) {
+                if (tradePost.getPostType() == TradePostType.REQUEST) {
+                    // REQUEST: chủ bài đăng đã ký quỹ khi tạo → giải phóng ký quỹ + trả cho người làm
+                    log.info("REQUEST COMPLETION: releasing {} from owner {} to participant {}", amount, fromUser.getUsername(), toUser.getUsername());
+                    userService.releaseBucket(fromUser.getUsername(), amount);
+                    userService.addBucket(toUser.getUsername(), amount);
+                } else {
+                    // OFFER: người tương tác đã ký quỹ khi tạo trade → giải phóng + trả cho chủ bài
+                    log.info("OFFER COMPLETION: transferring {} from {} to {}", amount, fromUser.getUsername(), toUser.getUsername());
+                    userService.releaseBucket(fromUser.getUsername(), amount);
+                    userService.addBucket(toUser.getUsername(), amount);
+                }
+            }
+        }
+
         tradeRepository.save(trade);
     }
 

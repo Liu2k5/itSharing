@@ -62,11 +62,17 @@ public class ConversationService implements DtoMapping<Conversation, Conversatio
     }
 
     public Conversation findById(Long id) {
+        if (id == null) {
+            return null;
+        }
         return conversationRepository.findById(id).orElse(null);
     }
 
     /** Lấy tất cả cuộc hội thoại mà user tham gia */
     public List<Conversation> findByParticipant(String username) {
+        if (username == null) {
+            return List.of();
+        }
         return conversationParticipantRepository.findByUser_Username(username).stream()
                 .map(ConversationParticipant::getConversation)
                 .toList();

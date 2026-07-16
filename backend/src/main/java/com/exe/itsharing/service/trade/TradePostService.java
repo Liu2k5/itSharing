@@ -105,6 +105,7 @@ public class TradePostService implements DtoMapping<TradePost, TradePostDto> {
                 .skillName(skills.stream().map(skill -> safeUtils.safe(() -> skill.getName())).toList())
                 .projectName(safeUtils.safe(() -> entity.getProject().getName()))
                 .projectDescription(safeUtils.safe(() -> entity.getProject().getDescription()))
+                .projectWebsite(safeUtils.safe(() -> entity.getProject().getWebsite()))
                 .projectType(safeUtils.safe(() -> entity.getProject().getType()))
                 .applicationCount(tradeService.countTradesByTradePostId(entity.getId()))
                 .build();
@@ -600,21 +601,12 @@ public class TradePostService implements DtoMapping<TradePost, TradePostDto> {
         
         try {
             Long amount = tradePost.getPrice();
-            User fromUser = validationUtils.checkExists(fromUsername, userRepository, "From User not found: " + fromUsername);
-            User toUser = validationUtils.checkExists(toUsername, userRepository, "To User not found: " + toUsername);
 
             // chu bai viet va nguoi quan li / quan tri vien khong can kiem tra
             if (!(fromUsername.equals(toUsername) || validationUtils.isAdminOrModerator(principal.getName()))) {
                 Trade trade = tradeRepository.findByTradePost_IdAndFromUser_UsernameAndToUser_Username(tradePostId, fromUsername, toUsername)
                     .orElse(null);
-                if (fromUser.getBucket() < amount) {
-                    throw new IllegalStateException("User " + fromUser.getUsername() + " does not have enough bucket to download attachment for TradePost #" + tradePostId);
-                }
-                userService.keepBucket(fromUser.getUsername(), amount);
-                userService.releaseBucket(fromUser.getUsername(), amount);
-                userService.addBucket(toUser.getUsername(), amount);
-
-                // neu trade chua co -> chua co giao dich, tao moi trade va cap nhat business step
+                // neu trade chua co -> tao moi trade (kèm ký quỹ cho OFFER)
                 if (trade == null) {
                     trade = tradeService.createIfYetAndReturn(tradePostId, principal);
 
@@ -625,6 +617,11 @@ public class TradePostService implements DtoMapping<TradePost, TradePostDto> {
     
                     if (trade.getBusinessStep() != TradeBusinessStep.COMPLETION) {
                         trade.setBusinessStep(TradeBusinessStep.COMPLETION);
+                        // Giải ngân: giải phóng ký quỹ của fromUser + trả tiền cho toUser
+                        if (amount != null && amount > 0 && !fromUsername.equals(toUsername)) {
+                            userService.releaseBucket(fromUsername, amount);
+                            userService.addBucket(toUsername, amount);
+                        }
                         tradeRepository.save(trade);
                     }
                 }

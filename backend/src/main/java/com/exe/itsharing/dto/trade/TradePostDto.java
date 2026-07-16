@@ -45,6 +45,7 @@ public class TradePostDto {
     private List<String> skillName;
     private String projectName;
     private String projectDescription;
+    private String projectWebsite;
     private ProjectType projectType;
     private Integer applicationCount;
 

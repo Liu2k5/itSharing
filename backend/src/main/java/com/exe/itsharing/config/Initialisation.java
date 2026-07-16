@@ -4,6 +4,7 @@ import org.springframework.boot.CommandLineRunner;
 import org.springframework.stereotype.Component;
 
 import com.exe.itsharing.service.notification.NotificationService;
+import com.exe.itsharing.service.project.ProjectMemberService;
 import com.exe.itsharing.service.project.ProjectService;
 import com.exe.itsharing.service.resource.ResourceService;
 import com.exe.itsharing.service.skill.CategoryService;
@@ -26,6 +27,7 @@ public class Initialisation implements CommandLineRunner {
     private final SkillService skillService;
     private final UserSkillService userSkillService;
     private final ProjectService projectService;
+    private final ProjectMemberService projectMemberService;
     private final ResourceService resourceService;
     private final TradeBusinessService tradeBusinessService;
     private final TradePostService tradePostService;
@@ -40,6 +42,7 @@ public class Initialisation implements CommandLineRunner {
         skillService.init();
         userSkillService.init();
         projectService.init();
+        projectMemberService.init();
         tradeBusinessService.init();
         tradePostService.init();
         resourceService.init();
