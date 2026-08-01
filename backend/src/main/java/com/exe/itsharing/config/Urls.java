@@ -26,6 +26,7 @@ public class Urls {
     public static final String PROJECT = "/project";
     public static final String RESOURCE = "/resource";
     public static final String FILE_STORAGE = "/file-storage";
+    public static final String FORUM = "/forum";
 
     public static final String LOGIN = "/login";
     public static final String LOGOUT = "/logout";

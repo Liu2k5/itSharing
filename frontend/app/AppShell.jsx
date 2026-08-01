@@ -122,6 +122,7 @@ const pathToTab = {
   '/conversation': 'conversation',
   '/project': 'project',
   '/file-storage': 'file-storage',
+  '/forum': 'forum',
 };
 
 // Handle dynamic routes like /member/username
@@ -145,6 +146,7 @@ const tabTitles = {
   'conversation': 'Trò chuyện',
   'project': 'Dự án',
   'file-storage': 'Quản lý tệp (FILE STORAGE)',
+  'forum': 'Diễn đàn (FORUM)',
 };
 
 /* ─── AppShell ────────────────────────────────────────── */
