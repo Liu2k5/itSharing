@@ -106,7 +106,7 @@ public class UserService implements UserDetailsService, DtoMapping<User, UserDto
                     .password(passwordEncoder.encode("member3"))
                     .role(List.of(Role.MEMBER))
                     .fullname("Megahard")
-                    .citizenId("123456789")
+                    .citizenId("1029384756")
                     .avatarUrl("https://upload.wikimedia.org/wikipedia/commons/8/88/Bill_Gates_at_the_European_Commission_-_2025_-_P067383-987995_%28cropped%29.jpg")
                     .bannerUrl("")
                     .enabled(true)

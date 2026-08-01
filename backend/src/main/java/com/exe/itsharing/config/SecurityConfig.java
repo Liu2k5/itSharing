@@ -92,6 +92,7 @@ public class SecurityConfig {
                     .requestMatchers(Urls.EVIDENCE + "/**", Urls.API + Urls.EVIDENCE + "/**").hasAuthority(Permission.EVIDENCE.name())
                     .requestMatchers(Urls.RESOURCE + "/**", Urls.API + Urls.RESOURCE + "/**").hasAuthority(Permission.RESOURCE.name())
                     .requestMatchers(Urls.FILE_STORAGE + "/**", Urls.API + Urls.FILE_STORAGE + "/**").hasAuthority(Permission.FILE_STORAGE.name())
+                    .requestMatchers(Urls.FORUM + "/**", Urls.API + Urls.FORUM + "/**").authenticated()
 
 
                     .anyRequest().authenticated()

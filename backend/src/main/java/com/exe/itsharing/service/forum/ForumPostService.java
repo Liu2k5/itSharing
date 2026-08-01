@@ -1,0 +1,250 @@
+package com.exe.itsharing.service.forum;
+
+import java.security.Principal;
+import java.time.LocalDateTime;
+import java.util.List;
+
+import org.springframework.stereotype.Service;
+
+import com.exe.itsharing.dto.forum.CommentDto;
+import com.exe.itsharing.dto.forum.ForumPostDto;
+import com.exe.itsharing.dto.resource.ResourceDto;
+import com.exe.itsharing.entity.forum.Comment;
+import com.exe.itsharing.entity.forum.ForumPost;
+import com.exe.itsharing.entity.resource.Resource;
+import com.exe.itsharing.entity.skill.Category;
+import com.exe.itsharing.entity.user.User;
+import com.exe.itsharing.enums.StorageBucket;
+import com.exe.itsharing.interfaces.DtoMapping;
+import com.exe.itsharing.repository.forum.CommentRepository;
+import com.exe.itsharing.repository.forum.ForumPostRepository;
+import com.exe.itsharing.service.FileStorageService;
+import com.exe.itsharing.service.resource.ResourceService;
+import com.exe.itsharing.service.skill.CategoryService;
+import com.exe.itsharing.service.user.UserService;
+import com.exe.itsharing.util.SafeUtils;
+import com.exe.itsharing.util.ValidationUtils;
+
+import jakarta.transaction.Transactional;
+import lombok.RequiredArgsConstructor;
+
+@Service
+@RequiredArgsConstructor
+public class ForumPostService implements DtoMapping<ForumPost, ForumPostDto> {
+    private final ForumPostRepository forumPostRepository;
+    private final CommentRepository commentRepository;
+    private final UserService userService;
+    private final CategoryService categoryService;
+    private final ResourceService resourceService;
+    private final FileStorageService fileStorageService;
+    private final ValidationUtils validationUtils;
+    private final SafeUtils safeUtils;
+
+    @Override
+    @Transactional
+    public ForumPostDto toDto(ForumPost entity) {
+        if (entity == null) return null;
+        return ForumPostDto.builder()
+                .id(entity.getId())
+                .authorUsername(entity.getAuthor().getUsername())
+                .authorFullName(entity.getAuthor().getFullname())
+                .categoryIds(safeUtils.safe(() -> entity.getCategories().stream()
+                        .map(Category::getId).toList()))
+                .categoryNames(safeUtils.safe(() -> entity.getCategories().stream()
+                        .map(Category::getName).toList()))
+                .title(entity.getTitle())
+                .content(entity.getContent())
+                .createdAt(entity.getCreatedAt())
+                .commentCount(commentRepository.findByPost_Id(entity.getId()).size())
+                .resources(safeUtils.safe(() -> entity.getResources().stream()
+                        .map(resourceService::toDto).toList()))
+                .build();
+    }
+
+    @Override
+    public ForumPost toEntity(ForumPostDto dto) {
+        if (dto == null) return null;
+        User author = userService.findById(dto.getAuthorUsername());
+        List<Category> categories = dto.getCategoryIds() != null
+                ? dto.getCategoryIds().stream()
+                        .map(categoryService::findById)
+                        .toList()
+                : null;
+        return ForumPost.builder()
+                .id(dto.getId())
+                .author(author)
+                .categories(categories)
+                .title(dto.getTitle())
+                .content(dto.getContent())
+                .createdAt(dto.getCreatedAt())
+                .build();
+    }
+
+    @Transactional
+    public CommentDto toCommentDto(Comment entity) {
+        if (entity == null) return null;
+        return CommentDto.builder()
+                .id(entity.getId())
+                .postId(entity.getPost().getId())
+                .username(entity.getUser().getUsername())
+                .userFullName(entity.getUser().getFullname())
+                .content(entity.getContent())
+                .createdAt(entity.getCreatedAt())
+                .build();
+    }
+
+    @Transactional
+    public List<ForumPostDto> findAll() {
+        return forumPostRepository.findAll().stream().map(this::toDto).toList();
+    }
+
+    @Transactional
+    public ForumPostDto findById(Long id) {
+        return toDto(forumPostRepository.findById(id).orElse(null));
+    }
+
+    @Transactional
+    public ForumPostDto create(ForumPostDto dto, Principal principal) {
+        validationUtils.checkPrincipal(principal);
+        dto.setAuthorUsername(principal.getName());
+        dto.setCreatedAt(LocalDateTime.now());
+        ForumPost post = toEntity(dto);
+        post.setId(null);
+        forumPostRepository.save(post);
+        return toDto(post);
+    }
+
+    @Transactional
+    public void delete(Long id, Principal principal) {
+        validationUtils.checkPrincipal(principal);
+        ForumPost post = forumPostRepository.findById(id).orElse(null);
+        if (post == null) return;
+        if (!post.getAuthor().getUsername().equals(principal.getName())) {
+            throw new RuntimeException("Unauthorized");
+        }
+        // Delete associated resources from S3
+        if (post.getResources() != null) {
+            for (Resource res : post.getResources()) {
+                try {
+                    fileStorageService.delete(res.getBucket().name().toLowerCase(), res.getKey());
+                } catch (Exception ignored) { }
+            }
+        }
+        forumPostRepository.delete(post);
+    }
+
+    @Transactional
+    public ResourceDto uploadResource(Long postId, String originalName, String mimeType, long size,
+            java.io.InputStream inputStream, StorageBucket bucket) {
+        ForumPost post = validationUtils.checkExists(postId, forumPostRepository, "Post not found");
+
+        Resource res = Resource.builder()
+                .name(originalName)
+                .mimeType(mimeType != null ? mimeType : "application/octet-stream")
+                .size(size)
+                .bucket(bucket)
+                .key(String.valueOf(System.currentTimeMillis()))
+                .createdAt(LocalDateTime.now())
+                .build();
+        res = resourceService.save(res);
+
+        res.setKey(String.valueOf(res.getId()));
+        resourceService.save(res);
+
+        fileStorageService.upload(bucket.name().toLowerCase(), res.getKey(), inputStream);
+
+        // Associate with post
+        List<Resource> resources = post.getResources();
+        if (resources == null) {
+            resources = new java.util.ArrayList<>();
+        }
+        resources.add(res);
+        post.setResources(resources);
+        forumPostRepository.save(post);
+
+        return resourceService.toDto(res);
+    }
+
+    @Transactional
+    public List<ResourceDto> getResources(Long postId) {
+        ForumPost post = validationUtils.checkExists(postId, forumPostRepository, "Post not found");
+        if (post.getResources() == null) return List.of();
+        return post.getResources().stream()
+                .map(resourceService::toDto).toList();
+    }
+
+    @Transactional
+    public void init() {
+        if (forumPostRepository.count() == 0) {
+            User member = userService.findById("member");
+            User member2 = userService.findById("member2");
+            User member3 = userService.findById("member3");
+            User moderator = userService.findById("moderator");
+
+            Category catSE = categoryService.findById(1L);
+            Category catAI = categoryService.findById(2L);
+            Category catSecurity = categoryService.findById(3L);
+            Category catDesign = categoryService.findById(4L);
+
+            ForumPost p1 = ForumPost.builder()
+                    .author(member)
+                    .categories(List.of(catSE, catAI))
+                    .title("Spring Boot + React: Kinh nghiệm xây dựng full-stack app")
+                    .content("Mình đang làm một dự án ITS haring sử dụng Spring Boot 3 + Next.js 16. Có bạn nào từng làm kiểu kiến trúc này chưa? Mình muốn chia sẻ một số kinh nghiệm:\n\n1. Dùng DTO để tránh LazyInitializationException\n2. @Transactional rất quan trọng khi truy cập quan hệ lazy\n3. Nên dùng fetch join cho các truy vấn phức tạp\n\nMọi người có tips gì hay không?")
+                    .createdAt(LocalDateTime.now().minusDays(2))
+                    .build();
+
+            ForumPost p2 = ForumPost.builder()
+                    .author(member2)
+                    .categories(List.of(catAI))
+                    .title("Học máy cơ bản cho người mới bắt đầu")
+                    .content("Chào mọi người! Mình mới bắt đầu học về machine learning. \nMình đang tìm hiểu về:\n- supervised learning\n- neural networks\n- Python với scikit-learn\n\nCó ai có tài liệu hay giới thiệu không? Mình muốn tìm hiểu từ cơ bản đến nâng cao ạ.")
+                    .createdAt(LocalDateTime.now().minusDays(1))
+                    .build();
+
+            ForumPost p3 = ForumPost.builder()
+                    .author(member3)
+                    .categories(List.of(catSecurity, catSE))
+                    .title("Lỗ hổng bảo mật phổ biến trong Web App 2026")
+                    .content("Năm 2026 này, mình thấy vẫn còn rất nhiều web app bị tấn công bởi các lỗ hổng cơ bản:\n\n• SQL Injection - vẫn còn xuất hiện ở nhiều nơi\n• XSS - đặc biệt là các app dùng React mà quên sanitize\n• CSRF - quên implement token\n• Lỗi auth - session không an toàn\n\nMọi người có tools nào để check tự động không?")
+                    .createdAt(LocalDateTime.now().minusHours(12))
+                    .build();
+
+            ForumPost p4 = ForumPost.builder()
+                    .author(moderator)
+                    .categories(List.of(catDesign, catSE))
+                    .title("UI/UX Tips cho ứng dụng IT Sharing")
+                    .content("Xin chào! Mình là moderator. Hôm nay mình muốn chia sẻ một số tips UI/UX:\n\n1. Glassomorphic design đang hot, nhưng đừng lạm dụng\n2. Màu sắc cần có contrast tốt cho accessibility\n3. Animation giúp UX mượt mà hơn\n4. Mobile-first là bắt buộc\n\nCác bạn có feedback gì cho giao diện hiện tại của IT Sharing không?")
+                    .createdAt(LocalDateTime.now().minusHours(6))
+                    .build();
+
+            ForumPost p5 = ForumPost.builder()
+                    .author(member)
+                    .categories(List.of(catAI))
+                    .title("RAG (Retrieval-Augmented Generation) là gì?")
+                    .content("Mình mới tìm hiểu về RAG - một kỹ thuật kết hợp giữa retrieval và generation để cải thiện chất lượng LLM.\n\nCách hoạt động:\n1. Nhận câu hỏi từ user\n2. Truy xuất documents liên quan từ vector database\n3. Đưa context vào prompt cho LLM\n4. LLM sinh câu trả lời dựa trên context\n\nRất hữu ích cho chatbot hỗ trợ khách hàng!")
+                    .createdAt(LocalDateTime.now().minusHours(3))
+                    .build();
+
+            forumPostRepository.saveAll(List.of(p1, p2, p3, p4, p5));
+        }
+    }
+
+    @Transactional
+    public CommentDto addComment(Long postId, String content, Principal principal) {
+        validationUtils.checkPrincipal(principal);
+        ForumPost post = validationUtils.checkExists(postId, forumPostRepository, "Post not found");
+        User user = userService.findById(principal.getName());
+        Comment comment = Comment.builder()
+                .post(post).user(user).content(content)
+                .createdAt(LocalDateTime.now()).build();
+        commentRepository.save(comment);
+        return toCommentDto(comment);
+    }
+
+    @Transactional
+    public List<CommentDto> getComments(Long postId) {
+        return commentRepository.findByPost_Id(postId).stream()
+                .map(this::toCommentDto).toList();
+    }
+}
