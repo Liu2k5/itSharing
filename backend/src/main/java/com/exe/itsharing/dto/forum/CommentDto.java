@@ -1,6 +1,9 @@
 package com.exe.itsharing.dto.forum;
 
 import java.time.LocalDateTime;
+import java.util.List;
+
+import com.exe.itsharing.dto.resource.ResourceDto;
 
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -20,4 +23,5 @@ public class CommentDto {
     private String userFullName;
     private String content;
     private LocalDateTime createdAt;
+    private List<ResourceDto> resources;
 }

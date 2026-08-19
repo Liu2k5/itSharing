@@ -25,6 +25,6 @@ public class ForumPostDto {
     private String title;
     private String content;
     private LocalDateTime createdAt;
-    private int commentCount;
+    private Integer commentCount;
     private List<ResourceDto> resources;
 }

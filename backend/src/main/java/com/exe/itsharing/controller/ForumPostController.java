@@ -60,6 +60,30 @@ public class ForumPostController {
         return forumPostService.getComments(id);
     }
 
+    @DeleteMapping("/{commentId}/comment")
+    public void deleteComment(@PathVariable Long commentId, Principal principal) {
+        forumPostService.deleteComment(commentId, principal);
+    }
+
+    @PostMapping("/{id}/comment/{commentId}/resource")
+    public ResourceDto uploadCommentResource(
+            @PathVariable Long id,
+            @PathVariable Long commentId,
+            @RequestParam("file") MultipartFile file) throws IOException {
+        return forumPostService.uploadCommentResource(
+                commentId,
+                file.getOriginalFilename(),
+                file.getContentType(),
+                file.getSize(),
+                file.getInputStream(),
+                StorageBucket.FORUM);
+    }
+
+    @GetMapping("/{id}/comment/{commentId}/resources")
+    public List<ResourceDto> getCommentResources(@PathVariable Long id, @PathVariable Long commentId) {
+        return forumPostService.getCommentResources(commentId);
+    }
+
     @PostMapping("/{id}/resource")
     public ResourceDto uploadResource(
             @PathVariable Long id,

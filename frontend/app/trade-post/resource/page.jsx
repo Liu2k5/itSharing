@@ -51,13 +51,19 @@ function ResourceView({ currentUser, addNotification, loadingUser }) {
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
   const [format, setFormat] = useState('JSON');
-  const [size, setSize] = useState('1.5 MB');
   const [pointsCost, setPointsCost] = useState(100);
-  const [categories, setCategories] = useState('');
+  const [maxDownloads, setMaxDownloads] = useState(10);
   const [uploading, setUploading] = useState(false);
   const [selectedFile, setSelectedFile] = useState(null);
   const [offerSkillIds, setOfferSkillIds] = useState([]);
   const [offerProjectId, setOfferProjectId] = useState(null);
+
+  const formatFileSize = (bytes) => {
+    if (bytes === null || bytes === undefined) return '';
+    if (bytes < 1024) return bytes + ' B';
+    if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' KB';
+    return (bytes / (1024 * 1024)).toFixed(2) + ' MB';
+  };
 
   // Request Form States
   const [reqTitle, setReqTitle] = useState('');
@@ -69,31 +75,32 @@ function ResourceView({ currentUser, addNotification, loadingUser }) {
 
   const handleUploadResource = async (e) => {
     e.preventDefault();
+    if (!selectedFile) {
+      alert('Vui lòng chọn tệp tài nguyên để tải lên.');
+      return;
+    }
     setUploading(true);
 
     try {
       // 1. Upload file → tạo Resource
-      let uploadedResource = null;
-      if (selectedFile) {
-        const uploadRes = await resourcesApi.upload(selectedFile, 'OFFER');
-        uploadedResource = uploadRes.data;
-      }
+      const uploadRes = await resourcesApi.upload(selectedFile, 'OFFER');
+      const uploadedResource = uploadRes.data;
 
       // 2. Tạo bài đăng OFFER + RESOURCE, liên kết với file đã upload
-      const maxDownloads = parseInt(window.prompt('Số lượt tải xuống tối đa cho phép (applicationLimit):', '10')) || 1;
+      // Kích thước hiển thị lấy từ kích thước thực của tệp
+      const actualSize = formatFileSize(selectedFile.size);
       const postData = {
         title,
-        content: `Format: ${format} | Size: ${size} | Desc: ${description}`,
+        content: `Format: ${format} | Size: ${actualSize} | Desc: ${description}`,
         price: parseInt(pointsCost),
-        applicationLimit: maxDownloads,
+        applicationLimit: parseInt(maxDownloads) || 1,
         postType: "OFFER",
         tradeType: "RESOURCE",
         username: currentUser.username,
-        skillId: [],
+        skillId: offerSkillIds,
+        projectId: offerProjectId,
+        resource: { id: uploadedResource.id },
       };
-      if (uploadedResource) {
-        postData.resource = { id: uploadedResource.id };
-      }
       await tradePostsApi.create(postData);
 
       addNotification({
@@ -107,8 +114,11 @@ function ResourceView({ currentUser, addNotification, loadingUser }) {
       setTitle('');
       setDescription('');
       setPointsCost(100);
-      setCategories('');
+      setMaxDownloads(10);
+      setFormat('JSON');
       setSelectedFile(null);
+      setOfferSkillIds([]);
+      setOfferProjectId(null);
       setShowUploadForm(false);
     } catch (err) {
       alert("Lỗi khi đăng tài nguyên: " + (err.response?.data?.message || err.message));
@@ -134,12 +144,12 @@ function ResourceView({ currentUser, addNotification, loadingUser }) {
       postType: "REQUEST",
       tradeType: "RESOURCE",
       username: currentUser.username,
-      skillId: offerSkillIds,
-      projectId: offerProjectId
+      skillId: reqSkillIds,
+      projectId: reqProjectId
     })
     .then(() => {
-      setOfferSkillIds([]);
-      setOfferProjectId(null);
+      setReqSkillIds([]);
+      setReqProjectId(null);
       addNotification({
         title: "Đã đăng yêu cầu tài nguyên",
         text: `Bạn đã đăng yêu cầu "${reqTitle}" và đóng băng ${cost} Pts.`,
@@ -349,6 +359,13 @@ function ResourceView({ currentUser, addNotification, loadingUser }) {
               />
             </div>
 
+            <TradePostFormOptions
+              selectedSkillIds={reqSkillIds}
+              onSkillChange={setReqSkillIds}
+              selectedProjectId={reqProjectId}
+              onProjectChange={setReqProjectId}
+            />
+
             <div style={{ 
               background: 'rgba(255,255,255,0.02)', 
               padding: '16px', 
@@ -381,6 +398,7 @@ function ResourceView({ currentUser, addNotification, loadingUser }) {
         <div className="glass-panel" style={{ padding: '24px', marginBottom: '30px', animation: 'slideUp 0.3s ease' }}>
           <h2 style={{ fontSize: '1.3rem', marginBottom: '20px' }}>Đăng tin chia sẻ tài nguyên có sẵn (Thu điểm)</h2>
           <form onSubmit={handleUploadResource}>
+            {/* Hàng 1: Tiêu đề + Số điểm tải xuống */}
             <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr', gap: '16px', marginBottom: '16px' }}>
               <div>
                 <label>Tiêu đề Tài nguyên</label>
@@ -389,39 +407,6 @@ function ResourceView({ currentUser, addNotification, loadingUser }) {
                   placeholder="Ví dụ: Landing Page Tailwind CSS đẹp, Dataset CSV 2000 dev..." 
                   value={title} 
                   onChange={(e) => setTitle(e.target.value)} 
-                  required 
-                />
-              </div>
-              <div>
-                <label>Tệp tài nguyên *</label>
-                <input type="file" onChange={e => setSelectedFile(e.target.files[0])}
-                  style={{ width: '100%', padding: '8px', borderRadius: '10px', border: '1px solid var(--border-subtle)', background: 'rgba(255,255,255,0.03)', color: 'var(--text-primary)', fontSize: '0.85rem' }} 
-                  required />
-                {selectedFile && (
-                  <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)', marginTop: '4px' }}>
-                    {(selectedFile.size / 1024).toFixed(1)} KB
-                  </div>
-                )}
-              </div>
-              <div>
-                <label>Định dạng file</label>
-                <select value={format} onChange={(e) => setFormat(e.target.value)}>
-                  <option value="JSON">JSON</option>
-                  <option value="CSV">CSV</option>
-                  <option value="ZIP">ZIP / Code</option>
-                  <option value="TXT">TXT / Log</option>
-                </select>
-              </div>
-            </div>
-
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '16px', marginBottom: '16px' }}>
-              <div>
-                <label>Dung lượng file</label>
-                <input 
-                  type="text" 
-                  placeholder="Ví dụ: 1.2 MB, 500 KB" 
-                  value={size} 
-                  onChange={(e) => setSize(e.target.value)} 
                   required 
                 />
               </div>
@@ -436,13 +421,38 @@ function ResourceView({ currentUser, addNotification, loadingUser }) {
                   required 
                 />
               </div>
+            </div>
+
+            {/* Hàng 2: Tệp + Định dạng + Giới hạn số lượt tải */}
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '16px', marginBottom: '16px' }}>
               <div>
-                <label>Thể loại (phân cách bằng dấu phẩy)</label>
+                <label>Tệp tài nguyên *</label>
+                <input type="file" onChange={e => setSelectedFile(e.target.files[0])}
+                  style={{ width: '100%', padding: '8px', borderRadius: '10px', border: '1px solid var(--border-subtle)', background: 'rgba(255,255,255,0.03)', color: 'var(--text-primary)', fontSize: '0.85rem' }} 
+                  required />
+                {selectedFile && (
+                  <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)', marginTop: '4px' }}>
+                    📦 {formatFileSize(selectedFile.size)}
+                  </div>
+                )}
+              </div>
+              <div>
+                <label>Định dạng file</label>
+                <select value={format} onChange={(e) => setFormat(e.target.value)}>
+                  <option value="JSON">JSON</option>
+                  <option value="CSV">CSV</option>
+                  <option value="ZIP">ZIP / Code</option>
+                  <option value="TXT">TXT / Log</option>
+                </select>
+              </div>
+              <div>
+                <label>Giới hạn số lượt tải</label>
                 <input 
-                  type="text" 
-                  placeholder="UX/UI, Mock Data, Web" 
-                  value={categories} 
-                  onChange={(e) => setCategories(e.target.value)} 
+                  type="number" 
+                  min="1" 
+                  value={maxDownloads} 
+                  onChange={(e) => setMaxDownloads(e.target.value)} 
+                  required 
                 />
               </div>
             </div>
@@ -458,9 +468,19 @@ function ResourceView({ currentUser, addNotification, loadingUser }) {
               />
             </div>
 
+            {/* Chọn kĩ năng liên quan + Dự án */}
+            <TradePostFormOptions
+              selectedSkillIds={offerSkillIds}
+              onSkillChange={setOfferSkillIds}
+              selectedProjectId={offerProjectId}
+              onProjectChange={setOfferProjectId}
+            />
+
             <div style={{ display: 'flex', gap: '12px', justifyContent: 'flex-end' }}>
               <button type="button" className="btn btn-outline" onClick={() => setShowUploadForm(false)}>Hủy</button>
-              <button type="submit" className="btn btn-primary">Đăng tài nguyên</button>
+              <button type="submit" className="btn btn-primary" disabled={uploading}>
+                {uploading ? '⏳ Đang tải lên...' : 'Đăng tài nguyên'}
+              </button>
             </div>
           </form>
         </div>

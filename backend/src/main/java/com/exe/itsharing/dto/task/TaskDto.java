@@ -1,7 +1,6 @@
 package com.exe.itsharing.dto.task;
 
 import java.time.LocalDateTime;
-import java.util.List;
 
 import com.exe.itsharing.dto.resource.ResourceDto;
 

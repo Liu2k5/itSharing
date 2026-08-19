@@ -90,6 +90,8 @@ public class ForumPostService implements DtoMapping<ForumPost, ForumPostDto> {
                 .userFullName(entity.getUser().getFullname())
                 .content(entity.getContent())
                 .createdAt(entity.getCreatedAt())
+                .resources(safeUtils.safe(() -> entity.getResources().stream()
+                        .map(resourceService::toDto).toList()))
                 .build();
     }
 
@@ -190,7 +192,7 @@ public class ForumPostService implements DtoMapping<ForumPost, ForumPostDto> {
                     .author(member)
                     .categories(List.of(catSE, catAI))
                     .title("Spring Boot + React: Kinh nghiệm xây dựng full-stack app")
-                    .content("Mình đang làm một dự án ITS haring sử dụng Spring Boot 3 + Next.js 16. Có bạn nào từng làm kiểu kiến trúc này chưa? Mình muốn chia sẻ một số kinh nghiệm:\n\n1. Dùng DTO để tránh LazyInitializationException\n2. @Transactional rất quan trọng khi truy cập quan hệ lazy\n3. Nên dùng fetch join cho các truy vấn phức tạp\n\nMọi người có tips gì hay không?")
+                    .content("Mình đang làm một dự án ITSharing sử dụng Spring Boot 3 + Next.js 16. Có bạn nào từng làm kiểu kiến trúc này chưa? Mình muốn chia sẻ một số kinh nghiệm:\n\n1. Dùng DTO để tránh LazyInitializationException\n2. @Transactional rất quan trọng khi truy cập quan hệ lazy\n3. Nên dùng fetch join cho các truy vấn phức tạp\n\nMọi người có tips gì hay không?")
                     .createdAt(LocalDateTime.now().minusDays(2))
                     .build();
 
@@ -240,6 +242,65 @@ public class ForumPostService implements DtoMapping<ForumPost, ForumPostDto> {
                 .createdAt(LocalDateTime.now()).build();
         commentRepository.save(comment);
         return toCommentDto(comment);
+    }
+
+    @Transactional
+    public ResourceDto uploadCommentResource(Long commentId, String originalName, String mimeType, long size,
+            java.io.InputStream inputStream, StorageBucket bucket) {
+        Comment comment = validationUtils.checkExists(commentId, commentRepository, "Comment not found");
+
+        Resource res = Resource.builder()
+                .name(originalName)
+                .mimeType(mimeType != null ? mimeType : "application/octet-stream")
+                .size(size)
+                .bucket(bucket)
+                .key(String.valueOf(System.currentTimeMillis()))
+                .createdAt(LocalDateTime.now())
+                .build();
+        res = resourceService.save(res);
+
+        res.setKey(String.valueOf(res.getId()));
+        resourceService.save(res);
+
+        fileStorageService.upload(bucket.name().toLowerCase(), res.getKey(), inputStream);
+
+        // Associate with comment
+        List<Resource> resources = comment.getResources();
+        if (resources == null) {
+            resources = new java.util.ArrayList<>();
+        }
+        resources.add(res);
+        comment.setResources(resources);
+        commentRepository.save(comment);
+
+        return resourceService.toDto(res);
+    }
+
+    @Transactional
+    public List<ResourceDto> getCommentResources(Long commentId) {
+        Comment comment = validationUtils.checkExists(commentId, commentRepository, "Comment not found");
+        if (comment.getResources() == null) return List.of();
+        return comment.getResources().stream()
+                .map(resourceService::toDto).toList();
+    }
+
+    @Transactional
+    public void deleteComment(Long commentId, Principal principal) {
+        validationUtils.checkPrincipal(principal);
+        Comment comment = commentRepository.findById(commentId).orElse(null);
+        if (comment == null) return;
+        if (!comment.getUser().getUsername().equals(principal.getName())) {
+            throw new RuntimeException("Unauthorized");
+        }
+        // Delete associated resources from S3
+        if (comment.getResources() != null) {
+            for (Resource res : comment.getResources()) {
+                try {
+                    fileStorageService.delete(res.getBucket().name().toLowerCase(), res.getKey());
+                } catch (Exception ignored) { }
+            }
+        }
+        commentRepository.delete(comment);
     }
 
     @Transactional
