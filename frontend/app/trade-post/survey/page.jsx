@@ -554,7 +554,7 @@ function SurveyView({ currentUser, addNotification, loadingUser }) {
             </button>
           </div>
 
-          <div className="grid-3">
+          <div className="trade-post-grid">
             {filteredRequests.map((survey) => {
               const isOwner = survey.username === currentUser.username;
               const isFilled = completedSurveyIds.includes(survey.id);
@@ -648,7 +648,7 @@ function SurveyView({ currentUser, addNotification, loadingUser }) {
           </div>
         </div>
       ) : (
-        <div className="grid-2">
+        <div className="trade-post-grid">
           {surveyOffers.map((prov) => {
             const isOwner = prov.username === currentUser.username;
             return (

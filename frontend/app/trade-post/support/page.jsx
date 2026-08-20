@@ -461,7 +461,7 @@ function SupportView({ currentUser, addNotification, loadingUser }) {
 
       {/* Grid rendering */}
       {activeSubTab === 'requests' ? (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
+        <div className="trade-post-grid">
           {supportRequests.map((req) => {
             const isOwner = req.username === currentUser.username;
             const { duration: dur, techStack: tech, desc: d } = parseSupportRequest(req.content);
@@ -542,7 +542,7 @@ function SupportView({ currentUser, addNotification, loadingUser }) {
           })}
         </div>
       ) : (
-        <div className="grid-3">
+        <div className="trade-post-grid">
           {supportOffers.map((dev) => {
             const { skills: sk, bio: b } = parseSupportOffer(dev.content);
             return (

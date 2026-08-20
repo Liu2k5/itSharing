@@ -2,6 +2,7 @@ package com.exe.itsharing.dto.user;
 
 import java.util.List;
 
+import com.exe.itsharing.dto.resource.ResourceDto;
 import com.exe.itsharing.enums.entity.Permission;
 import com.exe.itsharing.enums.entity.Role;
 
@@ -20,8 +21,8 @@ public class UserDto {
     private String username;
     private String fullname;
     private String citizenId;
-    private String avatarUrl;
-    private String bannerUrl;
+    private ResourceDto avatar;
+    private ResourceDto banner;
     private String password;
     private Boolean enabled;
     private Long bucket;

@@ -3,6 +3,10 @@
 import React, { useState, useEffect } from 'react';
 import AppShell, { useAppShell } from '../AppShell';
 import { userManagementApi } from '../../src/api';
+import { avatarSrc } from '../../src/imageUrls';
+
+// alias cho tương thích với các lời gọi usersApi trong file
+const usersApi = userManagementApi;
 
 export default function UserPage() {
   return (
@@ -30,7 +34,6 @@ function UserView({ currentUser, loadingUser }) {
     password: '',
     fullname: '',
     citizenId: '',
-    avatarUrl: '',
     roles: ['MEMBER'],
   });
 
@@ -55,7 +58,7 @@ function UserView({ currentUser, loadingUser }) {
       .then(() => {
         fetchUsers();
         setShowCreateForm(false);
-        setFormData({ username: '', password: '', fullname: '', citizenId: '', avatarUrl: '', roles: ['MEMBER'] });
+        setFormData({ username: '', password: '', fullname: '', citizenId: '', roles: ['MEMBER'] });
       })
       .catch(err => alert('Lỗi khi tạo user: ' + (err.response?.data?.message || err.message)));
   };
@@ -169,14 +172,6 @@ function UserView({ currentUser, loadingUser }) {
                 onChange={e => setFormData({ ...formData, citizenId: e.target.value })}
               />
             </div>
-            <div style={{ gridColumn: '1 / -1' }}>
-              <label style={{ display: 'block', fontSize: '0.85rem', color: 'var(--text-secondary)', marginBottom: '6px' }}>URL Avatar</label>
-              <input
-                style={{ width: '100%', padding: '10px 14px', borderRadius: '10px', border: '1px solid var(--border-subtle)', background: 'rgba(255,255,255,0.03)', color: 'var(--text-primary)', fontSize: '0.9rem' }}
-                value={formData.avatarUrl}
-                onChange={e => setFormData({ ...formData, avatarUrl: e.target.value })}
-              />
-            </div>
             <div>
               <label style={{ display: 'block', fontSize: '0.85rem', color: 'var(--text-secondary)', marginBottom: '6px' }}>Vai trò</label>
               <div style={{ display: 'flex', gap: '12px', padding: '10px 0' }}>
@@ -235,7 +230,8 @@ function UserView({ currentUser, loadingUser }) {
                   >
                     <td style={{ padding: '14px 20px' }}>
                       <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-                        <img src={user.avatarUrl || 'https://via.placeholder.com/40'} alt="" style={{ width: '36px', height: '36px', borderRadius: '50%', objectFit: 'cover', border: '1px solid var(--border-subtle)' }} />
+                        <img src={avatarSrc(user.username)} alt="" style={{ width: '36px', height: '36px', borderRadius: '50%', objectFit: 'cover', border: '1px solid var(--border-subtle)' }}
+                          onError={e => { e.target.src = 'https://via.placeholder.com/40'; }} />
                         <div>
                           <div style={{ fontWeight: '600' }}>{user.fullname}</div>
                         </div>

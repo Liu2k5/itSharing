@@ -4,6 +4,7 @@ import React, { useState, useEffect } from 'react';
 import { useParams } from 'next/navigation';
 import AppShell, { useAppShell } from '../../AppShell';
 import { userProfileApi } from '../../../src/api';
+import { avatarSrc, bannerUrl, PLACEHOLDER_BANNER } from '../../../src/imageUrls';
 
 export default function MemberProfilePage() {
   return (
@@ -68,13 +69,13 @@ function MemberProfileView({ username, currentUser, loadingUser }) {
           {/* Profile Header */}
           <div className="glass-panel" 
           style={{ padding: '32px', textAlign: 'center', marginBottom: '24px',
-              backgroundImage: `url(${profile.bannerUrl || 'https://via.placeholder.com/800x200'})`,
+              backgroundImage: `url(${bannerUrl(profile.username) || PLACEHOLDER_BANNER})`,
               backgroundSize: 'cover',
               backgroundPosition: 'center',
            }}
           >
             <img
-              src={profile.avatarUrl || 'https://via.placeholder.com/120'}
+              src={avatarSrc(profile.username)}
               alt={profile.fullname}
               style={{
                 width: '120px', height: '120px', borderRadius: '50%', objectFit: 'cover',

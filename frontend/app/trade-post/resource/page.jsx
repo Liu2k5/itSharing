@@ -524,7 +524,7 @@ function ResourceView({ currentUser, addNotification, loadingUser }) {
 
       {/* Grid rendering based on active sub tab */}
       {activeSubTab === 'requests' ? (
-        <div className="grid-2">
+        <div className="trade-post-grid">
           {resourceRequests.map((req) => {
             const isOwner = req.username === currentUser.username;
             const { target: reqTargetParsed, desc: reqDescParsed } = parseRequestContent(req.content);
@@ -598,7 +598,7 @@ function ResourceView({ currentUser, addNotification, loadingUser }) {
           })}
         </div>
       ) : (
-        <div className="grid-2">
+        <div className="trade-post-grid">
           {resourceOffers.map((dataset) => {
             const isOwner = dataset.username === currentUser.username;
             const { format: f, size: s, desc: d } = parseResourceContent(dataset.content);

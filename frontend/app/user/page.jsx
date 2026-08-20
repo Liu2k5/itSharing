@@ -2,7 +2,8 @@
 
 import React, { useState, useEffect } from 'react';
 import AppShell, { useAppShell } from '../AppShell';
-import { userProfileApi, categorySkillsApi } from '../../src/api';
+import { userProfileApi, categorySkillsApi, resourcesApi } from '../../src/api';
+import { avatarUrl, bannerUrl } from '../../src/imageUrls';
 
 export default function SettingsPage() {
   return (
@@ -88,9 +89,13 @@ function ProfileSection({ currentUser }) {
   const [form, setForm] = useState({
     fullname: '',
     citizenId: '',
-    avatarUrl: '',
-    bannerUrl: '',
+    avatar: null,   // ResourceDto hiện tại
+    banner: null,   // ResourceDto hiện tại
   });
+  const [avatarFile, setAvatarFile] = useState(null);
+  const [bannerFile, setBannerFile] = useState(null);
+  const [avatarPreview, setAvatarPreview] = useState(null);
+  const [bannerPreview, setBannerPreview] = useState(null);
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState(null);
 
@@ -99,23 +104,59 @@ function ProfileSection({ currentUser }) {
       setForm({
         fullname: currentUser.fullname || '',
         citizenId: currentUser.citizenId || '',
-        avatarUrl: currentUser.avatarUrl || '',
-        bannerUrl: currentUser.bannerUrl || '',
+        avatar: currentUser.avatar || null,
+        banner: currentUser.banner || null,
       });
     }
   }, [currentUser]);
 
-  const handleSubmit = (e) => {
+  useEffect(() => () => {
+    if (avatarPreview) URL.revokeObjectURL(avatarPreview);
+    if (bannerPreview) URL.revokeObjectURL(bannerPreview);
+  }, [avatarPreview, bannerPreview]);
+
+  const handlePickAvatar = (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setAvatarFile(file);
+    if (avatarPreview) URL.revokeObjectURL(avatarPreview);
+    setAvatarPreview(URL.createObjectURL(file));
+  };
+
+  const handlePickBanner = (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setBannerFile(file);
+    if (bannerPreview) URL.revokeObjectURL(bannerPreview);
+    setBannerPreview(URL.createObjectURL(file));
+  };
+
+  const handleSubmit = async (e) => {
     e.preventDefault();
     setSaving(true);
     setMessage(null);
-    userProfileApi.updateProfile(form)
-      .then(() => {
-        setMessage({ type: 'success', text: 'Cập nhật thông tin thành công!' });
-        setTimeout(() => window.location.reload(), 1500);
-      })
-      .catch(err => setMessage({ type: 'error', text: 'Lỗi: ' + (err.response?.data?.message || err.message) }))
-      .finally(() => setSaving(false));
+    try {
+      const payload = {
+        fullname: form.fullname,
+        citizenId: form.citizenId,
+      };
+      // Upload ảnh mới nếu người dùng đã chọn tệp
+      if (avatarFile) {
+        const up = await resourcesApi.upload(avatarFile, 'PROFILE');
+        payload.avatar = { id: up.data.id };
+      }
+      if (bannerFile) {
+        const up = await resourcesApi.upload(bannerFile, 'PROFILE');
+        payload.banner = { id: up.data.id };
+      }
+      await userProfileApi.updateProfile(payload);
+      setMessage({ type: 'success', text: 'Cập nhật thông tin thành công!' });
+      setTimeout(() => window.location.reload(), 1500);
+    } catch (err) {
+      setMessage({ type: 'error', text: 'Lỗi: ' + (err.response?.data?.message || err.message) });
+    } finally {
+      setSaving(false);
+    }
   };
 
   return (
@@ -135,26 +176,33 @@ function ProfileSection({ currentUser }) {
       )}
 
       <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '18px' }}>
-        {/* Avatar preview */}
+        {/* Avatar upload */}
         <div style={{ display: 'flex', alignItems: 'center', gap: '20px' }}>
           <img
-            src={form.avatarUrl || 'https://via.placeholder.com/80'}
+            src={avatarPreview || avatarUrl(currentUser?.username) || 'https://via.placeholder.com/80'}
             alt="Avatar"
             style={{ width: '72px', height: '72px', borderRadius: '50%', objectFit: 'cover', border: '2px solid var(--border-subtle)' }}
             onError={e => { e.target.src = 'https://via.placeholder.com/80'; }}
           />
           <div style={{ flex: 1 }}>
-            <label style={{ display: 'block', fontSize: '0.85rem', color: 'var(--text-secondary)', marginBottom: '6px' }}>URL Ảnh đại diện</label>
-            <input
-              style={{ width: '100%', padding: '10px 14px', borderRadius: '10px', border: '1px solid var(--border-subtle)', background: 'rgba(255,255,255,0.03)', color: 'var(--text-primary)', fontSize: '0.9rem' }}
-              value={form.avatarUrl}
-              onChange={e => setForm({ ...form, avatarUrl: e.target.value })}
-              placeholder="https://example.com/avatar.jpg"
-            />
+            <label style={{ display: 'block', fontSize: '0.85rem', color: 'var(--text-secondary)', marginBottom: '6px' }}>Ảnh đại diện</label>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
+              <label style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', padding: '8px 16px', borderRadius: '10px', cursor: 'pointer', fontSize: '0.85rem', background: 'rgba(99,102,241,0.1)', color: 'var(--primary)', border: '1px solid rgba(99,102,241,0.3)' }}>
+                📷 {avatarFile ? 'Đổi ảnh' : 'Chọn ảnh đại diện'}
+                <input type="file" accept="image/*" style={{ display: 'none' }} onChange={handlePickAvatar} />
+              </label>
+              {avatarFile && (
+                <span style={{ fontSize: '0.8rem', color: 'var(--text-secondary)' }}>
+                  {avatarFile.name}
+                  <span style={{ cursor: 'pointer', marginLeft: '6px', color: '#ef4444' }}
+                    onClick={() => { setAvatarFile(null); setAvatarPreview(null); }}>✕</span>
+                </span>
+              )}
+            </div>
           </div>
         </div>
 
-        {/* Banner preview */}
+        {/* Banner upload */}
         <div style={{ display: 'flex', alignItems: 'center', gap: '20px' }}>
           <div style={{
             width: '72px', height: '48px', borderRadius: '8px', overflow: 'hidden', flexShrink: 0,
@@ -162,20 +210,27 @@ function ProfileSection({ currentUser }) {
             display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '0.7rem', color: 'var(--text-muted)',
           }}>
             <img
-              src={form.bannerUrl}
+              src={bannerPreview || bannerUrl(currentUser?.username)}
               alt="Banner"
               style={{ width: '100%', height: '100%', objectFit: 'cover' }}
               onError={e => { e.target.style.display = 'none'; }}
             />
           </div>
           <div style={{ flex: 1 }}>
-            <label style={{ display: 'block', fontSize: '0.85rem', color: 'var(--text-secondary)', marginBottom: '6px' }}>URL Ảnh bìa (Banner)</label>
-            <input
-              style={{ width: '100%', padding: '10px 14px', borderRadius: '10px', border: '1px solid var(--border-subtle)', background: 'rgba(255,255,255,0.03)', color: 'var(--text-primary)', fontSize: '0.9rem' }}
-              value={form.bannerUrl}
-              onChange={e => setForm({ ...form, bannerUrl: e.target.value })}
-              placeholder="https://example.com/banner.jpg"
-            />
+            <label style={{ display: 'block', fontSize: '0.85rem', color: 'var(--text-secondary)', marginBottom: '6px' }}>Ảnh bìa (Banner)</label>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
+              <label style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', padding: '8px 16px', borderRadius: '10px', cursor: 'pointer', fontSize: '0.85rem', background: 'rgba(99,102,241,0.1)', color: 'var(--primary)', border: '1px solid rgba(99,102,241,0.3)' }}>
+                🖼️ {bannerFile ? 'Đổi ảnh' : 'Chọn ảnh bìa'}
+                <input type="file" accept="image/*" style={{ display: 'none' }} onChange={handlePickBanner} />
+              </label>
+              {bannerFile && (
+                <span style={{ fontSize: '0.8rem', color: 'var(--text-secondary)' }}>
+                  {bannerFile.name}
+                  <span style={{ cursor: 'pointer', marginLeft: '6px', color: '#ef4444' }}
+                    onClick={() => { setBannerFile(null); setBannerPreview(null); }}>✕</span>
+                </span>
+              )}
+            </div>
           </div>
         </div>
 

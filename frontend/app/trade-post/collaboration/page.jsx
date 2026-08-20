@@ -398,7 +398,7 @@ function CollaborationView({ currentUser, addNotification, loadingUser }) {
 
       {/* Rendering contents */}
       {activeSubTab === 'requests' ? (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
+        <div className="trade-post-grid">
           {collaborationRequests.map((req) => {
             const isOwner = req.username === currentUser.username;
             const hasApplied = req.applicationCount > 0;
@@ -474,7 +474,7 @@ function CollaborationView({ currentUser, addNotification, loadingUser }) {
           })}
         </div>
       ) : (
-        <div className="grid-3">
+        <div className="trade-post-grid">
           {collaborationOffers.map((dev) => {
             const { skills: sk, bio: b } = parseCollaborationOffer(dev.content);
             return (

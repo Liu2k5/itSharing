@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { avatarSrc } from "../src/imageUrls";
 
 export default function Sidebar(props) {
     const { activeTab, roles, permissions, currentUser } = props;
@@ -102,9 +103,10 @@ export default function Sidebar(props) {
                     {currentUser ? (
                         <Link href={"/user"} className="sidebar-footer-link">
                             <img 
-                                src={currentUser.avatarUrl} 
+                                src={avatarSrc(currentUser.username)} 
                                 alt="User Avatar" 
                                 className="user-profile-avatar"
+                                onError={e => { e.target.src = 'https://via.placeholder.com/40'; }}
                             />
                             <div className="user-profile-info">
                                 <div className="user-name">{currentUser.fullName || currentUser.fullname}</div>

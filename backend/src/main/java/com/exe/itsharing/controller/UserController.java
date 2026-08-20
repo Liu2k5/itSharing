@@ -1,8 +1,13 @@
 package com.exe.itsharing.controller;
 
+import java.io.IOException;
 import java.security.Principal;
 import java.util.List;
 
+import org.springframework.core.io.InputStreamResource;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -17,12 +22,18 @@ import com.exe.itsharing.dto.skill.UserSkillDto;
 import com.exe.itsharing.dto.user.MemberProfileDto;
 import com.exe.itsharing.dto.user.PasswordChangeDto;
 import com.exe.itsharing.dto.user.UserDto;
+import com.exe.itsharing.entity.resource.Resource;
 import com.exe.itsharing.entity.review.ReputationScore;
+import com.exe.itsharing.entity.user.User;
 import com.exe.itsharing.repository.review.ReputationScoreRepository;
+import com.exe.itsharing.service.FileStorageService;
+import com.exe.itsharing.service.resource.ResourceService;
 import com.exe.itsharing.service.skill.UserSkillService;
 import com.exe.itsharing.service.user.UserService;
 
 import lombok.RequiredArgsConstructor;
+import software.amazon.awssdk.core.ResponseInputStream;
+import software.amazon.awssdk.services.s3.model.GetObjectResponse;
 
 @RestController
 @RequiredArgsConstructor
@@ -31,6 +42,8 @@ public class UserController {
     private final UserService userService;
     private final UserSkillService userSkillService;
     private final ReputationScoreRepository reputationScoreRepository;
+    private final ResourceService resourceService;
+    private final FileStorageService fileStorageService;
 
     // ─── Profile ───────────────────────────────────────────────
     @GetMapping("/profile")
@@ -96,11 +109,42 @@ public class UserController {
         return MemberProfileDto.builder()
                 .username(user.getUsername())
                 .fullname(user.getFullname())
-                .avatarUrl(user.getAvatarUrl())
-                .bannerUrl(user.getBannerUrl())
+                .avatar(resourceService.toDto(user.getAvatar()))
+                .banner(resourceService.toDto(user.getBanner()))
                 .skills(skills)
                 .totalRating(reputation != null ? reputation.getTotalRating() : null)
                 .completedTasks(reputation != null ? reputation.getCompletedTasks() : null)
                 .build();
+    }
+
+    // ─── Avatar / Banner (public image serving) ───────────────
+    @GetMapping("/{username}/avatar")
+    public ResponseEntity<InputStreamResource> getAvatar(@PathVariable String username) throws IOException {
+        User user = userService.findById(username);
+        if (user == null || user.getAvatar() == null) {
+            return ResponseEntity.notFound().build();
+        }
+        return serveResource(user.getAvatar());
+    }
+
+    @GetMapping("/{username}/banner")
+    public ResponseEntity<InputStreamResource> getBanner(@PathVariable String username) throws IOException {
+        User user = userService.findById(username);
+        if (user == null || user.getBanner() == null) {
+            return ResponseEntity.notFound().build();
+        }
+        return serveResource(user.getBanner());
+    }
+
+    private ResponseEntity<InputStreamResource> serveResource(Resource res) throws IOException {
+        String bucket = res.getBucket().name().toLowerCase();
+        String key = res.getKey();
+        ResponseInputStream<GetObjectResponse> s3Stream = fileStorageService.download(bucket, key);
+        InputStreamResource body = new InputStreamResource(s3Stream);
+        return ResponseEntity.ok()
+                .contentType(MediaType.parseMediaType(res.getMimeType() != null ? res.getMimeType() : "application/octet-stream"))
+                .contentLength(s3Stream.response().contentLength())
+                .header(HttpHeaders.CONTENT_DISPOSITION, "inline; filename=\"" + res.getName() + "\"")
+                .body(body);
     }
 }

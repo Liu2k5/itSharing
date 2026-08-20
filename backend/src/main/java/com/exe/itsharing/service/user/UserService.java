@@ -9,10 +9,13 @@ import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
+import com.exe.itsharing.dto.resource.ResourceDto;
 import com.exe.itsharing.dto.user.UserDto;
+import com.exe.itsharing.entity.resource.Resource;
 import com.exe.itsharing.entity.user.User;
 import com.exe.itsharing.enums.entity.Role;
 import com.exe.itsharing.interfaces.DtoMapping;
+import com.exe.itsharing.repository.resource.ResourceRepository;
 import com.exe.itsharing.repository.user.UserRepository;
 
 import com.exe.itsharing.util.ValidationUtils;
@@ -27,8 +30,27 @@ import lombok.extern.slf4j.Slf4j;
 public class UserService implements UserDetailsService, DtoMapping<User, UserDto> {
     private final PasswordEncoder passwordEncoder;
     private final UserRepository userRepository;
+    private final ResourceRepository resourceRepository;
     private final RolePermissionService rolePermissionService;
     private final ValidationUtils validationUtils;
+
+    private ResourceDto toResourceDto(Resource resource) {
+        if (resource == null) return null;
+        return ResourceDto.builder()
+                .id(resource.getId())
+                .mimeType(resource.getMimeType())
+                .bucket(resource.getBucket())
+                .key(resource.getKey())
+                .name(resource.getName())
+                .size(resource.getSize())
+                .createdAt(resource.getCreatedAt())
+                .build();
+    }
+
+    private Resource toResourceEntity(ResourceDto dto) {
+        if (dto == null || dto.getId() == null) return null;
+        return resourceRepository.findById(dto.getId()).orElse(null);
+    }
 
     @Override
     @Transactional
@@ -40,8 +62,8 @@ public class UserService implements UserDetailsService, DtoMapping<User, UserDto
                 .username(entity.getUsername())
                 .fullname(entity.getFullname())
                 .citizenId(entity.getCitizenId())
-                .avatarUrl(entity.getAvatarUrl())
-                .bannerUrl(entity.getBannerUrl())
+                .avatar(toResourceDto(entity.getAvatar()))
+                .banner(toResourceDto(entity.getBanner()))
                 .enabled(entity.getEnabled())
                 .bucket(entity.getBucket())
                 .keptBucket(entity.getKeptBucket())
@@ -64,8 +86,8 @@ public class UserService implements UserDetailsService, DtoMapping<User, UserDto
                 .username(dto.getUsername())
                 .fullname(dto.getFullname())
                 .citizenId(dto.getCitizenId())
-                .avatarUrl(dto.getAvatarUrl())
-                .bannerUrl(dto.getBannerUrl())
+                .avatar(toResourceEntity(dto.getAvatar()))
+                .banner(toResourceEntity(dto.getBanner()))
                 .enabled(dto.getEnabled())
                 .bucket(dto.getBucket())
                 .keptBucket(dto.getKeptBucket())
@@ -81,8 +103,6 @@ public class UserService implements UserDetailsService, DtoMapping<User, UserDto
                     .role(List.of(Role.MEMBER))
                     .fullname("Lê Bron James")
                     .citizenId("987654321")
-                    .avatarUrl("https://upload.wikimedia.org/wikipedia/commons/thumb/7/7a/LeBron_James_%2851959977144%29_%28cropped2%29.jpg/960px-LeBron_James_%2851959977144%29_%28cropped2%29.jpg")
-                    .bannerUrl("")
                     .enabled(true)
                     .bucket(1000000L)
                     .keptBucket(0L)
@@ -94,8 +114,6 @@ public class UserService implements UserDetailsService, DtoMapping<User, UserDto
                     .role(List.of(Role.MEMBER))
                     .fullname("Donald Duck")
                     .citizenId("361837210")
-                    .avatarUrl("https://upload.wikimedia.org/wikipedia/vi/a/a5/Donald_Duck_angry_transparent_background.png")
-                    .bannerUrl("")
                     .enabled(true)
                     .bucket(1000000L)
                     .keptBucket(0L)
@@ -107,8 +125,6 @@ public class UserService implements UserDetailsService, DtoMapping<User, UserDto
                     .role(List.of(Role.MEMBER))
                     .fullname("Megahard")
                     .citizenId("1029384756")
-                    .avatarUrl("https://upload.wikimedia.org/wikipedia/commons/8/88/Bill_Gates_at_the_European_Commission_-_2025_-_P067383-987995_%28cropped%29.jpg")
-                    .bannerUrl("")
                     .enabled(true)
                     .bucket(1000000L)
                     .keptBucket(0L)
@@ -120,8 +136,6 @@ public class UserService implements UserDetailsService, DtoMapping<User, UserDto
                     .role(List.of(Role.MODERATOR))
                     .fullname("Nguyễn van Dijk")
                     .citizenId("555555555")
-                    .avatarUrl("https://upload.wikimedia.org/wikipedia/commons/5/5d/20160604_AUT_NED_8876_%28cropped%29.jpg")
-                    .bannerUrl("")
                     .enabled(true)
                     .bucket(1000000L)
                     .keptBucket(0L)
@@ -144,8 +158,6 @@ public class UserService implements UserDetailsService, DtoMapping<User, UserDto
                     .role(List.of(Role.ADMIN))
                     .fullname("Nguyễn Thành Nam")
                     .citizenId("123456789")
-                    .avatarUrl("https://kenh14cdn.com/2018/10/13/3053126712901812711262101418232869508166372n-15394049475731361151997.jpg")
-                    .bannerUrl("https://upload.wikimedia.org/wikipedia/vi/7/7d/Bliss.png")
                     .enabled(true)
                     .bucket(1000000L)
                     .keptBucket(0L)
@@ -240,8 +252,11 @@ public class UserService implements UserDetailsService, DtoMapping<User, UserDto
         if (userDto.getCitizenId() != null) {
             user.setCitizenId(userDto.getCitizenId());
         }
-        if (userDto.getAvatarUrl() != null) {
-            user.setAvatarUrl(userDto.getAvatarUrl());
+        if (userDto.getAvatar() != null && userDto.getAvatar().getId() != null) {
+            user.setAvatar(toResourceEntity(userDto.getAvatar()));
+        }
+        if (userDto.getBanner() != null && userDto.getBanner().getId() != null) {
+            user.setBanner(toResourceEntity(userDto.getBanner()));
         }
         if (userDto.getRoles() != null) {
             user.setRole(userDto.getRoles());
@@ -280,8 +295,11 @@ public class UserService implements UserDetailsService, DtoMapping<User, UserDto
         if (userDto.getCitizenId() != null) {
             user.setCitizenId(userDto.getCitizenId());
         }
-        if (userDto.getAvatarUrl() != null) {
-            user.setAvatarUrl(userDto.getAvatarUrl());
+        if (userDto.getAvatar() != null && userDto.getAvatar().getId() != null) {
+            user.setAvatar(toResourceEntity(userDto.getAvatar()));
+        }
+        if (userDto.getBanner() != null && userDto.getBanner().getId() != null) {
+            user.setBanner(toResourceEntity(userDto.getBanner()));
         }
         return userRepository.save(user);
     }

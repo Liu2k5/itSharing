@@ -412,7 +412,7 @@ function ConsultationView({ currentUser, addNotification, loadingUser }) {
 
       {/* Rendering contents */}
       {activeSubTab === 'requests' ? (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
+        <div className="trade-post-grid">
           {consultationRequests.map((req) => {
             const isOwner = req.username === currentUser.username;
             return (
@@ -484,7 +484,7 @@ function ConsultationView({ currentUser, addNotification, loadingUser }) {
           })}
         </div>
       ) : (
-        <div className="grid-3">
+        <div className="trade-post-grid">
           {consultationOffers.map((dev) => {
             const { skills: sk, bio: b } = parseConsultantOffer(dev.content);
             return (
