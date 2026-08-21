@@ -98,6 +98,7 @@ public class TradePostService implements DtoMapping<TradePost, TradePostDto> {
                 .resource(resourceDto)
                 .conversationId(safeUtils.safe(() -> entity.getConversation().getId()))
                 .approved(entity.getApproved())
+                .closed(entity.getClosed())
                 .createdAt(entity.getCreatedAt())
                 .userFullName(safeUtils.safe(() -> entity.getUser().getFullname()))
                 .postTypeString(safeUtils.safe(() -> entity.getPostType().name()))
@@ -147,6 +148,7 @@ public class TradePostService implements DtoMapping<TradePost, TradePostDto> {
                 .price(dto.getPrice())
                 .resource(resource)
                 .approved(dto.getApproved())
+                .closed(dto.getClosed())
                 .createdAt(dto.getCreatedAt())
                 .build();
     }
@@ -198,6 +200,7 @@ public class TradePostService implements DtoMapping<TradePost, TradePostDto> {
                     .price(200L)
                     .applicationLimit(50)
                     .approved(true)
+                    .closed(true)
                     .project(project2)
                     .build();
 
@@ -214,6 +217,7 @@ public class TradePostService implements DtoMapping<TradePost, TradePostDto> {
                     .price(300L)
                     .applicationLimit(5)
                     .approved(true)
+                    .closed(true)
                     .project(project1)
                     .build();
 
@@ -229,6 +233,7 @@ public class TradePostService implements DtoMapping<TradePost, TradePostDto> {
                     .price(150L)
                     .applicationLimit(10)
                     .approved(true)
+                    .closed(true)
                     .project(project2)
                     .resource(null)
                     .build();
@@ -246,6 +251,7 @@ public class TradePostService implements DtoMapping<TradePost, TradePostDto> {
                     .price(300L)
                     .applicationLimit(3)
                     .approved(true)
+                    .closed(true)
                     .project(project1)
                     .build();
 
@@ -261,6 +267,7 @@ public class TradePostService implements DtoMapping<TradePost, TradePostDto> {
                     .price(400L)
                     .applicationLimit(5)
                     .approved(true)
+                    .closed(true)
                     .project(project2)
                     .build();
 
@@ -277,6 +284,7 @@ public class TradePostService implements DtoMapping<TradePost, TradePostDto> {
                     .price(500L)
                     .applicationLimit(2)
                     .approved(true)
+                    .closed(true)
                     .project(project3)
                     .build();
 
@@ -292,6 +300,7 @@ public class TradePostService implements DtoMapping<TradePost, TradePostDto> {
                     .price(600L)
                     .applicationLimit(3)
                     .approved(true)
+                    .closed(true)
                     .project(project2)
                     .build();
 
@@ -308,6 +317,7 @@ public class TradePostService implements DtoMapping<TradePost, TradePostDto> {
                     .price(500L)
                     .applicationLimit(3)
                     .approved(true)
+                    .closed(true)
                     .project(project1)
                     .build();
 
@@ -323,6 +333,7 @@ public class TradePostService implements DtoMapping<TradePost, TradePostDto> {
                     .price(800L)
                     .applicationLimit(5)
                     .approved(true)
+                    .closed(true)
                     .project(project2)
                     .build();
 
@@ -339,6 +350,7 @@ public class TradePostService implements DtoMapping<TradePost, TradePostDto> {
                     .price(1000L)
                     .applicationLimit(3)
                     .approved(true)
+                    .closed(true)
                     .project(project3)
                     .build();
 
@@ -354,6 +366,7 @@ public class TradePostService implements DtoMapping<TradePost, TradePostDto> {
                     .price(200L)
                     .applicationLimit(5)
                     .approved(true)
+                    .closed(true)
                     .project(project2)
                     .build();
 

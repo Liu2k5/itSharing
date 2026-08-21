@@ -5,6 +5,7 @@ import { useSearchParams } from 'next/navigation';
 import AppShell, { useAppShell } from '../../AppShell';
 import { tradePostsApi, applicationsApi, evidenceApi, tasksApi, resourcesApi } from '../../../src/api';
 import TradePostActions from '../TradePostActions';
+import SendTaskForm from '../forms/SendTaskForm';
 import RelatedProject from '../RelatedProject';
 
 export default function TradePostDetailPage() {
@@ -143,6 +144,7 @@ function DetailView() {
 }
 
 function ParticipantCard({ participant, isOwner, tradePostId, currentUser, onRefresh, actionLoading, setActionLoading }) {
+  const [showSendTask, setShowSendTask] = useState(false);
 
   const handleApproveApplication = async () => {
     if (!window.confirm(`Duyệt đơn ứng tuyển của @${participant.username}?`)) return;
@@ -162,20 +164,6 @@ function ParticipantCard({ participant, isOwner, tradePostId, currentUser, onRef
     setActionLoading(`reject-app-${participant.tradeId}`);
     try {
       await applicationsApi.approve(`${participant.username}_${tradePostId}`, false, participant.tradeId);
-      onRefresh();
-    } catch (err) {
-      alert('Lỗi: ' + (err.response?.data?.message || err.message));
-    } finally {
-      setActionLoading(null);
-    }
-  };
-
-  const handleSendTask = async () => {
-    const desc = window.prompt('Mô tả công việc:', '');
-    if (!desc) return;
-    setActionLoading(`task-${participant.tradeId}`);
-    try {
-      await tasksApi.create(tradePostId, { description: desc }, participant.tradeId);
       onRefresh();
     } catch (err) {
       alert('Lỗi: ' + (err.response?.data?.message || err.message));
@@ -352,11 +340,19 @@ function ParticipantCard({ participant, isOwner, tradePostId, currentUser, onRef
       {/* Action buttons */}
       <div style={{ display: 'flex', gap: '8px', justifyContent: 'flex-end', borderTop: '1px solid var(--border-subtle)', paddingTop: '12px', marginTop: '12px' }}>
         {isOwner && (
-          <button className="btn btn-sm btn-primary" onClick={handleSendTask} disabled={isLoading(`task-${participant.tradeId}`)} style={{ fontSize: '0.8rem' }}>
-            {isLoading(`task-${participant.tradeId}`) ? '⏳...' : '📤 Giao việc'}
+          <button className="btn btn-sm btn-primary" onClick={() => setShowSendTask(true)} style={{ fontSize: '0.8rem' }}>
+            📤 Giao việc
           </button>
         )}
       </div>
+      {showSendTask && (
+        <SendTaskForm
+          tradePostId={tradePostId}
+          tradeId={participant.tradeId}
+          onSuccess={onRefresh}
+          onCancel={() => setShowSendTask(false)}
+        />
+      )}
       <TradePostActions tradePost={{ id: tradePostId, username: participant.username }} currentUser={currentUser} onActionDone={onRefresh} tradeId={participant.tradeId} />
     </div>
   );

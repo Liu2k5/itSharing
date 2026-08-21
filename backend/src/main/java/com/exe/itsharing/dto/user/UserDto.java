@@ -20,7 +20,7 @@ import lombok.Setter;
 public class UserDto {
     private String username;
     private String fullname;
-    private String citizenId;
+    private String email;
     private ResourceDto avatar;
     private ResourceDto banner;
     private String password;

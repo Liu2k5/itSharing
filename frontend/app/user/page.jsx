@@ -253,12 +253,13 @@ function ProfileSection({ currentUser }) {
             />
           </div>
           <div>
-            <label style={{ display: 'block', fontSize: '0.85rem', color: 'var(--text-secondary)', marginBottom: '6px' }}>CCCD/CMND</label>
+            <label style={{ display: 'block', fontSize: '0.85rem', color: 'var(--text-secondary)', marginBottom: '6px' }}>Email</label>
             <input
+              disabled
               style={{ width: '100%', padding: '10px 14px', borderRadius: '10px', border: '1px solid var(--border-subtle)', background: 'rgba(255,255,255,0.03)', color: 'var(--text-primary)', fontSize: '0.9rem' }}
-              value={form.citizenId}
-              onChange={e => setForm({ ...form, citizenId: e.target.value })}
-              placeholder="Nhập số CCCD/CMND"
+              value={form.email}
+                // onChange={e => setForm({ ...form, email: e.target.value })}
+                // placeholder="Nhập email"
             />
           </div>
           <div>

@@ -34,7 +34,7 @@ public class User implements Serializable {
     private String fullname;
 
     @Column(unique = true)
-    private String citizenId;
+    private String email;
 
     @OneToOne
     @JoinColumn(name = "avatar_resource_id")

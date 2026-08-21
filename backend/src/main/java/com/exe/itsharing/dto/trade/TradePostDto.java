@@ -37,6 +37,7 @@ public class TradePostDto {
     private ResourceDto resource;
     private Long conversationId;
     private Boolean approved;
+    private Boolean closed;
     private LocalDateTime createdAt;
 
     private String userFullName;

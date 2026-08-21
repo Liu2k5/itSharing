@@ -1,5 +1,7 @@
 package com.exe.itsharing.entity.trade;
 
+import java.time.LocalDateTime;
+
 import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
@@ -22,10 +24,12 @@ public class Bill {
     @OneToOne
     @MapsId
     @JoinColumn(name = "id")
-    private Trade trade; 
+    private Trade trade;
+
+    private String tradePostTitle;
 
     private Long amount;
 
-    private Long createdAt;
+    private LocalDateTime createdAt;
 
 }

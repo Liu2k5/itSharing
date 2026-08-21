@@ -149,7 +149,13 @@ public class ProjectService implements DtoMapping<Project, ProjectDto> {    priv
         Project project = validationUtils.checkExists(id, projectRepository, "Project not found: " + id);
         validationUtils.checkProjectOwner(project, principal, "User is not the owner of the project");
         validationUtils.checkPrincipal(principal);
-        projectRepository.delete(project);
+
+        try {
+            projectMemberRepository.deleteAll(projectMemberRepository.findByProject_Id(id));
+            projectRepository.delete(project);
+        } catch (Exception e) {
+            throw new RuntimeException("Failed to delete project: " + e.getMessage(), e);
+        }
     }
 
     public List<Project> findByPrincipal(Principal principal) {

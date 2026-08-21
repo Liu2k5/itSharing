@@ -78,5 +78,7 @@ public class TradePost implements Serializable {
 
     private Boolean approved;
 
+    private Boolean closed;
+
     private LocalDateTime createdAt;
 }

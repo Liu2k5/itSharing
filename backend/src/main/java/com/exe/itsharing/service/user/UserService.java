@@ -61,7 +61,7 @@ public class UserService implements UserDetailsService, DtoMapping<User, UserDto
         return UserDto.builder()
                 .username(entity.getUsername())
                 .fullname(entity.getFullname())
-                .citizenId(entity.getCitizenId())
+                .email(entity.getEmail())
                 .avatar(toResourceDto(entity.getAvatar()))
                 .banner(toResourceDto(entity.getBanner()))
                 .enabled(entity.getEnabled())
@@ -85,7 +85,7 @@ public class UserService implements UserDetailsService, DtoMapping<User, UserDto
         return User.builder()
                 .username(dto.getUsername())
                 .fullname(dto.getFullname())
-                .citizenId(dto.getCitizenId())
+                .email(dto.getEmail())
                 .avatar(toResourceEntity(dto.getAvatar()))
                 .banner(toResourceEntity(dto.getBanner()))
                 .enabled(dto.getEnabled())
@@ -102,7 +102,7 @@ public class UserService implements UserDetailsService, DtoMapping<User, UserDto
                     .password(passwordEncoder.encode("member"))
                     .role(List.of(Role.MEMBER))
                     .fullname("Lê Bron James")
-                    .citizenId("987654321")
+                    .email("member@example.com")
                     .enabled(true)
                     .bucket(1000000L)
                     .keptBucket(0L)
@@ -113,7 +113,7 @@ public class UserService implements UserDetailsService, DtoMapping<User, UserDto
                     .password(passwordEncoder.encode("member2"))
                     .role(List.of(Role.MEMBER))
                     .fullname("Donald Duck")
-                    .citizenId("361837210")
+                    .email("member2@example.com")
                     .enabled(true)
                     .bucket(1000000L)
                     .keptBucket(0L)
@@ -124,7 +124,7 @@ public class UserService implements UserDetailsService, DtoMapping<User, UserDto
                     .password(passwordEncoder.encode("member3"))
                     .role(List.of(Role.MEMBER))
                     .fullname("Megahard")
-                    .citizenId("1029384756")
+                    .email("member3@example.com")
                     .enabled(true)
                     .bucket(1000000L)
                     .keptBucket(0L)
@@ -135,7 +135,7 @@ public class UserService implements UserDetailsService, DtoMapping<User, UserDto
                     .password(passwordEncoder.encode("moderator"))
                     .role(List.of(Role.MODERATOR))
                     .fullname("Nguyễn van Dijk")
-                    .citizenId("555555555")
+                    .email("moderator@example.com")
                     .enabled(true)
                     .bucket(1000000L)
                     .keptBucket(0L)
@@ -157,7 +157,7 @@ public class UserService implements UserDetailsService, DtoMapping<User, UserDto
                     .password(passwordEncoder.encode(systemPassword))
                     .role(List.of(Role.ADMIN))
                     .fullname("Nguyễn Thành Nam")
-                    .citizenId("123456789")
+                    .email("admin@example.com")
                     .enabled(true)
                     .bucket(1000000L)
                     .keptBucket(0L)
@@ -249,8 +249,8 @@ public class UserService implements UserDetailsService, DtoMapping<User, UserDto
         if (userDto.getFullname() != null) {
             user.setFullname(userDto.getFullname());
         }
-        if (userDto.getCitizenId() != null) {
-            user.setCitizenId(userDto.getCitizenId());
+        if (userDto.getEmail() != null) {
+            user.setEmail(userDto.getEmail());
         }
         if (userDto.getAvatar() != null && userDto.getAvatar().getId() != null) {
             user.setAvatar(toResourceEntity(userDto.getAvatar()));
@@ -292,9 +292,9 @@ public class UserService implements UserDetailsService, DtoMapping<User, UserDto
         if (userDto.getFullname() != null) {
             user.setFullname(userDto.getFullname());
         }
-        if (userDto.getCitizenId() != null) {
-            user.setCitizenId(userDto.getCitizenId());
-        }
+        // if (userDto.getEmail() != null) {
+        //     user.setEmail(userDto.getEmail());
+        // }
         if (userDto.getAvatar() != null && userDto.getAvatar().getId() != null) {
             user.setAvatar(toResourceEntity(userDto.getAvatar()));
         }

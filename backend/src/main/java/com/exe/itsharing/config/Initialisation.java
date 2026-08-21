@@ -10,6 +10,7 @@ import com.exe.itsharing.service.resource.ResourceService;
 import com.exe.itsharing.service.skill.CategoryService;
 import com.exe.itsharing.service.skill.SkillService;
 import com.exe.itsharing.service.skill.UserSkillService;
+import com.exe.itsharing.service.trade.BillService;
 import com.exe.itsharing.service.trade.TradeBusinessService;
 import com.exe.itsharing.service.forum.ForumPostService;
 import com.exe.itsharing.service.trade.TradePostService;
@@ -33,6 +34,7 @@ public class Initialisation implements CommandLineRunner {
     private final TradeBusinessService tradeBusinessService;
     private final TradePostService tradePostService;
     private final ForumPostService forumPostService;
+    private final BillService billService;
 
     @Override
     public void run(String... args) throws Exception {
@@ -49,5 +51,6 @@ public class Initialisation implements CommandLineRunner {
         tradePostService.init();
         resourceService.init();
         forumPostService.init();
+        billService.init();
     }
 }

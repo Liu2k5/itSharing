@@ -78,9 +78,6 @@ function SurveyView({ currentUser, addNotification, loadingUser }) {
   const [offerSkillIds, setOfferSkillIds] = useState([]);
   const [offerProjectId, setOfferProjectId] = useState(null);
 
-  // Active survey processing
-  const [completingSurvey, setCompletingSurvey] = useState(null);
-
   const handleCreateRequest = (e) => {
     e.preventDefault();
     const cost = reward * responsesNeeded;
@@ -167,40 +164,12 @@ function SurveyView({ currentUser, addNotification, loadingUser }) {
 
   const handleStartSurvey = (survey) => {
     window.open(survey.url, '_blank');
-    setCompletingSurvey(survey);
   };
 
   const handleSeeResult = (survey) => {
     window.open(survey.resultUrl, '_blank');
   };
 
-  const handleClaimReward = () => {
-    if (!completingSurvey) return;
-
-    evidenceApi.submit(completingSurvey.id, {
-      supporterUsername: currentUser.username,
-      postId: completingSurvey.id,
-      message: "Hoàn thành khảo sát"
-    })
-    .then(() => {
-      const updatedCompleted = [...completedSurveyIds, completingSurvey.id];
-      setCompletedSurveyIds(updatedCompleted);
-      localStorage.setItem('completed_surveys', JSON.stringify(updatedCompleted));
-
-      addNotification({
-        title: "Nhận điểm thưởng thành công",
-        text: `Bạn nhận được +${completingSurvey.price} điểm khi hoàn thành khảo sát "${completingSurvey.title}".`,
-        time: "Vừa xong",
-        read: false
-      });
-
-      handleFetchSurveyRequests();
-      setCompletingSurvey(null);
-    })
-    .catch(err => {
-      alert("Lỗi khi nhận điểm thưởng: " + (err.response?.data?.message || err.message));
-    });
-  };
 
   const handleHireProvider = (prov) => {
     if (prov.username === currentUser.username) {
@@ -462,34 +431,6 @@ function SurveyView({ currentUser, addNotification, loadingUser }) {
               <button type="submit" className="btn btn-secondary">Đăng tin Cung cấp</button>
             </div>
           </form>
-        </div>
-      )}
-
-      {/* Claim Reward Popup Modal */}
-      {completingSurvey && (
-        <div className="glass-panel" style={{
-          position: 'fixed',
-          bottom: '24px',
-          right: '24px',
-          width: '380px',
-          padding: '20px',
-          zIndex: 1000,
-          border: '1px solid var(--primary)',
-          boxShadow: '0 0 20px var(--primary-glow)',
-          animation: 'slideUp 0.3s ease'
-        }}>
-          <h3 style={{ fontSize: '1.1rem', marginBottom: '8px', display: 'flex', alignItems: 'center', gap: '8px' }}>
-            <span className="badge badge-primary">Đang điền</span> {completingSurvey.title}
-          </h3>
-          <p style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', marginBottom: '16px' }}>
-            Vui lòng hoàn thành khảo sát trong tab mới mở. Nhấn nút dưới đây để nhận điểm thưởng sau khi hoàn tất.
-          </p>
-          <div style={{ display: 'flex', gap: '10px', justifyContent: 'flex-end' }}>
-            <button className="btn btn-ghost btn-sm" onClick={() => setCompletingSurvey(null)}>Đóng</button>
-            <button className="btn btn-primary btn-sm" onClick={handleClaimReward}>
-              Xác nhận & Nhận +{completingSurvey.price} Pts
-            </button>
-          </div>
         </div>
       )}
 

@@ -1,8 +1,10 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
-import { tradePostsApi, evidenceApi, applicationsApi, tasksApi, resourcesApi } from '../../src/api';
+import { tradePostsApi, evidenceApi, applicationsApi, tasksApi } from '../../src/api';
 import { useConfirm } from './ConfirmModal';
+import SendTaskForm from './forms/SendTaskForm';
+import SendEvidenceForm from './forms/SendEvidenceForm';
 
 const ACTION_CONFIG = {
   SEND_APPLICATION:     { label: 'Ứng tuyển',         icon: '📋', style: 'primary' },
@@ -36,21 +38,14 @@ export default function TradePostActions({ tradePost, currentUser, onActionDone,
     ? isOwnerProp
     : (currentUser && tradePost && tradePost.username === currentUser.username);
 
-  const [selectedFile, setSelectedFile] = useState(null);
-  const [uploading, setUploading] = useState(false);
-  const [pendingAction, setPendingAction] = useState(null); // lưu action đang chờ file
-
   // Form state cho SEND_APPLICATION
   const [showAppForm, setShowAppForm] = useState(false);
   const [appMessage, setAppMessage] = useState('');
   const [appPrice, setAppPrice] = useState('');
   const [appDeadline, setAppDeadline] = useState('');
 
-  // Form state cho SEND_TASK
-  const [showTaskForm, setShowTaskForm] = useState(false);
-  const [taskDescription, setTaskDescription] = useState('');
-  const [taskPrice, setTaskPrice] = useState('');
-  const [taskDeadline, setTaskDeadline] = useState('');
+  // Form đang mở: 'TASK' | 'EVIDENCE' | null
+  const [formOpen, setFormOpen] = useState(null);
 
   useEffect(() => {
     if (!tradePost?.id) {
@@ -103,10 +98,7 @@ export default function TradePostActions({ tradePost, currentUser, onActionDone,
         }
         case 'SEND_TASK': {
           setActionLoading(null);
-          setTaskDescription('');
-          setTaskPrice('');
-          setTaskDeadline('');
-          setShowTaskForm(true);
+          setFormOpen('TASK');
           return; // chờ form submit
         }
         case 'APPROVE_TASK':
@@ -119,21 +111,9 @@ export default function TradePostActions({ tradePost, currentUser, onActionDone,
           break;
         }
         case 'SEND_EVIDENCE': {
-          const msg = window.prompt('📝 Nhập nội dung bằng chứng:', 'Hoàn thành');
-          if (msg === null) { setActionLoading(null); return; }
-          const attachFile = window.confirm('Bạn có muốn đính kèm tệp tin không?');
-          if (!attachFile) {
-            await evidenceApi.submit(tradePost.id, {
-              supporterUsername: currentUser.username, postId: tradePost.id, description: msg,
-            }, tradeId ?? null);
-          } else {
-            setActionLoading(null);
-            setPendingAction({ type: 'SEND_EVIDENCE', data: {
-              supporterUsername: currentUser.username, postId: tradePost.id, description: msg,
-            }});
-            return; // chờ user chọn file
-          }
-          break;
+          setActionLoading(null);
+          setFormOpen('EVIDENCE');
+          return; // chờ form submit
         }
         case 'APPROVE_EVIDENCE': {
           console.log('Approving evidence for post', tradePost.id);
@@ -247,102 +227,33 @@ export default function TradePostActions({ tradePost, currentUser, onActionDone,
       )}
 
       {/* Form giao việc (SEND_TASK) */}
-      {showTaskForm && (
-        <div style={{
-          marginTop: '12px', padding: '16px', background: 'rgba(99,102,241,0.05)', borderRadius: '8px',
-          border: '1px solid rgba(99,102,241,0.2)'
-        }}>
-          <div style={{ fontWeight: 600, marginBottom: '12px', fontSize: '0.9rem' }}>📤 Giao việc</div>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
-            <input type="text" placeholder="Mô tả công việc" value={taskDescription}
-              onChange={e => setTaskDescription(e.target.value)}
-              style={{ padding: '8px 10px', borderRadius: '6px', border: '1px solid var(--border-light)', background: 'rgba(255,255,255,0.05)', color: 'var(--text-primary)', fontSize: '0.85rem' }} />
-            <div style={{ display: 'flex', gap: '8px' }}>
-              <input type="number" placeholder="Giá (Pts)" value={taskPrice}
-                onChange={e => setTaskPrice(e.target.value)}
-                style={{ flex: 1, padding: '8px 10px', borderRadius: '6px', border: '1px solid var(--border-light)', background: 'rgba(255,255,255,0.05)', color: 'var(--text-primary)', fontSize: '0.85rem' }} />
-              <input type="date" placeholder="Hạn chót" value={taskDeadline}
-                onChange={e => setTaskDeadline(e.target.value)}
-                style={{ flex: 1, padding: '8px 10px', borderRadius: '6px', border: '1px solid var(--border-light)', background: 'rgba(255,255,255,0.05)', color: 'var(--text-primary)', fontSize: '0.85rem' }} />
-            </div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-              <label style={{ padding: '6px 12px', fontSize: '0.8rem', cursor: 'pointer', background: 'rgba(99,102,241,0.1)', color: 'var(--primary)', border: '1px solid rgba(99,102,241,0.3)', borderRadius: '6px' }}>
-                {selectedFile ? '📎 ' + selectedFile.name : '📎 Đính kèm tệp'}
-                <input type="file" style={{ display: 'none' }} onChange={e => setSelectedFile(e.target.files?.[0] || null)} />
-              </label>
-              {selectedFile && <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)', cursor: 'pointer' }} onClick={() => setSelectedFile(null)}>✕</span>}
-            </div>
-            <div style={{ display: 'flex', gap: '8px', justifyContent: 'flex-end' }}>
-              <button className="btn btn-sm btn-primary"
-                onClick={async () => {
-                  setShowTaskForm(false); setActionLoading('SEND_TASK'); setUploading(true);
-                  try {
-                    let resourceData = null;
-                    if (selectedFile) {
-                      const uploadRes = await resourcesApi.upload(selectedFile, 'TASK');
-                      resourceData = uploadRes.data;
-                      setSelectedFile(null);
-                    }
-                    await tasksApi.create(tradePost.id, {
-                      description: taskDescription, postId: tradePost.id,
-                      price: taskPrice ? Number(taskPrice) : undefined,
-                      deadline: taskDeadline ? new Date(taskDeadline).toISOString() : undefined,
-                      resource: resourceData ? { id: resourceData.id } : undefined,
-                    }, tradeId ?? null);
-                    const res = await tradePostsApi.getAvailableActions(tradePost.id);
-                    setActions(res.data || []); if (onActionDone) onActionDone();
-                  } catch (err) { alert('Lỗi: ' + (err.response?.data?.message || err.message)); }
-                  finally { setActionLoading(null); setUploading(false); }
-                }}>Gửi</button>
-              <button className="btn btn-sm" style={{ background: 'none', color: 'var(--text-muted)', border: '1px solid var(--border-subtle)' }}
-                onClick={() => { setShowTaskForm(false); setSelectedFile(null); }}>Hủy</button>
-            </div>
-          </div>
-        </div>
+      {formOpen === 'TASK' && (
+        <SendTaskForm
+          tradePostId={tradePost.id}
+          tradeId={tradeId}
+          onSuccess={async () => {
+            setFormOpen(null);
+            const res = await tradePostsApi.getAvailableActions(tradePost.id);
+            setActions(res.data || []);
+            if (onActionDone) onActionDone();
+          }}
+          onCancel={() => setFormOpen(null)}
+        />
       )}
 
-      {/* File picker tạm thời khi action cần đính kèm tệp */}
-      {pendingAction && (
-        <div style={{ marginTop: '8px', padding: '12px', background: 'rgba(99,102,241,0.05)', borderRadius: '8px', border: '1px solid rgba(99,102,241,0.2)' }}>
-          <div style={{ fontSize: '0.85rem', marginBottom: '8px', color: 'var(--text-secondary)' }}>
-            📎 Chọn tệp để đính kèm:
-          </div>
-          <label style={{
-            display: 'inline-block', padding: '8px 16px', fontSize: '0.85rem', cursor: 'pointer',
-            background: 'var(--primary)', color: '#000', borderRadius: '6px', fontWeight: 600
-          }}>
-            {uploading ? '⏳ Đang tải lên...' : '📁 Chọn tệp'}
-            <input
-              type="file" style={{ display: 'none' }}
-              onChange={async (e) => {
-                const file = e.target.files?.[0];
-                if (!file) return;
-                setUploading(true);
-                try {
-                  const action = pendingAction;
-                  const uploadRes = await resourcesApi.upload(file, action.type === 'SEND_TASK' ? 'TASK' : (action.type === 'SEND_EVIDENCE' ? 'EVIDENCE' : 'OFFER'));
-                  setPendingAction(null);
-                  if (action.type === 'SEND_TASK') {
-                    await tasksApi.create(tradePost.id, { ...action.data, resource: { id: uploadRes.data.id } }, tradeId ?? null);
-                  } else if (action.type === 'SEND_EVIDENCE') {
-                    await evidenceApi.submit(tradePost.id, { ...action.data, resource: { id: uploadRes.data.id } }, tradeId ?? null);
-                  }
-                  const res = await tradePostsApi.getAvailableActions(tradePost.id);
-                  setActions(res.data || []);
-                  if (onActionDone) onActionDone();
-                } catch (err) {
-                  alert('Lỗi: ' + (err.response?.data?.message || err.message));
-                  setPendingAction(null);
-                } finally {
-                  setUploading(false);
-                  e.target.value = '';
-                }
-              }}
-            />
-          </label>
-          <button style={{ marginLeft: '8px', padding: '8px 12px', fontSize: '0.8rem', cursor: 'pointer', background: 'none', color: 'var(--text-muted)', border: '1px solid var(--border-subtle)', borderRadius: '6px' }}
-            onClick={() => setPendingAction(null)}>Hủy</button>
-        </div>
+      {/* Form nộp bằng chứng (SEND_EVIDENCE) */}
+      {formOpen === 'EVIDENCE' && (
+        <SendEvidenceForm
+          tradePostId={tradePost.id}
+          tradeId={tradeId}
+          onSuccess={async () => {
+            setFormOpen(null);
+            const res = await tradePostsApi.getAvailableActions(tradePost.id);
+            setActions(res.data || []);
+            if (onActionDone) onActionDone();
+          }}
+          onCancel={() => setFormOpen(null)}
+        />
       )}
     </>
   );

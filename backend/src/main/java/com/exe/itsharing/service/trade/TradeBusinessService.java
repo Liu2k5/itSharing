@@ -72,25 +72,26 @@ public class TradeBusinessService implements DtoMapping<TradeBusiness, TradeBusi
                         .tradeType(TradeType.SURVEY)
                         .currentStep(TradeBusinessStep.NEW)
                         .action(TradeBusinessAction.SEND_EVIDENCE)
-                        .nextStep(TradeBusinessStep.COMPLETION_PENDING)
+                        .nextStep(TradeBusinessStep.COMPLETION)
+                        // .nextStep(TradeBusinessStep.COMPLETION_PENDING)
                         .forPostOwner(false)
                         .build();
-                TradeBusiness surveyRequestEvidenceApproved = TradeBusiness.builder()
-                        .postType(TradePostType.REQUEST)
-                        .tradeType(TradeType.SURVEY)
-                        .currentStep(TradeBusinessStep.COMPLETION_PENDING)
-                        .action(TradeBusinessAction.APPROVE_EVIDENCE)
-                        .nextStep(TradeBusinessStep.COMPLETION)
-                        .forPostOwner(true)
-                        .build();
-                TradeBusiness surveyRequestEvidenceRejected = TradeBusiness.builder()
-                        .postType(TradePostType.REQUEST)
-                        .tradeType(TradeType.SURVEY)
-                        .currentStep(TradeBusinessStep.COMPLETION_PENDING)
-                        .action(TradeBusinessAction.REJECT_EVIDENCE)
-                        .nextStep(TradeBusinessStep.NEW)
-                        .forPostOwner(true)
-                        .build();
+                // TradeBusiness surveyRequestEvidenceApproved = TradeBusiness.builder()
+                //         .postType(TradePostType.REQUEST)
+                //         .tradeType(TradeType.SURVEY)
+                //         .currentStep(TradeBusinessStep.COMPLETION_PENDING)
+                //         .action(TradeBusinessAction.APPROVE_EVIDENCE)
+                //         .nextStep(TradeBusinessStep.COMPLETION)
+                //         .forPostOwner(true)
+                //         .build();
+                // TradeBusiness surveyRequestEvidenceRejected = TradeBusiness.builder()
+                //         .postType(TradePostType.REQUEST)
+                //         .tradeType(TradeType.SURVEY)
+                //         .currentStep(TradeBusinessStep.COMPLETION_PENDING)
+                //         .action(TradeBusinessAction.REJECT_EVIDENCE)
+                //         .nextStep(TradeBusinessStep.NEW)
+                //         .forPostOwner(true)
+                //         .build();
 
 
                 TradeBusiness surveyOfferTaskSent = TradeBusiness.builder()
@@ -528,7 +529,8 @@ public class TradeBusinessService implements DtoMapping<TradeBusiness, TradeBusi
 
 
             tradeBusinessRepository.saveAll(List.of(
-                surveyRequestEvidenceSent, surveyRequestEvidenceApproved, surveyRequestEvidenceRejected,
+                surveyRequestEvidenceSent, 
+                // surveyRequestEvidenceApproved, surveyRequestEvidenceRejected,
                 surveyOfferTaskSent, surveyOfferTaskApproved, surveyOfferTaskRejected,
                 surveyOfferEvidenceSent, surveyOfferEvidenceApproved, surveyOfferEvidenceRejected,
                 resourceRequestApplicationSent, resourceRequestApplicationApproved, resourceRequestApplicationRejected,
