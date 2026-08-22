@@ -118,7 +118,7 @@ public class UserController {
     }
 
     // ─── Avatar / Banner (public image serving) ───────────────
-    @GetMapping("/{username}/avatar")
+    @GetMapping("/avatar/{username}")
     public ResponseEntity<InputStreamResource> getAvatar(@PathVariable String username) throws IOException {
         User user = userService.findById(username);
         if (user == null || user.getAvatar() == null) {
@@ -127,7 +127,7 @@ public class UserController {
         return serveResource(user.getAvatar());
     }
 
-    @GetMapping("/{username}/banner")
+    @GetMapping("/banner/{username}")
     public ResponseEntity<InputStreamResource> getBanner(@PathVariable String username) throws IOException {
         User user = userService.findById(username);
         if (user == null || user.getBanner() == null) {

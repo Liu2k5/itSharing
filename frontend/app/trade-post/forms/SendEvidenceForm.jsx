@@ -31,10 +31,10 @@ export default function SendEvidenceForm({ tradePostId, tradeId = null, onSucces
         resourceId = uploadRes.data.id;
       }
       // EvidenceDto backend chỉ đọc description + resourceId
-      await evidenceApi.submit(tradePostId, {
+      await evidenceApi.submit(tradePostId, tradeId ?? null, {
         description: content.trim(),
         resourceId: resourceId ?? undefined,
-      }, tradeId ?? null);
+      });
       onSuccess?.();
     } catch (err) {
       setError(err.response?.data?.message || err.message);

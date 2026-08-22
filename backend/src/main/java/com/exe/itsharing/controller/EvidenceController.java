@@ -28,12 +28,12 @@ public class EvidenceController {
     }
 
     @PostMapping("/{tradePostId}/{tradeId}")
-    public void send(@PathVariable Long tradePostId, @RequestBody EvidenceDto evidenceDto, @PathVariable Long tradeId, Principal principal) {
-        evidenceService.send(tradePostId, evidenceDto, tradeId == 0 ? null : tradeId, principal);
+    public void send(@PathVariable Long tradePostId, @PathVariable Long tradeId, @RequestBody EvidenceDto evidenceDto, Principal principal) {
+        evidenceService.send(tradePostId, tradeId == 0 ? null : tradeId, evidenceDto, principal);
     }
 
-    @PostMapping("/approve/{evidenceId}/{yesOrNo}/{tradeId}")
-    public void approve(@PathVariable Long evidenceId, @PathVariable boolean yesOrNo, @PathVariable Long tradeId, Principal principal) {
-        evidenceService.approve(evidenceId, yesOrNo, tradeId == 0 ? null : tradeId, principal);
+    @PostMapping("/approve/{evidenceId}/{tradeId}/{yesOrNo}")
+    public void approve(@PathVariable Long evidenceId, @PathVariable Long tradeId, @PathVariable boolean yesOrNo, Principal principal) {
+        evidenceService.approve(evidenceId, tradeId == 0 ? null : tradeId, yesOrNo, principal);
     }
 }

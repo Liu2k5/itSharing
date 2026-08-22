@@ -8,6 +8,7 @@
 export { default as authApi } from './auth';
 export { default as userManagementApi } from './userManagement';
 export { default as tradePostsApi } from './tradePosts';
+export { default as tradesApi } from './trades';
 export { default as applicationsApi } from './applications';
 export { default as tasksApi } from './tasks';
 export { default as reviewsApi } from './reviews';

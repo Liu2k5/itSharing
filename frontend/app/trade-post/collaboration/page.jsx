@@ -4,7 +4,6 @@ import React, { useState, useEffect } from 'react';
 import AppShell, { useAppShell } from '../../AppShell';
 import { tradePostsApi } from '../../../src/api';
 import TradePostFormOptions from '../TradePostFormOptions';
-import TradePostActions from '../TradePostActions';
 import TradePostContactButton from '../TradePostContactButton';
 import RelatedProject from '../RelatedProject';
 
@@ -465,7 +464,6 @@ function CollaborationView({ currentUser, addNotification, loadingUser }) {
                         )}
                         <TradePostContactButton tradePost={req} currentUser={currentUser} onActionDone={handleFetchRequests} />
                       </div>
-                      <TradePostActions tradePost={req} currentUser={currentUser} onActionDone={handleFetchRequests} />
                     </>
                   )}
                 </div>
@@ -538,7 +536,6 @@ function CollaborationView({ currentUser, addNotification, loadingUser }) {
                         </button>
                         <TradePostContactButton tradePost={dev} currentUser={currentUser} onActionDone={handleFetchOffers} />
                       </div>
-                      <TradePostActions tradePost={dev} currentUser={currentUser} onActionDone={handleFetchOffers} />
                     </>
                   )}
                 </div>

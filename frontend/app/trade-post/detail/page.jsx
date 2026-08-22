@@ -3,7 +3,7 @@
 import React, { useState, useEffect } from 'react';
 import { useSearchParams } from 'next/navigation';
 import AppShell, { useAppShell } from '../../AppShell';
-import { tradePostsApi, applicationsApi, evidenceApi, tasksApi, resourcesApi } from '../../../src/api';
+import { tradePostsApi, tradesApi, applicationsApi, evidenceApi, tasksApi, resourcesApi } from '../../../src/api';
 import TradePostActions from '../TradePostActions';
 import SendTaskForm from '../forms/SendTaskForm';
 import RelatedProject from '../RelatedProject';
@@ -35,6 +35,7 @@ function DetailView() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [actionLoading, setActionLoading] = useState(null);
+  const [myTradeId, setMyTradeId] = useState(null);
 
   const fetchDetail = () => {
     if (!postId) return;
@@ -43,6 +44,10 @@ function DetailView() {
       .then(res => setDetail(res.data))
       .catch(err => setError(err.response?.data?.message || err.message))
       .finally(() => setLoading(false));
+    // Lấy tradeId của user hiện tại cho bài đăng (có thể chưa có → null)
+    tradesApi.getByPost(postId)
+      .then(res => setMyTradeId(res.data?.[0]?.id ?? null))
+      .catch(() => setMyTradeId(null));
   };
 
   useEffect(() => { fetchDetail(); }, [postId]);
@@ -113,6 +118,15 @@ function DetailView() {
           </div>
         </div>
       </div>
+
+      {/* TradePostActions đặt BÊN NGOÀI chi tiết tiến độ trade —
+          hiển thị cho cả chủ bài lẫn người tương tác, kể cả khi trade chưa được tạo */}
+      <TradePostActions
+        tradePost={{ id: tradePost.id, username: tradePost.username }}
+        currentUser={currentUser}
+        onActionDone={fetchDetail}
+        tradeId={myTradeId}
+      />
 
       {/* Danh sách người tham gia */}
       <h2 style={{ fontSize: '1.3rem', marginBottom: '16px' }}>
@@ -353,7 +367,6 @@ function ParticipantCard({ participant, isOwner, tradePostId, currentUser, onRef
           onCancel={() => setShowSendTask(false)}
         />
       )}
-      <TradePostActions tradePost={{ id: tradePostId, username: participant.username }} currentUser={currentUser} onActionDone={onRefresh} tradeId={participant.tradeId} />
     </div>
   );
 }

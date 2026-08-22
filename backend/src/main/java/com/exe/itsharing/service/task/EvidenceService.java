@@ -81,7 +81,7 @@ public class EvidenceService implements DtoMapping<Evidence, EvidenceDto> {
     }
     
     @Transactional
-    public void send(Long tradePostId, EvidenceDto evidenceDto, Long tradeId, Principal principal) {
+    public void send(Long tradePostId, Long tradeId, EvidenceDto evidenceDto, Principal principal) {
         validationUtils.checkPrincipal(principal);
         validationUtils.checkNotNull(evidenceDto, "EvidenceDto không được null");
         // truong hop trade chua co, kiem tra xem co vuot qua gioi han ung tuyen hay khong
@@ -108,8 +108,8 @@ public class EvidenceService implements DtoMapping<Evidence, EvidenceDto> {
 
             tradeService.updateTradeBusinessStep(
                 tradePostId, 
-                sendEvidenceAction,
                 trade.getId(),
+                sendEvidenceAction,
                 principal
             );
             
@@ -119,7 +119,7 @@ public class EvidenceService implements DtoMapping<Evidence, EvidenceDto> {
     }
 
     @Transactional
-    public void approve(Long evidenceId, boolean yesOrNo, Long tradeId, Principal principal) {
+    public void approve(Long evidenceId, Long tradeId, boolean yesOrNo, Principal principal) {
         validationUtils.checkPrincipal(principal);
         Evidence evidence = validationUtils.checkExists(evidenceId, evidenceRepository, "Evidence not found: " + evidenceId);
 
@@ -143,8 +143,8 @@ public class EvidenceService implements DtoMapping<Evidence, EvidenceDto> {
 
             tradeService.updateTradeBusinessStep(
                 safeUtils.safe(() -> tradePost.getId()), 
-                yesOrNo ? approveAction : rejectAction,
                 tradeId,
+                yesOrNo ? approveAction : rejectAction,
                 principal
             );
         } catch (Exception e) {

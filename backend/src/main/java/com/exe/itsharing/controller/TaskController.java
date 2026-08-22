@@ -37,13 +37,13 @@ public class TaskController {
     }
 
     @PostMapping("/{tradePostId}/{tradeId}")
-    public void send(@PathVariable Long tradePostId, @RequestBody TaskDto taskDto, @PathVariable Long tradeId, Principal principal) {
-        taskService.send(tradePostId, taskDto, tradeId == 0 ? null : tradeId, principal);
+    public void send(@PathVariable Long tradePostId, @PathVariable Long tradeId, @RequestBody TaskDto taskDto, Principal principal) {
+        taskService.send(tradePostId, tradeId == 0 ? null : tradeId, taskDto, principal);
     }
 
-    @PostMapping("/approve/{taskId}/{yesOrNo}/{tradeId}")
-    public void approve(@PathVariable Long taskId, @PathVariable boolean yesOrNo, @PathVariable Long tradeId, Principal principal) {
-        taskService.approve(taskId, yesOrNo, tradeId == 0 ? null : tradeId, principal);
+    @PostMapping("/approve/{taskId}/{tradeId}/{yesOrNo}")
+    public void approve(@PathVariable Long taskId, @PathVariable Long tradeId, @PathVariable boolean yesOrNo, Principal principal) {
+        taskService.approve(taskId, tradeId == 0 ? null : tradeId, yesOrNo, principal);
     }
 
 }

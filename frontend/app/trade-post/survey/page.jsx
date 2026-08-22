@@ -4,7 +4,6 @@ import React, { useState, useEffect } from 'react';
 import AppShell, { useAppShell } from '../../AppShell';
 import { tradePostsApi, evidenceApi } from '../../../src/api';
 import TradePostFormOptions from '../TradePostFormOptions';
-import TradePostActions from '../TradePostActions';
 import TradePostContactButton from '../TradePostContactButton';
 import RelatedProject from '../RelatedProject';
 
@@ -185,7 +184,7 @@ function SurveyView({ currentUser, addNotification, loadingUser }) {
       return;
     }
 
-    tradePostsApi.apply(prov.id, {
+    tradePostsApi.apply(prov.id, prov.tradeId ?? 0, {
       supporterUsername: currentUser.username,
       postId: prov.id,
       message: "Thuê dịch vụ khảo sát"
@@ -579,7 +578,6 @@ function SurveyView({ currentUser, addNotification, loadingUser }) {
                           )}
                           <TradePostContactButton tradePost={survey} currentUser={currentUser} onActionDone={handleFetchSurveyRequests} />
                         </div>
-                        <TradePostActions tradePost={survey} currentUser={currentUser} onActionDone={handleFetchSurveyRequests} />
                       </>
                     )}
                   </div>
@@ -650,7 +648,6 @@ function SurveyView({ currentUser, addNotification, loadingUser }) {
                         </button>
                         <TradePostContactButton tradePost={prov} currentUser={currentUser} onActionDone={handleFetchOffers} />
                       </div>
-                      <TradePostActions tradePost={prov} currentUser={currentUser} onActionDone={handleFetchOffers} />
                     </>
                   )}
                 </div>

@@ -390,7 +390,7 @@ public class TradeBusinessService implements DtoMapping<TradeBusiness, TradeBusi
                     .nextStep(TradeBusinessStep.COMPLETION)
                     .forPostOwner(true)
                     .build();
-                TradeBusiness consultationRequestRejected = TradeBusiness.builder()
+                TradeBusiness consultationRequestEvidenceRejected = TradeBusiness.builder()
                     .postType(TradePostType.REQUEST)
                     .tradeType(TradeType.CONSULTATION)
                     .currentStep(TradeBusinessStep.COMPLETION_PENDING)
@@ -543,7 +543,7 @@ public class TradeBusinessService implements DtoMapping<TradeBusiness, TradeBusi
                 supportOfferEvidenceSent, supportOfferEvidenceApproved, supportOfferEvidenceRejected,
                 consultationRequestApplicationSent, consultationRequestApplicationApproved, consultationRequestApplicationRejected,
                 consultationRequestTaskSent, consultationRequestTaskApproved, consultationRequestTaskRejected,
-                consultationRequestEvidenceSent, consultationRequestEvidenceApproved, consultationRequestRejected,
+                consultationRequestEvidenceSent, consultationRequestEvidenceApproved, consultationRequestEvidenceRejected,
                 consultationOfferTaskSent, consultationOfferTaskApproved, consultationOfferTaskRejected,
                 consultationOfferEvidenceSent, consultationOfferEvidenceApproved, consultationOfferEvidenceRejected,
                 collaborationRequestApplicationSent, collaborationRequestApplicationApproved, collaborationRequestApplicationRejected,
@@ -587,21 +587,25 @@ public class TradeBusinessService implements DtoMapping<TradeBusiness, TradeBusi
                     + ", step=" + currentStep + ", action=" + action + ")"));
     }
 
-    public List<TradeBusinessAction> getAvailableActions(Long tradePostId, String username) {        
+    public List<TradeBusinessAction> getAvailableActions(Long tradePostId, Principal principal) {        
         TradePost tradePost = tradePostRepository.findById(tradePostId).orElse(null);
-        if (tradePost == null) {
+        // Nếu bài đăng không tồn tại hoặc đã đóng, trả về danh sách rỗng
+        if (tradePost == null || safeUtils.orGet(tradePost.getClosed(), Boolean.TRUE) == true) {
             return List.of();
         }
-        Trade trade = safeUtils.safe(() -> tradeRepository.findByTradePost_IdAndFromUser_Username(tradePostId, username).getFirst());
-        if (trade == null) {
-            trade = safeUtils.safe(() -> tradeRepository.findByTradePost_IdAndToUser_Username(tradePostId, username).getFirst());
-        }
-        TradeBusinessStep currentStep = (trade != null) ? trade.getBusinessStep() : TradeBusinessStep.NEW;
-        boolean isPostOwner = tradePost.getUser().getUsername().equals(username);
+        String username = principal.getName();
+        // username hoặc là chủ bài đăng, hoặc là người tham gia giao dịch (người gửi yêu cầu hoặc người nhận yêu cầu)
+        Trade trade = safeUtils.orGet(
+            safeUtils.safe(() -> tradeRepository.findByTradePost_IdAndFromUser_Username(tradePostId, username).getFirst()), 
+            safeUtils.safe(() -> tradeRepository.findByTradePost_IdAndToUser_Username(tradePostId, username).getFirst())
+        );
+        
+        TradeBusinessStep currentStep = safeUtils.safe(() -> trade.getBusinessStep(), TradeBusinessStep.NEW);
+        boolean isPostOwner = validationUtils.isTradePostOwner(tradePost, principal);
         return tradeBusinessRepository.findByPostTypeAndTradeTypeAndCurrentStep(
                 tradePost.getPostType(), tradePost.getType(), currentStep)
                 .stream()
-                .filter(tb -> tb.getForPostOwner() == null || tb.getForPostOwner() == isPostOwner)
+                .filter(tb -> tb.getForPostOwner() == isPostOwner)
                 .map(TradeBusiness::getAction)
                 .toList();
     }

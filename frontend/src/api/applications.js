@@ -16,9 +16,9 @@ const applicationsApi = {
     return apiClient.post(`/application/${tradePostId}/${tradeId ?? 0}`, data);
   },
 
-  /** POST /api/application/approve/{applicationId}/{yesOrNo}/{tradeId} — Phê duyệt / từ chối đơn */
-  approve(applicationId, approve, tradeId) {
-    return apiClient.post(`/application/approve/${applicationId}/${approve}/${tradeId ?? 0}`);
+  /** POST /api/application/approve/{applicationId}/{tradeId}/{yesOrNo} — Phê duyệt / từ chối đơn */
+  approve(applicationId, tradeId, approve) {
+    return apiClient.post(`/application/approve/${applicationId}/${tradeId ?? 0}/${approve}`);
   },
 };
 

@@ -85,7 +85,7 @@ export default function TradePostActions({ tradePost, currentUser, onActionDone,
           if (apps.length === 0) { alert('Không tìm thấy đơn ứng tuyển nào.'); break; }
           const app = apps[0];
           // ApplicationId format: {applicantUsername}_{postId}
-          await applicationsApi.approve(`${app.applicantUsername}_${tradePost.id}`, true, tradeId ?? null);
+          await applicationsApi.approve(`${app.applicantUsername}_${tradePost.id}`, tradeId ?? null, true);
           break;
         }
         case 'REJECT_APPLICATION': {
@@ -93,7 +93,7 @@ export default function TradePostActions({ tradePost, currentUser, onActionDone,
           const appsR = (await applicationsApi.getByPost(tradePost.id)).data;
           if (appsR.length === 0) { alert('Không tìm thấy đơn ứng tuyển nào.'); break; }
           const appR = appsR[0];
-          await applicationsApi.approve(`${appR.applicantUsername}_${tradePost.id}`, false, tradeId ?? null);
+          await applicationsApi.approve(`${appR.applicantUsername}_${tradePost.id}`, tradeId ?? null, false);
           break;
         }
         case 'SEND_TASK': {
@@ -107,7 +107,7 @@ export default function TradePostActions({ tradePost, currentUser, onActionDone,
           const tasks = (await tasksApi.getByTradePost(tradePost.id)).data;
           if (tasks.length === 0) { alert('Không tìm thấy công việc nào.'); break; }
           const task = tasks[0];
-          await tasksApi.approve(task.id, action === 'APPROVE_TASK', tradeId ?? null);
+          await tasksApi.approve(task.id, tradeId ?? null, action === 'APPROVE_TASK');
           break;
         }
         case 'SEND_EVIDENCE': {
@@ -122,7 +122,7 @@ export default function TradePostActions({ tradePost, currentUser, onActionDone,
           if (!evs || evs.length === 0) { alert('Không tìm thấy bằng chứng nào.'); break; }
           const ev = evs[0];
           console.log('Found evidence:', ev);
-          await evidenceApi.approve(ev.id, true, tradeId ?? null);
+          await evidenceApi.approve(ev.id, tradeId ?? null, true);
           console.log('Approved evidence', ev.id);
           break;
         }
@@ -130,7 +130,7 @@ export default function TradePostActions({ tradePost, currentUser, onActionDone,
           const evsR = (await evidenceApi.getByPost(tradePost.id)).data;
           if (!evsR || evsR.length === 0) { alert('Không tìm thấy bằng chứng nào.'); break; }
           const evR = evsR[0];
-          await evidenceApi.approve(evR.id, false, tradeId ?? null);
+          await evidenceApi.approve(evR.id, tradeId ?? null, false);
           break;
         }
       }

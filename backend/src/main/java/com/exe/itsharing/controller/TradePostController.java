@@ -58,7 +58,7 @@ public class TradePostController {
     }
 
     @PostMapping
-    public TradePostDto createTradePost(@RequestBody TradePostDto tradePostDto, Principal principal) {
+    public TradePostDto Post(@RequestBody TradePostDto tradePostDto, Principal principal) {
         return tradePostService.create(tradePostDto, principal);
     }
 

@@ -4,7 +4,6 @@ import React, { useState, useEffect } from 'react';
 import AppShell, { useAppShell } from '../../AppShell';
 import { tradePostsApi, resourcesApi } from '../../../src/api';
 import TradePostFormOptions from '../TradePostFormOptions';
-import TradePostActions from '../TradePostActions';
 import TradePostContactButton from '../TradePostContactButton';
 import RelatedProject from '../RelatedProject';
 
@@ -589,7 +588,6 @@ function ResourceView({ currentUser, addNotification, loadingUser }) {
                         )}
                         <TradePostContactButton tradePost={req} currentUser={currentUser} onActionDone={handleFetchRequests} />
                       </div>
-                      <TradePostActions tradePost={req} currentUser={currentUser} onActionDone={handleFetchRequests} />
                     </>
                   )}
                 </div>
@@ -661,7 +659,6 @@ function ResourceView({ currentUser, addNotification, loadingUser }) {
                         </button>
                         <TradePostContactButton tradePost={dataset} currentUser={currentUser} onActionDone={handleFetchOffers} />
                       </div>
-                      <TradePostActions tradePost={dataset} currentUser={currentUser} onActionDone={handleFetchOffers} />
                     </>
                   )}
                 </div>

@@ -95,12 +95,16 @@ public class BillService implements DtoMapping<Bill, BillDto> {
             User from = pairs[i][0];
             User to = pairs[i][1];
 
-            Trade trade = tradeRepository.save(Trade.builder()
-                    .tradePost(post)
-                    .fromUser(from)
-                    .toUser(to)
-                    .businessStep(TradeBusinessStep.COMPLETION)
-                    .build());
+            // Tái sử dụng trade đã tồn tại (nếu có) để tránh vi phạm unique constraint
+            Trade trade = tradeRepository
+                    .findByTradePost_IdAndFromUser_UsernameAndToUser_Username(
+                            post.getId(), from.getUsername(), to.getUsername())
+                    .orElseGet(() -> tradeRepository.save(Trade.builder()
+                            .tradePost(post)
+                            .fromUser(from)
+                            .toUser(to)
+                            .businessStep(TradeBusinessStep.COMPLETION)
+                            .build()));
 
             Bill bill = billRepository.save(Bill.builder()
                     .trade(trade)

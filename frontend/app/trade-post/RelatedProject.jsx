@@ -50,9 +50,9 @@ export default function RelatedProject({ tradePost, expandable = false, compact 
       onClick={() => expandable && setExpanded(!expanded)}
     >
       <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '0.85rem', color: 'var(--primary)', fontWeight: 500 }}>
-        <Link href={`/project?id=${tradePost.projectId}`} style={{ textDecoration: 'none', color: 'inherit' }}>
+        <span>
           📌 {tradePost.projectName}
-        </Link>
+        </span>
         {tradePost.projectType && (
           <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)', fontWeight: 400 }}>
             ({tradePost.projectType})

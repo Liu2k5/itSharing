@@ -38,12 +38,12 @@ public class ApplicationController {
     }
 
     @PostMapping("/{tradePostId}/{tradeId}")
-    public void send(@PathVariable Long tradePostId, @RequestBody ApplicationDto applicationDto, @PathVariable Long tradeId, Principal principal) {
-        applicationService.send(tradePostId, applicationDto, tradeId == 0 ? null : tradeId, principal);
+    public void send(@PathVariable Long tradePostId, @PathVariable Long tradeId, @RequestBody ApplicationDto applicationDto, Principal principal) {
+        applicationService.send(tradePostId, tradeId == 0 ? null : tradeId, applicationDto, principal);
     }
 
-    @PostMapping("/approve/{applicationId}/{yesOrNo}/{tradeId}")
-    public void approve(@PathVariable ApplicationId applicationId, @PathVariable boolean yesOrNo, @PathVariable Long tradeId, Principal principal) {
-        applicationService.approve(applicationId, yesOrNo, tradeId == 0 ? null : tradeId, principal);
+    @PostMapping("/approve/{applicationId}/{tradeId}/{yesOrNo}")
+    public void approve(@PathVariable ApplicationId applicationId, @PathVariable Long tradeId, @PathVariable boolean yesOrNo, Principal principal) {
+        applicationService.approve(applicationId, tradeId == 0 ? null : tradeId, yesOrNo, principal);
     }
 }

@@ -6,10 +6,10 @@
  */
 
 export const avatarUrl = (username) =>
-  username ? `/api/user/${username}/avatar` : null;
+  username ? `/api/user/avatar/${username}` : null;
 
 export const bannerUrl = (username) =>
-  username ? `/api/user/${username}/banner` : null;
+  username ? `/api/user/banner/${username}` : null;
 
 /** URL tải tệp Resource theo id (dùng cho các tệp đã có ResourceDto) */
 export const resourceDownloadUrl = (resource) =>

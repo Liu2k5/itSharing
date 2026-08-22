@@ -100,7 +100,7 @@ public class TaskService implements DtoMapping<Task, TaskDto> {
 
 
     @Transactional
-    public void send(Long tradePostId, TaskDto taskDto, Long tradeId, Principal principal) {
+    public void send(Long tradePostId, Long tradeId, TaskDto taskDto, Principal principal) {
         validationUtils.checkPrincipal(principal);
         validationUtils.checkNotNull(taskDto, "TaskDto khong duoc null");
         // truong hop trade chua co, kiem tra xem co vuot qua gioi han ung tuyen hay khong
@@ -127,8 +127,8 @@ public class TaskService implements DtoMapping<Task, TaskDto> {
         
             tradeService.updateTradeBusinessStep(
                 tradePostId, 
-                sendTaskAction,
                 trade.getId(),
+                sendTaskAction,
                 principal
             );
         } catch (Exception e) {
@@ -137,7 +137,7 @@ public class TaskService implements DtoMapping<Task, TaskDto> {
     }
 
     @Transactional
-    public void approve(Long taskId, boolean yesOrNo, Long tradeId, Principal principal) {
+    public void approve(Long taskId, Long tradeId, boolean yesOrNo, Principal principal) {
         validationUtils.checkPrincipal(principal);
         Task task = validationUtils.checkExists(taskId, taskRepository, "Khong tim thay task voi id: " + taskId);
 
@@ -171,8 +171,8 @@ public class TaskService implements DtoMapping<Task, TaskDto> {
 
             tradeService.updateTradeBusinessStep(
                 safeUtils.safe(() -> tradePost.getId()), 
-                yesOrNo ? approveAction : rejectAction,
                 tradeId,
+                yesOrNo ? approveAction : rejectAction,
                 principal
             );
         } catch (Exception e) {
@@ -203,7 +203,7 @@ public class TaskService implements DtoMapping<Task, TaskDto> {
         } else if (user.getRole().contains(Role.MEMBER)) {
             return taskRepository.findByTrade_Id(tradeId).stream()
             .filter(task -> 
-                task.getTrade().getTradePost().getUser().getUsername().equals(user.getUsername())
+                validationUtils.isTradePostOwner(task.getTrade().getTradePost(), principal)
             ).toList();
         }
         return List.of();
@@ -229,7 +229,7 @@ public class TaskService implements DtoMapping<Task, TaskDto> {
         } else if (user.getRole().contains(Role.MEMBER)) {
             return taskRepository.findAll().stream()
             .filter(task -> 
-                task.getTrade().getTradePost().getUser().getUsername().equals(user.getUsername())
+                 validationUtils.isTradePostOwner(task.getTrade().getTradePost(), principal)
             )
             .toList();
         }
@@ -246,9 +246,8 @@ public class TaskService implements DtoMapping<Task, TaskDto> {
     public void update(Long taskId, TaskDto taskDto, Principal principal) {
         validationUtils.checkPrincipal(principal);
         Task task = validationUtils.checkExists(taskId, taskRepository, "Khong tim thay task voi id: " + taskId);
-        User user = validationUtils.checkExists(principal.getName(), userRepository, "Khong tim thay user voi ten: " + principal.getName());
-
-        if (!task.getTrade().getTradePost().getUser().getUsername().equals(user.getUsername())) {
+        
+        if (!validationUtils.isTradePostOwner(task.getTrade().getTradePost(), principal)) {
             throw new IllegalStateException("Unauthorized: User is not the owner of the task");
         }
 

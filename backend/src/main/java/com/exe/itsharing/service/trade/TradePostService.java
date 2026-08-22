@@ -1,7 +1,10 @@
 package com.exe.itsharing.service.trade;
 
 import java.security.Principal;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 import org.springframework.stereotype.Service;
@@ -419,6 +422,7 @@ public class TradePostService implements DtoMapping<TradePost, TradePostDto> {
     
             TradePost tradePost = toEntity(tradePostDto);
             tradePost.setId(null);
+            tradePost.setClosed(false);
 
             tradePostRepository.save(tradePost);
         } catch (Exception e) {
@@ -641,11 +645,29 @@ public class TradePostService implements DtoMapping<TradePost, TradePostDto> {
 
             }
 
-            
             return tradePost.getResource();
             
         } catch (Exception e) {
             throw new RuntimeException("Error during attachment download for TradePost #" + tradePostId + ": " + e.getMessage(), e);
+        }
+    }
+
+    @Transactional
+    public void closeTradePost(Long tradePostId, Principal principal) {
+        validationUtils.checkPrincipal(principal);
+        TradePost tradePost = validationUtils.checkExists(
+                tradePostId, tradePostRepository, "TradePost not found: " + tradePostId);
+        if (!validationUtils.isTradePostOwner(tradePost, principal) &&
+            !validationUtils.isAdminOrModerator(principal.getName())) {
+            throw new IllegalStateException("User " + principal.getName() + " is not authorized to close TradePost #" + tradePostId);
+        }
+        try {
+            // hoàn lại kí quỹ cho bài đăng REQUEST chưa giao dịch
+            // Đánh dấu bài đăng là đã đóng
+            tradePost.setClosed(true);
+            tradePostRepository.save(tradePost);
+        } catch (Exception e) {
+            throw new RuntimeException("Error closing TradePost #" + tradePostId + ": " + e.getMessage(), e);
         }
     }
 

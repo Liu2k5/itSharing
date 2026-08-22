@@ -107,9 +107,8 @@ public class ApplicationService implements DtoMapping<Application, ApplicationDt
                 "User not found"
         );
 
-        if (post.getUser().getUsername().equals(user.getUsername()) ||
-            user.getRole().contains(Role.ADMIN) || 
-            user.getRole().contains(Role.MODERATOR)) {
+        if (validationUtils.isTradePostOwner(post, principal) ||
+            validationUtils.isAdminOrModerator(user.getUsername())) {
             return applicationRepository.findByPost_Id(tradePostId);
         } else {
             if (user.getRole().contains(Role.MEMBER)) {
@@ -123,12 +122,12 @@ public class ApplicationService implements DtoMapping<Application, ApplicationDt
         validationUtils.checkPrincipal(principal);
         User user = validationUtils.checkExists(principal.getName(), userRepository, "User not found");
 
-        if (user.getRole().contains(Role.ADMIN) || user.getRole().contains(Role.MODERATOR)) {
+        if (validationUtils.isAdminOrModerator(user.getUsername())) {
             return applicationRepository.findAll();
         } else if (user.getRole().contains(Role.MEMBER)) {
             return applicationRepository.findByApplicant_Username(user.getUsername()).stream()
                     .filter(application -> 
-                        application.getPost().getUser().getUsername().equals(user.getUsername()) ||
+                        validationUtils.isTradePostOwner(application.getPost(), principal) ||
                         application.getApplicant().getUsername().equals(user.getUsername())
                     )
                     .toList();
@@ -137,7 +136,7 @@ public class ApplicationService implements DtoMapping<Application, ApplicationDt
     }
 
     @Transactional
-    public void send(Long tradePostId, ApplicationDto applicationDto, Long tradeId, Principal principal) {
+    public void send(Long tradePostId, Long tradeId, ApplicationDto applicationDto, Principal principal) {
         validationUtils.checkPrincipal(principal);
         validationUtils.checkNotNull(applicationDto, "Đơn ứng tuyển không được null");
         // truong hop trade chua co, kiem tra xem co vuot qua gioi han ung tuyen hay khong
@@ -166,8 +165,8 @@ public class ApplicationService implements DtoMapping<Application, ApplicationDt
 
             tradeService.updateTradeBusinessStep(
                 tradePostId, 
-                send,
                 trade.getId(),
+                send,
                 principal
             );
 
@@ -177,7 +176,7 @@ public class ApplicationService implements DtoMapping<Application, ApplicationDt
     }
 
     @Transactional
-    public void approve(ApplicationId applicationId, boolean yesOrNo, Long tradeId, Principal principal) {
+    public void approve(ApplicationId applicationId, Long tradeId, boolean yesOrNo, Principal principal) {
         validationUtils.checkPrincipal(principal);
         Application application = validationUtils.checkExists(applicationId, applicationRepository, "Application not found: " + applicationId);
 
@@ -195,8 +194,8 @@ public class ApplicationService implements DtoMapping<Application, ApplicationDt
 
             tradeService.updateTradeBusinessStep(
                 tradePost.getId(), 
-                (yesOrNo ? approveAction : rejectAction),
                 tradeId,
+                (yesOrNo ? approveAction : rejectAction),
                 principal
             );
 

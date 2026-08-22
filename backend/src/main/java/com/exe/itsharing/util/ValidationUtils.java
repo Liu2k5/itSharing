@@ -55,11 +55,17 @@ public final class ValidationUtils {
         }
     }
 
+    public boolean isTradePostOwner(TradePost tradePost, Principal principal) {
+        checkNotNull(tradePost, "TradePost not found");
+        checkPrincipal(principal);
+        return tradePost.getUser().getUsername().equals(principal.getName());
+    }
+
     /** Kiểm tra quyền sở hữu */
     public void checkTradePostOwner(TradePost tradePost, Principal principal, String message) {
         checkNotNull(tradePost, "TradePost not found");
         checkPrincipal(principal);
-        if (!tradePost.getUser().getUsername().equals(principal.getName())) {
+        if (!isTradePostOwner(tradePost, principal)) {
             throw new RuntimeException(message);
         }
     }

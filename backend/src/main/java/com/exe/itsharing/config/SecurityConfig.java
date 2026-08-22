@@ -66,8 +66,8 @@ public class SecurityConfig {
 
                 // ảnh đại diện / bìa công khai (không cần đăng nhập)
                     .requestMatchers(
-                            Urls.USER + "/*/avatar", Urls.USER + "/*/banner",
-                            Urls.API + Urls.USER + "/*/avatar", Urls.API + Urls.USER + "/*/banner"
+                            Urls.USER + "/avatar/*", Urls.USER + "/banner/*",
+                            Urls.API + Urls.USER + "/avatar/*", Urls.API + Urls.USER + "/banner/*"
                     ).permitAll()
 
                 // phạm vi quyền cho người dùng đã đăng nhập

@@ -109,10 +109,10 @@ const tradePostsApi = {
   },
 
   /**
-   * POST /api/application/{tradePostId} — Ứng tuyển / apply vào bài đăng
+   * POST /api/application/{tradePostId}/{tradeId} — Ứng tuyển / apply vào bài đăng
    */
-  apply(tradePostId, data) {
-    return apiClient.post(`/application/${tradePostId}`, data);
+  apply(tradePostId, tradeId, data) {
+    return apiClient.post(`/application/${tradePostId}/${tradeId}`, data);
   },
 
   /**

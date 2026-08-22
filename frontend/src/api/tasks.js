@@ -17,13 +17,13 @@ const tasksApi = {
   },
 
   /** POST /api/task/{tradePostId}/{tradeId} — Tạo task mới */
-  create(tradePostId, data, tradeId) {
+  create(tradePostId, tradeId, data) {
     return apiClient.post(`/task/${tradePostId}/${tradeId ?? 0}`, data);
   },
 
-  /** POST /api/task/approve/{taskId}/{yesOrNo}/{tradeId} — Phê duyệt / từ chối task */
-  approve(taskId, approve, tradeId) {
-    return apiClient.post(`/task/approve/${taskId}/${approve}/${tradeId ?? 0}`);
+  /** POST /api/task/approve/{taskId}/{tradeId}/{yesOrNo} — Phê duyệt / từ chối task */
+  approve(taskId, tradeId, approve) {
+    return apiClient.post(`/task/approve/${taskId}/${tradeId ?? 0}/${approve}`);
   },
 };
 
