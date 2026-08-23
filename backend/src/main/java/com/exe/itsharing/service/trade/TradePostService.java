@@ -2,9 +2,7 @@ package com.exe.itsharing.service.trade;
 
 import java.security.Principal;
 import java.util.ArrayList;
-import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Map;
 import java.util.Optional;
 
 import org.springframework.stereotype.Service;
@@ -481,12 +479,23 @@ public class TradePostService implements DtoMapping<TradePost, TradePostDto> {
         TradePostDto postDto = toDto(post);
         boolean isOwner = post.getUser().getUsername().equals(currentUsername);
 
-        List<Trade> trades = (post.getUser().getUsername().equals(currentUsername) ?
-            tradeRepository.findByTradePost_IdAndFromUser_Username(tradePostId, currentUsername) :
-            tradeRepository.findByTradePost_IdAndToUser_Username(tradePostId, currentUsername));
+        // Chủ bài đăng: lấy danh sách TẤT CẢ các trade đã được tạo trong bài đăng.
+        // Người tương tác: chỉ lấy các trade của chính họ (vai trò from hoặc to).
+        List<Trade> trades;
+        if (isOwner) {
+            trades = tradeRepository.findByTradePost_Id(tradePostId);
+        } else {
+            Trade unique = switch (post.getPostType()) {
+                case REQUEST -> tradeRepository.findByTradePost_IdAndToUser_Username(tradePostId, currentUsername).stream().findFirst().orElse(null);
+                case OFFER -> tradeRepository.findByTradePost_IdAndFromUser_Username(tradePostId, currentUsername).stream().findFirst().orElse(null);
+            };
+            trades = unique != null ? List.of(unique) : new ArrayList<>();
+        }
         List<TradeParticipantDto> participants = trades.stream().map(trade -> {
-            // The other participant (not the post owner)
-            User participantUser = isOwner ? trade.getToUser() : trade.getFromUser();
+            // Người còn lại trong giao dịch (không phải user hiện tại)
+            User participantUser = trade.getFromUser().getUsername().equals(currentUsername)
+                    ? trade.getToUser()
+                    : trade.getFromUser();
 
             Optional<Application> appOpt = applicationRepository.findById(
                 ApplicationId.builder()
@@ -506,7 +515,6 @@ public class TradePostService implements DtoMapping<TradePost, TradePostDto> {
                     .postId(a.getPost().getId())
                     .message(a.getMessage())
                     .price(a.getPrice())
-                    .deadline(a.getDeadline())
                     .approved(a.getApproved())
                     .createdAt(a.getCreatedAt())                    
                     .applicantFullname(a.getApplicant().getFullname())
@@ -536,7 +544,7 @@ public class TradePostService implements DtoMapping<TradePost, TradePostDto> {
                     return TaskDto.builder()
                         .id(task.getId())
                         .tradeId(task.getTrade() != null ? task.getTrade().getId() : null)
-                        .price(task.getPrice())
+                        .description(task.getDescription())
                         .deadline(task.getDeadline())
                         .approved(task.getApproved())
                         .createdAt(task.getCreatedAt())
@@ -548,6 +556,7 @@ public class TradePostService implements DtoMapping<TradePost, TradePostDto> {
                 .evidence(evidenceList.stream().map(ev -> EvidenceDto.builder()
                     .id(ev.getId())
                     .tradeId(ev.getTrade() != null ? ev.getTrade().getId() : null)
+                    .description(ev.getDescription())
                     .resourceId(ev.getResource() != null ? ev.getResource().getId() : null)
                     .approved(ev.getApproved())
                     .submittedAt(ev.getSubmittedAt())
@@ -613,7 +622,7 @@ public class TradePostService implements DtoMapping<TradePost, TradePostDto> {
             !toUsername.equals(principal.getName()) &&
             !validationUtils.isAdminOrModerator(principal.getName())
         ) {
-            throw new IllegalStateException("User " + principal.getName() + " is not authorized to download attachment for TradePost #" + tradePostId);
+            throw new RuntimeException("User " + principal.getName() + " is not authorized to download attachment for TradePost #" + tradePostId);
         }
         
         try {
@@ -625,11 +634,11 @@ public class TradePostService implements DtoMapping<TradePost, TradePostDto> {
                     .orElse(null);
                 // neu trade chua co -> tao moi trade (kèm ký quỹ cho OFFER)
                 if (trade == null) {
-                    trade = tradeService.createIfYetAndReturn(tradePostId, principal);
-
                     if (!validationUtils.hasMoreInteractions(tradePostId)) {
-                        throw new IllegalStateException("TradePost #" + tradePostId + " has reached its application limit (" + tradePost.getApplicationLimit() + "). Cannot download attachment.");
+                        throw new RuntimeException("TradePost #" + tradePostId + " has reached its application limit (" + tradePost.getApplicationLimit() + "). Cannot download attachment.");
                     }
+
+                    trade = tradeService.createIfYetAndReturn(tradePostId, principal);
                     tradePostRepository.save(tradePost);
     
                     if (trade.getBusinessStep() != TradeBusinessStep.COMPLETION) {

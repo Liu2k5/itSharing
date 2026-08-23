@@ -6,6 +6,7 @@ import com.exe.itsharing.repository.trade.TradeRepository;
 import com.exe.itsharing.repository.user.UserRepository;
 
 import java.security.Principal;
+import java.time.LocalDateTime;
 import java.util.List;
 
 import org.springframework.stereotype.Service;
@@ -65,7 +66,6 @@ public class TaskService implements DtoMapping<Task, TaskDto> {
                 .id(entity.getId())
                 .tradeId(safeUtils.safe(() -> entity.getTrade().getId()))
                 .description(entity.getDescription())
-                .price(entity.getPrice())
                 .deadline(entity.getDeadline())
                 .resource(resourceDto)
                 .approved(entity.getApproved())
@@ -86,7 +86,6 @@ public class TaskService implements DtoMapping<Task, TaskDto> {
                 .id(dto.getId())
                 .trade(trade)
                 .description(dto.getDescription())
-                .price(dto.getPrice())
                 .deadline(dto.getDeadline())
                 .resource(resource)
                 .approved(dto.getApproved())
@@ -109,7 +108,7 @@ public class TaskService implements DtoMapping<Task, TaskDto> {
         }
 
         TradeBusinessAction sendTaskAction = TradeBusinessAction.SEND_TASK;
-        List<TradeBusinessAction> allowedActions = tradeService.getAvailableActions(tradePostId, principal);
+        List<TradeBusinessAction> allowedActions = tradeService.getAvailableActions(tradePostId, tradeId, principal);
         if (!allowedActions.contains(sendTaskAction)) {
             throw new IllegalStateException("User is not allowed to send task for this trade post");
         }
@@ -123,6 +122,7 @@ public class TaskService implements DtoMapping<Task, TaskDto> {
             Task task = toEntity(taskDto);
             task.setTrade(trade);
             task.setApproved(null);
+            task.setCreatedAt(LocalDateTime.now());
             taskRepository.save(task);
         
             tradeService.updateTradeBusinessStep(
@@ -144,7 +144,7 @@ public class TaskService implements DtoMapping<Task, TaskDto> {
         TradeBusinessAction approveAction = TradeBusinessAction.APPROVE_TASK;
         TradeBusinessAction rejectAction = TradeBusinessAction.REJECT_TASK;
         TradePost tradePost = task.getTrade().getTradePost();
-        List<TradeBusinessAction> allowedActions = tradeService.getAvailableActions(tradePost.getId(), principal);
+        List<TradeBusinessAction> allowedActions = tradeService.getAvailableActions(tradePost.getId(), tradeId, principal);
         if (!allowedActions.contains(yesOrNo ? approveAction : rejectAction)) {
             throw new RuntimeException("Bạn không có quyền thực hiện hành động này");
         }
@@ -253,7 +253,6 @@ public class TaskService implements DtoMapping<Task, TaskDto> {
 
         try {
             task.setId(taskId);
-            task.setPrice(taskDto.getPrice());
             task.setDeadline(taskDto.getDeadline());
             task.setApproved(null);
             taskRepository.save(task);

@@ -53,7 +53,6 @@ public class ApplicationService implements DtoMapping<Application, ApplicationDt
                 .postId(safeUtils.safe(() -> entity.getPost().getId()))
                 .message(safeUtils.safe(() -> entity.getMessage()))
                 .price(safeUtils.safe(() -> entity.getPrice()))
-                .deadline(safeUtils.safe(() -> entity.getDeadline()))
                 .approved(safeUtils.safe(() -> entity.getApproved()))
                 .createdAt(entity.getCreatedAt())
                 .applicantFullname(safeUtils.safe(() -> entity.getApplicant().getFullname()))
@@ -80,7 +79,6 @@ public class ApplicationService implements DtoMapping<Application, ApplicationDt
                 .post(post)
                 .message(dto.getMessage())
                 .price(dto.getPrice())
-                .deadline(dto.getDeadline())
                 .approved(dto.getApproved())
                 .createdAt(dto.getCreatedAt())
                 .build();
@@ -145,7 +143,7 @@ public class ApplicationService implements DtoMapping<Application, ApplicationDt
         }
 
         TradeBusinessAction send = TradeBusinessAction.SEND_APPLICATION;
-        List<TradeBusinessAction> allowedActions = tradeService.getAvailableActions(tradePostId, principal);
+        List<TradeBusinessAction> allowedActions = tradeService.getAvailableActions(tradePostId, tradeId, principal);
         if (!allowedActions.contains(send)) {
             throw new RuntimeException("Bạn không có quyền thực hiện hành động này");
         }
@@ -183,7 +181,7 @@ public class ApplicationService implements DtoMapping<Application, ApplicationDt
         TradeBusinessAction approveAction = TradeBusinessAction.APPROVE_APPLICATION;
         TradeBusinessAction rejectAction = TradeBusinessAction.REJECT_APPLICATION;
         TradePost tradePost = application.getPost();
-        List<TradeBusinessAction> allowedActions = tradeService.getAvailableActions(tradePost.getId(), principal);
+        List<TradeBusinessAction> allowedActions = tradeService.getAvailableActions(tradePost.getId(), tradeId, principal);
         if (!allowedActions.contains(yesOrNo ? approveAction : rejectAction)) {
             throw new RuntimeException("Bạn không có quyền thực hiện hành động này");
         }

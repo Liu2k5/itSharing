@@ -39,8 +39,6 @@ public class Application implements Serializable {
 
     private Long price;
 
-    private LocalDateTime deadline;
-
     private Boolean approved;
 
     private LocalDateTime createdAt;

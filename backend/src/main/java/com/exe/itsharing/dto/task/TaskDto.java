@@ -19,7 +19,6 @@ public class TaskDto {
     private Long id;
     private Long tradeId;
     private String description;
-    private Long price;
     private LocalDateTime deadline;
     private ResourceDto resource;
     private Boolean approved;

@@ -18,7 +18,6 @@ public class ApplicationDto {
     private Long postId;
     private String message;
     private Long price;
-    private LocalDateTime deadline;
     private Boolean approved;
     private LocalDateTime createdAt;
 

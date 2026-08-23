@@ -5,7 +5,6 @@ import java.security.Principal;
 import java.util.List;
 
 import java.util.Map;
-import java.util.stream.Collectors;
 
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -73,17 +72,9 @@ public class TradePostController {
     }
 
     @GetMapping("/{id}/available-actions")
-    public List<TradeBusinessAction> getAvailableActions(@PathVariable Long id, Principal principal) {
-        return tradeService.getAvailableActions(id, principal);
-    }
-
-    @GetMapping("/available-actions/batch")
-    public Map<Long, List<TradeBusinessAction>> getAvailableActionsBatch(@RequestParam List<Long> ids, Principal principal) {
-        return ids.stream()
-                .collect(Collectors.toMap(
-                    id -> id,
-                    id -> tradeService.getAvailableActions(id, principal)
-                ));
+    public List<TradeBusinessAction> getAvailableActions(@PathVariable Long id,
+            @RequestParam(required = false) Long tradeId, Principal principal) {
+        return tradeService.getAvailableActions(id, tradeId, principal);
     }
 
     /** POST /api/trade-post/{id}/connect-conversation — Tạo + liên kết cuộc trò chuyện */

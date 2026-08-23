@@ -13,9 +13,8 @@ import { tasksApi, resourcesApi } from '../../../src/api';
  *   onCancel    - function (tùy chọn) — gọi khi hủy
  *   submitLabel - string (tùy chọn) — nhãn nút gửi, mặc định "Gửi"
  */
-export default function SendTaskForm({ tradePostId, tradeId = null, onSuccess, onCancel, submitLabel = 'Gửi' }) {
+export default function SendTaskForm({ tradePostId, tradeId, onSuccess, onCancel, submitLabel = 'Gửi' }) {
   const [description, setDescription] = useState('');
-  const [price, setPrice] = useState('');
   const [deadline, setDeadline] = useState('');
   const [file, setFile] = useState(null);
   const [submitting, setSubmitting] = useState(false);
@@ -32,12 +31,11 @@ export default function SendTaskForm({ tradePostId, tradeId = null, onSuccess, o
         const uploadRes = await resourcesApi.upload(file, 'TASK');
         resourceData = uploadRes.data;
       }
-      await tasksApi.create(tradePostId, {
+      await tasksApi.create(tradePostId, tradeId, {
         description: description.trim(),
-        price: price ? Number(price) : undefined,
         deadline: deadline ? new Date(deadline).toISOString() : undefined,
         resource: resourceData ? { id: resourceData.id } : undefined,
-      }, tradeId ?? null);
+      });
       onSuccess?.();
     } catch (err) {
       setError(err.response?.data?.message || err.message);
@@ -69,10 +67,8 @@ export default function SendTaskForm({ tradePostId, tradeId = null, onSuccess, o
           required
         />
         <div style={{ display: 'flex', gap: '8px' }}>
-          <input type="number" placeholder="Giá (Pts)" value={price} onChange={e => setPrice(e.target.value)}
-            style={inputStyle} min="0" />
           <input type="date" placeholder="Hạn chót" value={deadline} onChange={e => setDeadline(e.target.value)}
-            style={inputStyle} />
+            style={{ ...inputStyle, maxWidth: '180px' }} />
         </div>
         <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
           <label style={{ padding: '6px 12px', fontSize: '0.8rem', cursor: 'pointer', background: 'rgba(99,102,241,0.1)', color: 'var(--primary)', border: '1px solid rgba(99,102,241,0.3)', borderRadius: '6px' }}>

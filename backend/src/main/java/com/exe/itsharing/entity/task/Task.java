@@ -35,8 +35,6 @@ public class Task implements Serializable {
 
     private String description;
 
-    private Long price;
-
     private LocalDateTime deadline;
 
     @OneToOne(cascade = CascadeType.ALL)

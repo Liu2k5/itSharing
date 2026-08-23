@@ -94,10 +94,34 @@ public class TradeBusinessService implements DtoMapping<TradeBusiness, TradeBusi
                 //         .build();
 
 
-                TradeBusiness surveyOfferTaskSent = TradeBusiness.builder()
+                TradeBusiness surveyOfferApplicationSent = TradeBusiness.builder()
                     .postType(TradePostType.OFFER)
                     .tradeType(TradeType.SURVEY)
                     .currentStep(TradeBusinessStep.NEW)
+                    .action(TradeBusinessAction.SEND_APPLICATION)
+                    .nextStep(TradeBusinessStep.APPLICATION_PENDING)
+                    .forPostOwner(false)
+                    .build();
+                TradeBusiness surveyOfferApplicationApproved = TradeBusiness.builder()
+                    .postType(TradePostType.OFFER)
+                    .tradeType(TradeType.SURVEY)
+                    .currentStep(TradeBusinessStep.APPLICATION_PENDING)
+                    .action(TradeBusinessAction.APPROVE_APPLICATION)
+                    .nextStep(TradeBusinessStep.APPLICATION)
+                    .forPostOwner(true)
+                    .build();
+                TradeBusiness surveyOfferApplicationRejected = TradeBusiness.builder()
+                    .postType(TradePostType.OFFER)
+                    .tradeType(TradeType.SURVEY)
+                    .currentStep(TradeBusinessStep.APPLICATION_PENDING)
+                    .action(TradeBusinessAction.REJECT_APPLICATION)
+                    .nextStep(TradeBusinessStep.NEW)
+                    .forPostOwner(true)
+                    .build();
+                TradeBusiness surveyOfferTaskSent = TradeBusiness.builder()
+                    .postType(TradePostType.OFFER)
+                    .tradeType(TradeType.SURVEY)
+                    .currentStep(TradeBusinessStep.APPLICATION)
                     .action(TradeBusinessAction.SEND_TASK)
                     .nextStep(TradeBusinessStep.TASK_PENDING)
                     .forPostOwner(false)
@@ -276,10 +300,34 @@ public class TradeBusinessService implements DtoMapping<TradeBusiness, TradeBusi
                     .build();
 
 
-                TradeBusiness supportOfferTaskSent = TradeBusiness.builder()
+                TradeBusiness supportOfferApplicationSent = TradeBusiness.builder()
                     .postType(TradePostType.OFFER)
                     .tradeType(TradeType.SUPPORT)
                     .currentStep(TradeBusinessStep.NEW)
+                    .action(TradeBusinessAction.SEND_APPLICATION)
+                    .nextStep(TradeBusinessStep.APPLICATION_PENDING)
+                    .forPostOwner(false)
+                    .build();
+                TradeBusiness supportOfferApplicationApproved = TradeBusiness.builder()
+                    .postType(TradePostType.OFFER)
+                    .tradeType(TradeType.SUPPORT)
+                    .currentStep(TradeBusinessStep.APPLICATION_PENDING)
+                    .action(TradeBusinessAction.APPROVE_APPLICATION)
+                    .nextStep(TradeBusinessStep.APPLICATION)
+                    .forPostOwner(true)
+                    .build();
+                TradeBusiness supportOfferApplicationRejected = TradeBusiness.builder()
+                    .postType(TradePostType.OFFER)
+                    .tradeType(TradeType.SUPPORT)
+                    .currentStep(TradeBusinessStep.APPLICATION_PENDING)
+                    .action(TradeBusinessAction.REJECT_APPLICATION)
+                    .nextStep(TradeBusinessStep.NEW)
+                    .forPostOwner(true)
+                    .build();
+                TradeBusiness supportOfferTaskSent = TradeBusiness.builder()
+                    .postType(TradePostType.OFFER)
+                    .tradeType(TradeType.SUPPORT)
+                    .currentStep(TradeBusinessStep.APPLICATION)
                     .action(TradeBusinessAction.SEND_TASK)
                     .nextStep(TradeBusinessStep.TASK_PENDING)
                     .forPostOwner(false)
@@ -400,10 +448,34 @@ public class TradeBusinessService implements DtoMapping<TradeBusiness, TradeBusi
                     .build();
 
 
-                TradeBusiness consultationOfferTaskSent = TradeBusiness.builder()
+                TradeBusiness consultationOfferApplicationSent = TradeBusiness.builder()
                     .postType(TradePostType.OFFER)
                     .tradeType(TradeType.CONSULTATION)
                     .currentStep(TradeBusinessStep.NEW)
+                    .action(TradeBusinessAction.SEND_APPLICATION)
+                    .nextStep(TradeBusinessStep.APPLICATION_PENDING)
+                    .forPostOwner(false)
+                    .build();
+                TradeBusiness consultationOfferApplicationApproved = TradeBusiness.builder()
+                    .postType(TradePostType.OFFER)
+                    .tradeType(TradeType.CONSULTATION)
+                    .currentStep(TradeBusinessStep.APPLICATION_PENDING)
+                    .action(TradeBusinessAction.APPROVE_APPLICATION)
+                    .nextStep(TradeBusinessStep.APPLICATION)
+                    .forPostOwner(true)
+                    .build();
+                TradeBusiness consultationOfferApplicationRejected = TradeBusiness.builder()
+                    .postType(TradePostType.OFFER)
+                    .tradeType(TradeType.CONSULTATION)
+                    .currentStep(TradeBusinessStep.APPLICATION_PENDING)
+                    .action(TradeBusinessAction.REJECT_APPLICATION)
+                    .nextStep(TradeBusinessStep.NEW)
+                    .forPostOwner(true)
+                    .build();
+                TradeBusiness consultationOfferTaskSent = TradeBusiness.builder()
+                    .postType(TradePostType.OFFER)
+                    .tradeType(TradeType.CONSULTATION)
+                    .currentStep(TradeBusinessStep.APPLICATION)
                     .action(TradeBusinessAction.SEND_TASK)
                     .nextStep(TradeBusinessStep.TASK_PENDING)
                     .forPostOwner(false)
@@ -500,10 +572,34 @@ public class TradeBusinessService implements DtoMapping<TradeBusiness, TradeBusi
                     .build();
 
 
-                TradeBusiness collaborationOfferTaskSent = TradeBusiness.builder()
+                TradeBusiness collaborationOfferApplicationSent = TradeBusiness.builder()
                     .postType(TradePostType.OFFER)
                     .tradeType(TradeType.COLLABORATION)
                     .currentStep(TradeBusinessStep.NEW)
+                    .action(TradeBusinessAction.SEND_APPLICATION)
+                    .nextStep(TradeBusinessStep.APPLICATION_PENDING)
+                    .forPostOwner(false)
+                    .build();
+                TradeBusiness collaborationOfferApplicationApproved = TradeBusiness.builder()
+                    .postType(TradePostType.OFFER)
+                    .tradeType(TradeType.COLLABORATION)
+                    .currentStep(TradeBusinessStep.APPLICATION_PENDING)
+                    .action(TradeBusinessAction.APPROVE_APPLICATION)
+                    .nextStep(TradeBusinessStep.APPLICATION)
+                    .forPostOwner(true)
+                    .build();
+                TradeBusiness collaborationOfferApplicationRejected = TradeBusiness.builder()
+                    .postType(TradePostType.OFFER)
+                    .tradeType(TradeType.COLLABORATION)
+                    .currentStep(TradeBusinessStep.APPLICATION_PENDING)
+                    .action(TradeBusinessAction.REJECT_APPLICATION)
+                    .nextStep(TradeBusinessStep.NEW)
+                    .forPostOwner(true)
+                    .build();
+                TradeBusiness collaborationOfferTaskSent = TradeBusiness.builder()
+                    .postType(TradePostType.OFFER)
+                    .tradeType(TradeType.COLLABORATION)
+                    .currentStep(TradeBusinessStep.APPLICATION)
                     .action(TradeBusinessAction.SEND_TASK)
                     .nextStep(TradeBusinessStep.COMPLETION_PENDING)
                     .forPostOwner(false)
@@ -531,6 +627,7 @@ public class TradeBusinessService implements DtoMapping<TradeBusiness, TradeBusi
             tradeBusinessRepository.saveAll(List.of(
                 surveyRequestEvidenceSent, 
                 // surveyRequestEvidenceApproved, surveyRequestEvidenceRejected,
+                surveyOfferApplicationSent, surveyOfferApplicationApproved, surveyOfferApplicationRejected,
                 surveyOfferTaskSent, surveyOfferTaskApproved, surveyOfferTaskRejected,
                 surveyOfferEvidenceSent, surveyOfferEvidenceApproved, surveyOfferEvidenceRejected,
                 resourceRequestApplicationSent, resourceRequestApplicationApproved, resourceRequestApplicationRejected,
@@ -539,15 +636,18 @@ public class TradeBusinessService implements DtoMapping<TradeBusiness, TradeBusi
                 supportRequestApplicationSent, supportRequestApplicationApproved, supportRequestApplicationRejected,
                 supportRequestTaskSent, supportRequestTaskApproved, supportRequestTaskRejected,
                 supportRequestEvidenceSent, supportRequestEvidenceApproved, supportRequestEvidenceRejected,
+                supportOfferApplicationSent, supportOfferApplicationApproved, supportOfferApplicationRejected,
                 supportOfferTaskSent, supportOfferTaskApproved, supportOfferTaskRejected,
                 supportOfferEvidenceSent, supportOfferEvidenceApproved, supportOfferEvidenceRejected,
                 consultationRequestApplicationSent, consultationRequestApplicationApproved, consultationRequestApplicationRejected,
                 consultationRequestTaskSent, consultationRequestTaskApproved, consultationRequestTaskRejected,
                 consultationRequestEvidenceSent, consultationRequestEvidenceApproved, consultationRequestEvidenceRejected,
+                consultationOfferApplicationSent, consultationOfferApplicationApproved, consultationOfferApplicationRejected,
                 consultationOfferTaskSent, consultationOfferTaskApproved, consultationOfferTaskRejected,
                 consultationOfferEvidenceSent, consultationOfferEvidenceApproved, consultationOfferEvidenceRejected,
                 collaborationRequestApplicationSent, collaborationRequestApplicationApproved, collaborationRequestApplicationRejected,
                 collaborationRequestTaskSent, collaborationRequestTaskApproved, collaborationRequestTaskRejected,
+                collaborationOfferApplicationSent, collaborationOfferApplicationApproved, collaborationOfferApplicationRejected,
                 collaborationOfferTaskSent, collaborationOfferTaskApproved, collaborationOfferTaskRejected
             ));
         }
@@ -587,20 +687,47 @@ public class TradeBusinessService implements DtoMapping<TradeBusiness, TradeBusi
                     + ", step=" + currentStep + ", action=" + action + ")"));
     }
 
-    public List<TradeBusinessAction> getAvailableActions(Long tradePostId, Principal principal) {        
+    public List<TradeBusinessAction> getAvailableActions(Long tradePostId, Principal principal) {
+        return getAvailableActions(tradePostId, null, principal);
+    }
+
+    /**
+     * Lấy danh sách hành động nghiệp vụ được phép cho một bài đăng.
+     *
+     * Nếu truyền tradeId, các hành động được tính theo businessStep của ĐÚNG giao dịch đó —
+     * quan trọng khi chủ bài đăng có nhiều hơn 1 giao dịch (nhiều người tham gia) trên cùng
+     * một bài đăng, mỗi thẻ người tham gia phải hiển thị nút theo trạng thái riêng của nó.
+     * Nếu tradeId = null, dùng giao dịch đầu tiên của user hiện tại (hành vi cũ) — dùng cho
+     * nút hành động ở cấp bài đăng, trước khi trade được tạo.
+     */
+    public List<TradeBusinessAction> getAvailableActions(Long tradePostId, Long tradeId, Principal principal) {
+        validationUtils.checkPrincipal(principal);
+
         TradePost tradePost = tradePostRepository.findById(tradePostId).orElse(null);
         // Nếu bài đăng không tồn tại hoặc đã đóng, trả về danh sách rỗng
         if (tradePost == null || safeUtils.orGet(tradePost.getClosed(), Boolean.TRUE) == true) {
             return List.of();
         }
-        String username = principal.getName();
-        // username hoặc là chủ bài đăng, hoặc là người tham gia giao dịch (người gửi yêu cầu hoặc người nhận yêu cầu)
-        Trade trade = safeUtils.orGet(
-            safeUtils.safe(() -> tradeRepository.findByTradePost_IdAndFromUser_Username(tradePostId, username).getFirst()), 
-            safeUtils.safe(() -> tradeRepository.findByTradePost_IdAndToUser_Username(tradePostId, username).getFirst())
-        );
-        
-        TradeBusinessStep currentStep = safeUtils.safe(() -> trade.getBusinessStep(), TradeBusinessStep.NEW);
+
+        Trade trade = null;
+        if (tradeId != null) {
+            trade = tradeRepository.findById(tradeId).orElse(null);
+            // Đảm bảo trade thuộc đúng bài đăng này
+            if (trade != null && !tradePostId.equals(trade.getTradePost().getId())) {
+                trade = null;
+            }
+        }
+        if (trade == null) {
+            String username = principal.getName();
+            // username hoặc là chủ bài đăng, hoặc là người tham gia giao dịch (người gửi yêu cầu hoặc người nhận yêu cầu)
+            trade = safeUtils.orGet(
+                safeUtils.safe(() -> tradeRepository.findByTradePost_IdAndFromUser_Username(tradePostId, username).getFirst()),
+                safeUtils.safe(() -> tradeRepository.findByTradePost_IdAndToUser_Username(tradePostId, username).getFirst())
+            );
+        }
+
+        Trade resolvedTrade = trade;
+        TradeBusinessStep currentStep = safeUtils.safe(() -> resolvedTrade.getBusinessStep(), TradeBusinessStep.NEW);
         boolean isPostOwner = validationUtils.isTradePostOwner(tradePost, principal);
         return tradeBusinessRepository.findByPostTypeAndTradeTypeAndCurrentStep(
                 tradePost.getPostType(), tradePost.getType(), currentStep)

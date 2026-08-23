@@ -71,7 +71,7 @@ function DetailView() {
 
   if (!detail) return null;
 
-  const { tradePost, participants, isOwner } = detail;
+  const { tradePost, participants } = detail;
 
   return (
     <div style={{ padding: '30px', maxWidth: '900px', margin: '0 auto' }}>
@@ -117,16 +117,18 @@ function DetailView() {
             }}></div>
           </div>
         </div>
-      </div>
-
       {/* TradePostActions đặt BÊN NGOÀI chi tiết tiến độ trade —
           hiển thị cho cả chủ bài lẫn người tương tác, kể cả khi trade chưa được tạo */}
-      <TradePostActions
-        tradePost={{ id: tradePost.id, username: tradePost.username }}
-        currentUser={currentUser}
-        onActionDone={fetchDetail}
-        tradeId={myTradeId}
-      />
+      {myTradeId == null && myTradeId == undefined && 
+        <TradePostActions
+          tradePost={{ id: tradePost.id, username: tradePost.username }}
+          currentUser={currentUser}
+          onActionDone={fetchDetail}
+          tradeId={myTradeId}
+        />
+      }
+      </div>
+
 
       {/* Danh sách người tham gia */}
       <h2 style={{ fontSize: '1.3rem', marginBottom: '16px' }}>
@@ -143,8 +145,8 @@ function DetailView() {
             <ParticipantCard
               key={p.tradeId}
               participant={p}
-              isOwner={isOwner}
               tradePostId={tradePost.id}
+              tradePostUsername={tradePost.username}
               currentUser={currentUser}
               onRefresh={fetchDetail}
               actionLoading={actionLoading}
@@ -157,8 +159,20 @@ function DetailView() {
   );
 }
 
-function ParticipantCard({ participant, isOwner, tradePostId, currentUser, onRefresh, actionLoading, setActionLoading }) {
+function ParticipantCard({ participant, tradePostId, tradePostUsername, currentUser, onRefresh, actionLoading, setActionLoading }) {
   const [showSendTask, setShowSendTask] = useState(false);
+  const [availableActions, setAvailableActions] = useState([]);
+
+  // Lấy danh sách hành động được phép từ backend (getAvailableActions)
+  // để quy định việc hiển thị các nút thao tác trong thẻ người tham gia.
+  useEffect(() => {
+    if (!tradePostId) return;
+    tradePostsApi.getAvailableActions(tradePostId)
+      .then(res => setAvailableActions(res.data || []))
+      .catch(() => setAvailableActions([]));
+  }, [tradePostId, participant.businessStep]);
+
+  const hasAction = (action) => availableActions.includes(action);
 
   const handleApproveApplication = async () => {
     if (!window.confirm(`Duyệt đơn ứng tuyển của @${participant.username}?`)) return;
@@ -229,7 +243,6 @@ function ParticipantCard({ participant, isOwner, tradePostId, currentUser, onRef
     }
   };
 
-  const isMe = currentUser?.username === participant.username;
   const isLoading = (key) => actionLoading === key;
 
   return (
@@ -253,28 +266,15 @@ function ParticipantCard({ participant, isOwner, tradePostId, currentUser, onRef
       {participant.application && (
         <div style={{ marginBottom: '12px', padding: '12px', background: 'rgba(255,255,255,0.02)', borderRadius: '8px', border: '1px solid var(--border-subtle)' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '8px' }}>
+            <div style={{ fontWeight: 600, marginBottom: '4px', fontSize: '0.9rem' }}>📋 Đơn ứng tuyển</div>
             <div>
-              <div style={{ fontWeight: 600, marginBottom: '4px', fontSize: '0.9rem' }}>📋 Đơn ứng tuyển</div>
               <p style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', margin: 0 }}>{participant.application.message || 'Không có lời nhắn'}</p>
+              {participant.application.price != null && (
+                <span style={{ fontSize: '0.8rem', color: 'var(--primary)', fontWeight: 600 }}>💰 {participant.application.price} Pts</span>
+              )}
               {participant.application.createdAt && (
                 <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>📅 {new Date(participant.application.createdAt).toLocaleDateString('vi-VN')}</span>
               )}
-            </div>
-            <div style={{ display: 'flex', gap: '6px', flexShrink: 0 }}>
-              {participant.application.approved === null && isOwner && (
-                <>
-                  <button className="btn btn-sm" style={{ background: 'rgba(34, 197, 94, 0.15)', color: '#22c55e', border: '1px solid rgba(34, 197, 94, 0.3)', fontSize: '0.75rem' }}
-                    onClick={handleApproveApplication} disabled={isLoading(`approve-app-${participant.tradeId}`)}>
-                    {isLoading(`approve-app-${participant.tradeId}`) ? '⏳...' : '✅ Duyệt'}
-                  </button>
-                  <button className="btn btn-sm" style={{ background: 'rgba(239, 68, 68, 0.1)', color: '#ef4444', border: '1px solid rgba(239, 68, 68, 0.2)', fontSize: '0.75rem' }}
-                    onClick={handleRejectApplication} disabled={isLoading(`reject-app-${participant.tradeId}`)}>
-                    {isLoading(`reject-app-${participant.tradeId}`) ? '⏳...' : '❌ Từ chối'}
-                  </button>
-                </>
-              )}
-              {participant.application.approved === true && <span className="badge badge-success" style={{ fontSize: '0.7rem' }}>✅ Đã duyệt</span>}
-              {participant.application.approved === false && <span className="badge" style={{ background: 'rgba(239, 68, 68, 0.1)', color: '#ef4444', fontSize: '0.7rem' }}>❌ Đã từ chối</span>}
             </div>
           </div>
         </div>
@@ -290,15 +290,19 @@ function ParticipantCard({ participant, isOwner, tradePostId, currentUser, onRef
                 <div style={{ fontSize: '0.85rem', color: 'var(--text-secondary)' }}>
                   #{task.id} {task.approved === true && <span className="badge badge-success" style={{ fontSize: '0.6rem', marginLeft: '4px' }}>✅</span>}
                   {task.approved === false && <span className="badge" style={{ background: 'rgba(239, 68, 68, 0.1)', color: '#ef4444', fontSize: '0.6rem', marginLeft: '4px' }}>❌</span>}
-                  {task.createdAt && <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)', marginLeft: '8px' }}>📅 {new Date(task.createdAt).toLocaleDateString('vi-VN')}</span>}
+                  {task.createdAt && <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)', marginLeft: '8px' }}>� Tạo: {new Date(task.createdAt).toLocaleString('vi-VN')}</span>}
                 </div>
-                {task.approved === null && (isOwner || isMe) && (
-                  <button className="btn btn-sm" style={{ background: 'rgba(34, 197, 94, 0.15)', color: '#22c55e', border: '1px solid rgba(34, 197, 94, 0.3)', fontSize: '0.7rem' }}
-                    onClick={() => handleApproveTask(task.id)} disabled={isLoading(`approve-task-${task.id}`)}>
-                    {isLoading(`approve-task-${task.id}`) ? '⏳...' : '✅ Duyệt'}
-                  </button>
-                )}
               </div>
+              {/* Mô tả công việc */}
+              {task.description && (
+                <p style={{ margin: '8px 0 4px', fontSize: '0.85rem', color: 'var(--text-secondary)', lineHeight: '1.5' }}>{task.description}</p>
+              )}
+              {/* Hạn chót */}
+              {task.deadline && (
+                <div style={{ display: 'flex', gap: '12px', flexWrap: 'wrap', fontSize: '0.8rem', color: 'var(--text-muted)', marginBottom: '4px' }}>
+                  <span>⏰ Hạn: {new Date(task.deadline).toLocaleString('vi-VN')}</span>
+                </div>
+              )}
               {/* File đính kèm */}
               {task.resource && (
                 <div style={{ marginTop: '6px', fontSize: '0.8rem', color: 'var(--text-muted)', display: 'flex', alignItems: 'center', gap: '8px', padding: '6px 8px', background: 'rgba(99,102,241,0.05)', borderRadius: '4px' }}>
@@ -326,15 +330,13 @@ function ParticipantCard({ participant, isOwner, tradePostId, currentUser, onRef
                 <div style={{ fontSize: '0.85rem', color: 'var(--text-secondary)' }}>
                   #{ev.id} {ev.approved === true && <span className="badge badge-success" style={{ fontSize: '0.6rem', marginLeft: '4px' }}>✅</span>}
                   {ev.approved === false && <span className="badge" style={{ background: 'rgba(239, 68, 68, 0.1)', color: '#ef4444', fontSize: '0.6rem', marginLeft: '4px' }}>❌</span>}
-                  {ev.submittedAt && <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)', marginLeft: '8px' }}>📅 {new Date(ev.submittedAt).toLocaleDateString('vi-VN')}</span>}
+                  {ev.submittedAt && <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)', marginLeft: '8px' }}>� Nộp: {new Date(ev.submittedAt).toLocaleString('vi-VN')}</span>}
                 </div>
-                {ev.approved === null && (isOwner || isMe) && (
-                  <button className="btn btn-sm" style={{ background: 'rgba(34, 197, 94, 0.15)', color: '#22c55e', border: '1px solid rgba(34, 197, 94, 0.3)', fontSize: '0.7rem' }}
-                    onClick={() => handleApproveEvidence(ev.id)} disabled={isLoading(`approve-evidence-${ev.id}`)}>
-                    {isLoading(`approve-evidence-${ev.id}`) ? '⏳...' : '✅ Duyệt'}
-                  </button>
-                )}
               </div>
+              {/* Mô tả bằng chứng */}
+              {ev.description && (
+                <p style={{ margin: '8px 0 4px', fontSize: '0.85rem', color: 'var(--text-secondary)', lineHeight: '1.5' }}>{ev.description}</p>
+              )}
               {/* File đính kèm */}
               {ev.resourceId && (
                 <div style={{ marginTop: '6px', fontSize: '0.8rem', color: 'var(--text-muted)', display: 'flex', alignItems: 'center', gap: '8px', padding: '6px 8px', background: 'rgba(99,102,241,0.05)', borderRadius: '4px' }}>
@@ -351,14 +353,6 @@ function ParticipantCard({ participant, isOwner, tradePostId, currentUser, onRef
         </div>
       )}
 
-      {/* Action buttons */}
-      <div style={{ display: 'flex', gap: '8px', justifyContent: 'flex-end', borderTop: '1px solid var(--border-subtle)', paddingTop: '12px', marginTop: '12px' }}>
-        {isOwner && (
-          <button className="btn btn-sm btn-primary" onClick={() => setShowSendTask(true)} style={{ fontSize: '0.8rem' }}>
-            📤 Giao việc
-          </button>
-        )}
-      </div>
       {showSendTask && (
         <SendTaskForm
           tradePostId={tradePostId}
@@ -367,6 +361,18 @@ function ParticipantCard({ participant, isOwner, tradePostId, currentUser, onRef
           onCancel={() => setShowSendTask(false)}
         />
       )}
+
+      {/* TradePostActions bên trong thẻ người tham gia — nút nghiệp vụ theo getAvailableActions,
+          scope theo đúng trade của thẻ này (chủ bài có thể có nhiều hơn 1 trade) */}
+      <TradePostActions
+        tradePost={{ id: tradePostId, username: tradePostUsername }}
+        currentUser={currentUser}
+        onActionDone={onRefresh}
+        tradeId={participant.tradeId}
+        application={participant.application}
+        tasks={participant.tasks}
+        evidence={participant.evidence}
+      />
     </div>
   );
 }

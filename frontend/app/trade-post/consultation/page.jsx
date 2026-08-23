@@ -55,7 +55,6 @@ function ConsultationView({ currentUser, addNotification, loadingUser }) {
 
   // New Offer Form States
   const [provRole, setProvRole] = useState('Senior Advisor');
-  const [provSkills, setProvSkills] = useState('');
   const [provBio, setProvBio] = useState('');
   const [provCost, setProvCost] = useState(500);
   const [offerSkillIds, setOfferSkillIds] = useState([]);
@@ -107,7 +106,7 @@ function ConsultationView({ currentUser, addNotification, loadingUser }) {
 
     tradePostsApi.create({
       title: provRole,
-      content: `Skills: ${provSkills} | Bio: ${provBio}`,
+      content: provBio,
       price: parseInt(provCost),
       applicationLimit: 1,
       postType: "OFFER",
@@ -128,7 +127,6 @@ function ConsultationView({ currentUser, addNotification, loadingUser }) {
       handleFetchOffers();
 
       setProvRole('Senior Advisor');
-      setProvSkills('');
       setProvBio('');
       setProvCost(500);
       setShowOfferForm(false);
@@ -196,27 +194,7 @@ function ConsultationView({ currentUser, addNotification, loadingUser }) {
     });
   };
 
-  // Helper to parse support Offers (offers)
-  const parseConsultantOffer = (content) => {
-    let parsedSkills = ["System Design", "React Lead"];
-    let bio = content || "";
-
-    if (content && content.includes("Skills:") && content.includes("Bio:")) {
-      try {
-        const parts = content.split(" | ");
-        for (const part of parts) {
-          if (part.startsWith("Skills: ")) {
-            const skillsStr = part.replace("Skills: ", "");
-            parsedSkills = skillsStr.split(",").map(s => s.trim()).filter(s => s !== "");
-          }
-          else if (part.startsWith("Bio: ")) bio = part.replace("Bio: ", "");
-        }
-      } catch (e) {
-        console.error(e);
-      }
-    }
-    return { skills: parsedSkills, bio };
-  };
+  // (Đã bỏ hàm parse — hiển thị trực tiếp từ content và skillName)
 
   if (loadingUser) {
     return (
@@ -334,17 +312,6 @@ function ConsultationView({ currentUser, addNotification, loadingUser }) {
                   required 
                 />
               </div>
-            </div>
-
-            <div style={{ marginBottom: '16px' }}>
-              <label>Kỹ năng bổ trợ (phân cách bằng dấu phẩy)</label>
-              <input 
-                type="text" 
-                placeholder="Kubernetes, System Design, React Performance" 
-                value={provSkills} 
-                onChange={(e) => setProvSkills(e.target.value)} 
-                required 
-              />
             </div>
 
             <div style={{ marginBottom: '20px' }}>
@@ -484,7 +451,7 @@ function ConsultationView({ currentUser, addNotification, loadingUser }) {
       ) : (
         <div className="trade-post-grid">
           {consultationOffers.map((dev) => {
-            const { skills: sk, bio: b } = parseConsultantOffer(dev.content);
+            const devSkills = dev.skillName || [];
             return (
               <div key={dev.id} className="glass-panel" style={{ padding: '24px', display: 'flex', flexDirection: 'column', minHeight: '280px' }}>
                 {/* 1. Badges */}
@@ -496,7 +463,7 @@ function ConsultationView({ currentUser, addNotification, loadingUser }) {
                 {/* 2. Price + Skills */}
                 <div style={{ display: 'flex', gap: '12px', alignItems: 'center', marginBottom: '10px', flexWrap: 'wrap' }}>
                   <span style={{ fontSize: '1rem', fontWeight: 'bold', color: 'var(--primary)' }}>{dev.price} Pts</span>
-                  {sk.map((skill, idx) => (
+                  {devSkills.map((skill, idx) => (
                     <span key={idx} className="badge badge-secondary" style={{ fontSize: '0.65rem' }}>{skill}</span>
                   ))}
                 </div>
@@ -515,7 +482,7 @@ function ConsultationView({ currentUser, addNotification, loadingUser }) {
                 <RelatedProject tradePost={dev} expandable />
 
                 {/* 5. Content */}
-                <div style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', marginBottom: '12px', lineHeight: '1.5', flex: 1 }}>{b}</div>
+                <div style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', marginBottom: '12px', lineHeight: '1.5', flex: 1 }}>{dev.content}</div>
 
                 {/* 6. Footer */}
                 <div style={{ borderTop: '1px solid var(--border-subtle)', paddingTop: '12px', marginTop: 'auto' }}>

@@ -49,7 +49,6 @@ function ResourceView({ currentUser, addNotification, loadingUser }) {
   // Upload (Offer) Form States
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
-  const [format, setFormat] = useState('JSON');
   const [pointsCost, setPointsCost] = useState(100);
   const [maxDownloads, setMaxDownloads] = useState(10);
   const [uploading, setUploading] = useState(false);
@@ -86,11 +85,9 @@ function ResourceView({ currentUser, addNotification, loadingUser }) {
       const uploadedResource = uploadRes.data;
 
       // 2. Tạo bài đăng OFFER + RESOURCE, liên kết với file đã upload
-      // Kích thước hiển thị lấy từ kích thước thực của tệp
-      const actualSize = formatFileSize(selectedFile.size);
       const postData = {
         title,
-        content: `Format: ${format} | Size: ${actualSize} | Desc: ${description}`,
+        content: description,
         price: parseInt(pointsCost),
         applicationLimit: parseInt(maxDownloads) || 1,
         postType: "OFFER",
@@ -114,7 +111,6 @@ function ResourceView({ currentUser, addNotification, loadingUser }) {
       setDescription('');
       setPointsCost(100);
       setMaxDownloads(10);
-      setFormat('JSON');
       setSelectedFile(null);
       setOfferSkillIds([]);
       setOfferProjectId(null);
@@ -137,7 +133,7 @@ function ResourceView({ currentUser, addNotification, loadingUser }) {
 
     tradePostsApi.create({
       title: reqTitle,
-      content: `Target: ${reqTarget} | Desc: ${reqDescription}`,
+      content: reqTarget ? `${reqTarget}\n\n${reqDescription}` : reqDescription,
       price: cost,
       applicationLimit: 1,
       postType: "REQUEST",
@@ -233,45 +229,7 @@ function ResourceView({ currentUser, addNotification, loadingUser }) {
     });
   };
 
-  // Helper to parse format, size and description from content
-  const parseResourceContent = (content) => {
-    let parsedFormat = "JSON";
-    let parsedSize = "1.5 MB";
-    let desc = content || "";
-
-    if (content && content.includes("Format:") && content.includes("Size:")) {
-      try {
-        const parts = content.split(" | ");
-        for (const part of parts) {
-          if (part.startsWith("Format: ")) parsedFormat = part.replace("Format: ", "");
-          else if (part.startsWith("Size: ")) parsedSize = part.replace("Size: ", "");
-          else if (part.startsWith("Desc: ")) desc = part.replace("Desc: ", "");
-        }
-      } catch (e) {
-        console.error(e);
-      }
-    }
-    return { format: parsedFormat, size: parsedSize, desc };
-  };
-
-  // Helper to parse target and desc from request content
-  const parseRequestContent = (content) => {
-    let target = "Không giới hạn";
-    let desc = content || "";
-
-    if (content && content.includes("Target:") && content.includes("Desc:")) {
-      try {
-        const parts = content.split(" | ");
-        for (const part of parts) {
-          if (part.startsWith("Target: ")) target = part.replace("Target: ", "");
-          else if (part.startsWith("Desc: ")) desc = part.replace("Desc: ", "");
-        }
-      } catch (e) {
-        console.error(e);
-      }
-    }
-    return { target, desc };
-  };
+  // (Đã bỏ các hàm parse — hiển thị trực tiếp từ content và resource)
 
   if (loadingUser) {
     return (
@@ -423,7 +381,7 @@ function ResourceView({ currentUser, addNotification, loadingUser }) {
             </div>
 
             {/* Hàng 2: Tệp + Định dạng + Giới hạn số lượt tải */}
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '16px', marginBottom: '16px' }}>
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px', marginBottom: '16px' }}>
               <div>
                 <label>Tệp tài nguyên *</label>
                 <input type="file" onChange={e => setSelectedFile(e.target.files[0])}
@@ -434,15 +392,6 @@ function ResourceView({ currentUser, addNotification, loadingUser }) {
                     📦 {formatFileSize(selectedFile.size)}
                   </div>
                 )}
-              </div>
-              <div>
-                <label>Định dạng file</label>
-                <select value={format} onChange={(e) => setFormat(e.target.value)}>
-                  <option value="JSON">JSON</option>
-                  <option value="CSV">CSV</option>
-                  <option value="ZIP">ZIP / Code</option>
-                  <option value="TXT">TXT / Log</option>
-                </select>
               </div>
               <div>
                 <label>Giới hạn số lượt tải</label>
@@ -526,7 +475,6 @@ function ResourceView({ currentUser, addNotification, loadingUser }) {
         <div className="trade-post-grid">
           {resourceRequests.map((req) => {
             const isOwner = req.username === currentUser.username;
-            const { target: reqTargetParsed, desc: reqDescParsed } = parseRequestContent(req.content);
 
             return (
               <div key={req.id} className="glass-panel" style={{ padding: '24px', display: 'flex', flexDirection: 'column', minHeight: '280px' }}>
@@ -562,7 +510,7 @@ function ResourceView({ currentUser, addNotification, loadingUser }) {
                 <RelatedProject tradePost={req} expandable />
 
                 {/* 5. Content */}
-                <div style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', marginBottom: '12px', lineHeight: '1.5', flex: 1 }}>{reqDescParsed}</div>
+                <div style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', marginBottom: '12px', lineHeight: '1.5', flex: 1 }}>{req.content}</div>
 
                 {/* 6. Footer */}
                 <div style={{ borderTop: '1px solid var(--border-subtle)', paddingTop: '12px', marginTop: 'auto' }}>
@@ -599,7 +547,6 @@ function ResourceView({ currentUser, addNotification, loadingUser }) {
         <div className="trade-post-grid">
           {resourceOffers.map((dataset) => {
             const isOwner = dataset.username === currentUser.username;
-            const { format: f, size: s, desc: d } = parseResourceContent(dataset.content);
 
             return (
               <div key={dataset.id} className="glass-panel" style={{ padding: '24px', display: 'flex', flexDirection: 'column', minHeight: '280px' }}>
@@ -609,9 +556,11 @@ function ResourceView({ currentUser, addNotification, loadingUser }) {
                   <span className="badge badge-primary" style={{ fontSize: '0.7rem' }}>Tài nguyên</span>
                 </div>
 
-                {/* 2. Price */}
+                {/* 2. Price + File info */}
                 <div style={{ display: 'flex', gap: '12px', alignItems: 'center', marginBottom: '10px', flexWrap: 'wrap' }}>
                   <span style={{ fontSize: '1rem', fontWeight: 'bold', color: 'var(--primary)' }}>{dataset.price} Pts</span>
+                  {dataset.resource?.name && <span style={{ color: 'var(--text-muted)', fontSize: '0.8rem' }}>📦 {dataset.resource.name}</span>}
+                  {dataset.resource?.size != null && <span style={{ color: 'var(--text-muted)', fontSize: '0.8rem' }}>({formatFileSize(dataset.resource.size)})</span>}
                 </div>
 
                 {/* 3. Owner */}
@@ -635,7 +584,7 @@ function ResourceView({ currentUser, addNotification, loadingUser }) {
                 <RelatedProject tradePost={dataset} expandable />
 
                 {/* 5. Content */}
-                <div style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', marginBottom: '12px', lineHeight: '1.5', flex: 1 }}>{d}</div>
+                <div style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', marginBottom: '12px', lineHeight: '1.5', flex: 1 }}>{dataset.content}</div>
 
                 {/* 6. Footer */}
                 <div style={{ borderTop: '1px solid var(--border-subtle)', paddingTop: '12px', marginTop: 'auto' }}>

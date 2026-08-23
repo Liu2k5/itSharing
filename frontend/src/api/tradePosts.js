@@ -119,8 +119,8 @@ const tradePostsApi = {
    * GET /api/trade-post/{id}/available-actions
    * Lấy danh sách hành động nghiệp vụ có sẵn cho bài đăng
    */
-  getAvailableActions(id) {
-    return apiClient.get(`/trade-post/${id}/available-actions`);
+  getAvailableActions(id, tradeId) {
+    return apiClient.get(`/trade-post/${id}/available-actions`, { params: tradeId ? { tradeId } : {} });
   },
 
   /**

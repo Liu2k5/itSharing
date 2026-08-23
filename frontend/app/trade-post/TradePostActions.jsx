@@ -28,7 +28,7 @@ const ACTION_CONFIG = {
  *   isOwner      - boolean (optional) — nếu không truyền sẽ tự check
  *   tradeId      - number (optional) — ID của trade để truyền vào API, mặc định null
  */
-export default function TradePostActions({ tradePost, currentUser, onActionDone, isOwner: isOwnerProp, tradeId }) {
+export default function TradePostActions({ tradePost, currentUser, onActionDone, isOwner: isOwnerProp, tradeId, application, tasks, evidence }) {
   const [actions, setActions] = useState([]);
   const [loading, setLoading] = useState(true);
   const [actionLoading, setActionLoading] = useState(null);
@@ -42,7 +42,6 @@ export default function TradePostActions({ tradePost, currentUser, onActionDone,
   const [showAppForm, setShowAppForm] = useState(false);
   const [appMessage, setAppMessage] = useState('');
   const [appPrice, setAppPrice] = useState('');
-  const [appDeadline, setAppDeadline] = useState('');
 
   // Form đang mở: 'TASK' | 'EVIDENCE' | null
   const [formOpen, setFormOpen] = useState(null);
@@ -53,11 +52,13 @@ export default function TradePostActions({ tradePost, currentUser, onActionDone,
       return;
     }
     setLoading(true);
-    tradePostsApi.getAvailableActions(tradePost.id)
+    // Truyền tradeId để backend tính actions theo đúng giao dịch này
+    // (quan trọng khi chủ bài đăng có nhiều hơn 1 giao dịch)
+    tradePostsApi.getAvailableActions(tradePost.id, tradeId)
       .then(res => setActions(res.data || []))
       .catch(() => setActions([]))
       .finally(() => setLoading(false));
-  }, [tradePost?.id]);
+  }, [tradePost?.id, tradeId]);
 
   const getButtonStyle = (cfg) => {
     if (cfg.style === 'danger') return { background: 'rgba(239, 68, 68, 0.15)', color: '#ef4444', border: '1px solid rgba(239, 68, 68, 0.3)' };
@@ -75,24 +76,21 @@ export default function TradePostActions({ tradePost, currentUser, onActionDone,
           setActionLoading(null);
           setAppMessage('');
           setAppPrice('');
-          setAppDeadline('');
           setShowAppForm(true);
           return; // chờ form submit
         }
         case 'APPROVE_APPLICATION': {
           if (!await confirm('Bạn có chắc muốn duyệt đơn ứng tuyển này?')) { setActionLoading(null); return; }
-          const apps = (await applicationsApi.getByPost(tradePost.id)).data;
-          if (apps.length === 0) { alert('Không tìm thấy đơn ứng tuyển nào.'); break; }
-          const app = apps[0];
+          const app = (application && application.approved === null) ? application : (await applicationsApi.getByPost(tradePost.id)).data[0];
+          if (!app) { alert('Không tìm thấy đơn ứng tuyển nào.'); break; }
           // ApplicationId format: {applicantUsername}_{postId}
           await applicationsApi.approve(`${app.applicantUsername}_${tradePost.id}`, tradeId ?? null, true);
           break;
         }
         case 'REJECT_APPLICATION': {
           if (!await confirm('Bạn có chắc muốn từ chối đơn ứng tuyển này?')) { setActionLoading(null); return; }
-          const appsR = (await applicationsApi.getByPost(tradePost.id)).data;
-          if (appsR.length === 0) { alert('Không tìm thấy đơn ứng tuyển nào.'); break; }
-          const appR = appsR[0];
+          const appR = (application && application.approved === null) ? application : (await applicationsApi.getByPost(tradePost.id)).data[0];
+          if (!appR) { alert('Không tìm thấy đơn ứng tuyển nào.'); break; }
           await applicationsApi.approve(`${appR.applicantUsername}_${tradePost.id}`, tradeId ?? null, false);
           break;
         }
@@ -104,9 +102,12 @@ export default function TradePostActions({ tradePost, currentUser, onActionDone,
         case 'APPROVE_TASK':
         case 'REJECT_TASK': {
           if (!await confirm(action === 'APPROVE_TASK' ? 'Duyệt công việc này?' : 'Từ chối công việc này?')) { setActionLoading(null); return; }
-          const tasks = (await tasksApi.getByTradePost(tradePost.id)).data;
-          if (tasks.length === 0) { alert('Không tìm thấy công việc nào.'); break; }
-          const task = tasks[0];
+          let task = Array.isArray(tasks) ? tasks.find(t => t.approved === null) : null;
+          if (!task) {
+            const taskList = (await tasksApi.getByTradePost(tradePost.id)).data;
+            task = taskList[0];
+          }
+          if (!task) { alert('Không tìm thấy công việc nào.'); break; }
           await tasksApi.approve(task.id, tradeId ?? null, action === 'APPROVE_TASK');
           break;
         }
@@ -116,26 +117,28 @@ export default function TradePostActions({ tradePost, currentUser, onActionDone,
           return; // chờ form submit
         }
         case 'APPROVE_EVIDENCE': {
-          console.log('Approving evidence for post', tradePost.id);
-          const evs = (await evidenceApi.getByPost(tradePost.id)).data;
-          console.log('Evidence list:', evs);
-          if (!evs || evs.length === 0) { alert('Không tìm thấy bằng chứng nào.'); break; }
-          const ev = evs[0];
-          console.log('Found evidence:', ev);
+          let ev = Array.isArray(evidence) ? evidence.find(e => e.approved === null) : null;
+          if (!ev) {
+            const evs = (await evidenceApi.getByPost(tradePost.id)).data;
+            ev = evs && evs[0];
+          }
+          if (!ev) { alert('Không tìm thấy bằng chứng nào.'); break; }
           await evidenceApi.approve(ev.id, tradeId ?? null, true);
-          console.log('Approved evidence', ev.id);
           break;
         }
         case 'REJECT_EVIDENCE': {
-          const evsR = (await evidenceApi.getByPost(tradePost.id)).data;
-          if (!evsR || evsR.length === 0) { alert('Không tìm thấy bằng chứng nào.'); break; }
-          const evR = evsR[0];
+          let evR = Array.isArray(evidence) ? evidence.find(e => e.approved === null) : null;
+          if (!evR) {
+            const evsR = (await evidenceApi.getByPost(tradePost.id)).data;
+            evR = evsR && evsR[0];
+          }
+          if (!evR) { alert('Không tìm thấy bằng chứng nào.'); break; }
           await evidenceApi.approve(evR.id, tradeId ?? null, false);
           break;
         }
       }
       // Refresh actions after success
-      const res = await tradePostsApi.getAvailableActions(tradePost.id);
+      const res = await tradePostsApi.getAvailableActions(tradePost.id, tradeId);
       setActions(res.data || []);
       if (onActionDone) onActionDone();
     } catch (err) {
@@ -195,14 +198,9 @@ export default function TradePostActions({ tradePost, currentUser, onActionDone,
             <input type="text" placeholder="Lời nhắn khi ứng tuyển" value={appMessage}
               onChange={e => setAppMessage(e.target.value)}
               style={{ padding: '8px 10px', borderRadius: '6px', border: '1px solid var(--border-light)', background: 'rgba(255,255,255,0.05)', color: 'var(--text-primary)', fontSize: '0.85rem' }} />
-            <div style={{ display: 'flex', gap: '8px' }}>
-              <input type="number" placeholder="Giá (Pts)" value={appPrice}
-                onChange={e => setAppPrice(e.target.value)}
-                style={{ flex: 1, padding: '8px 10px', borderRadius: '6px', border: '1px solid var(--border-light)', background: 'rgba(255,255,255,0.05)', color: 'var(--text-primary)', fontSize: '0.85rem' }} />
-              <input type="date" placeholder="Hạn chót" value={appDeadline}
-                onChange={e => setAppDeadline(e.target.value)}
-                style={{ flex: 1, padding: '8px 10px', borderRadius: '6px', border: '1px solid var(--border-light)', background: 'rgba(255,255,255,0.05)', color: 'var(--text-primary)', fontSize: '0.85rem' }} />
-            </div>
+            <input type="number" placeholder="Giá chào (Pts)" value={appPrice}
+              onChange={e => setAppPrice(e.target.value)}
+              style={{ padding: '8px 10px', borderRadius: '6px', border: '1px solid var(--border-light)', background: 'rgba(255,255,255,0.05)', color: 'var(--text-primary)', fontSize: '0.85rem' }} min="0" />
             <div style={{ display: 'flex', gap: '8px', justifyContent: 'flex-end' }}>
               <button className="btn btn-sm btn-primary"
                 onClick={async () => {
@@ -212,9 +210,8 @@ export default function TradePostActions({ tradePost, currentUser, onActionDone,
                       applicantUsername: currentUser.username, postId: tradePost.id,
                       message: appMessage,
                       price: appPrice ? Number(appPrice) : undefined,
-                      deadline: appDeadline ? new Date(appDeadline).toISOString() : undefined,
                     }, tradeId ?? null);
-                    const res = await tradePostsApi.getAvailableActions(tradePost.id);
+                    const res = await tradePostsApi.getAvailableActions(tradePost.id, tradeId);
                     setActions(res.data || []); if (onActionDone) onActionDone();
                   } catch (err) { alert('Lỗi: ' + (err.response?.data?.message || err.message)); }
                   finally { setActionLoading(null); }
@@ -233,7 +230,7 @@ export default function TradePostActions({ tradePost, currentUser, onActionDone,
           tradeId={tradeId}
           onSuccess={async () => {
             setFormOpen(null);
-            const res = await tradePostsApi.getAvailableActions(tradePost.id);
+            const res = await tradePostsApi.getAvailableActions(tradePost.id, tradeId);
             setActions(res.data || []);
             if (onActionDone) onActionDone();
           }}
@@ -248,7 +245,7 @@ export default function TradePostActions({ tradePost, currentUser, onActionDone,
           tradeId={tradeId}
           onSuccess={async () => {
             setFormOpen(null);
-            const res = await tradePostsApi.getAvailableActions(tradePost.id);
+            const res = await tradePostsApi.getAvailableActions(tradePost.id, tradeId);
             setActions(res.data || []);
             if (onActionDone) onActionDone();
           }}

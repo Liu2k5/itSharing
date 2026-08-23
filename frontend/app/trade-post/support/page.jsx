@@ -50,14 +50,12 @@ function SupportView({ currentUser, addNotification, loadingUser }) {
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
   const [budget, setBudget] = useState(300);
-  const [duration, setDuration] = useState('1 ngày');
-  const [techStack, setTechStack] = useState('');
+  const [deadline, setDeadline] = useState('');
   const [reqSkillIds, setReqSkillIds] = useState([]);
   const [reqProjectId, setReqProjectId] = useState(null);
 
   // New Offer Form States
   const [provRole, setProvRole] = useState('Frontend Engineer');
-  const [provSkills, setProvSkills] = useState('');
   const [provBio, setProvBio] = useState('');
   const [provCost, setProvCost] = useState(300);
   const [offerSkillIds, setOfferSkillIds] = useState([]);
@@ -74,9 +72,10 @@ function SupportView({ currentUser, addNotification, loadingUser }) {
 
     tradePostsApi.create({
       title,
-      content: `Duration: ${duration} | TechStack: ${techStack} | Desc: ${description}`,
+      content: description,
       price: cost,
       applicationLimit: 1,
+      deadline: deadline ? new Date(deadline).toISOString() : undefined,
       postType: "REQUEST",
       tradeType: "SUPPORT",
       username: currentUser.username,
@@ -97,8 +96,7 @@ function SupportView({ currentUser, addNotification, loadingUser }) {
       setTitle('');
       setDescription('');
       setBudget(300);
-      setDuration('1 ngày');
-      setTechStack('');
+      setDeadline('');
       setShowRequestForm(false);
     })
     .catch(err => {
@@ -111,7 +109,7 @@ function SupportView({ currentUser, addNotification, loadingUser }) {
 
     tradePostsApi.create({
       title: provRole,
-      content: `Skills: ${provSkills} | Bio: ${provBio}`,
+      content: provBio,
       price: parseInt(provCost),
       applicationLimit: 1,
       postType: "OFFER",
@@ -132,7 +130,6 @@ function SupportView({ currentUser, addNotification, loadingUser }) {
       handleFetchOffers();
 
       setProvRole('Frontend Engineer');
-      setProvSkills('');
       setProvBio('');
       setProvCost(300);
       setShowOfferForm(false);
@@ -200,51 +197,7 @@ function SupportView({ currentUser, addNotification, loadingUser }) {
     });
   };
 
-  // Helper to parse support requests
-  const parseSupportRequest = (content) => {
-    let parsedDuration = "1 ngày";
-    let parsedTech = ["React"];
-    let desc = content || "";
-
-    if (content && content.includes("Duration:") && content.includes("TechStack:")) {
-      try {
-        const parts = content.split(" | ");
-        for (const part of parts) {
-          if (part.startsWith("Duration: ")) parsedDuration = part.replace("Duration: ", "");
-          else if (part.startsWith("TechStack: ")) {
-            const techStr = part.replace("TechStack: ", "");
-            parsedTech = techStr.split(",").map(t => t.trim()).filter(t => t !== "");
-          }
-          else if (part.startsWith("Desc: ")) desc = part.replace("Desc: ", "");
-        }
-      } catch (e) {
-        console.error(e);
-      }
-    }
-    return { duration: parsedDuration, techStack: parsedTech, desc };
-  };
-
-  // Helper to parse support Offers (offers)
-  const parseSupportOffer = (content) => {
-    let parsedSkills = ["React", "CSS"];
-    let bio = content || "";
-
-    if (content && content.includes("Skills:") && content.includes("Bio:")) {
-      try {
-        const parts = content.split(" | ");
-        for (const part of parts) {
-          if (part.startsWith("Skills: ")) {
-            const skillsStr = part.replace("Skills: ", "");
-            parsedSkills = skillsStr.split(",").map(s => s.trim()).filter(s => s !== "");
-          }
-          else if (part.startsWith("Bio: ")) bio = part.replace("Bio: ", "");
-        }
-      } catch (e) {
-        console.error(e);
-      }
-    }
-    return { skills: parsedSkills, bio };
-  };
+  // (Đã bỏ các hàm parse — hiển thị trực tiếp từ các trường backend: content, skillName, deadline)
 
   if (loadingUser) {
     return (
@@ -297,39 +250,26 @@ function SupportView({ currentUser, addNotification, loadingUser }) {
                 />
               </div>
               <div>
-                <label>Thời hạn giải quyết</label>
+                <label>Hạn giải quyết</label>
                 <input 
-                  type="text" 
-                  placeholder="Ví dụ: 3 giờ, 1 ngày" 
-                  value={duration} 
-                  onChange={(e) => setDuration(e.target.value)} 
+                  type="date" 
+                  value={deadline} 
+                  onChange={(e) => setDeadline(e.target.value)} 
                   required 
                 />
               </div>
             </div>
 
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px', marginBottom: '16px' }}>
-              <div>
-                <label>Ngân sách chi trả (Pts)</label>
-                <input 
-                  type="number" 
-                  min="50" 
-                  step="50"
-                  value={budget} 
-                  onChange={(e) => setBudget(e.target.value)} 
-                  required 
-                />
-              </div>
-              <div>
-                <label>Tech Stack yêu cầu (phân cách bằng dấu phẩy)</label>
-                <input 
-                  type="text" 
-                  placeholder="React, CSS, Nginx" 
-                  value={techStack} 
-                  onChange={(e) => setTechStack(e.target.value)} 
-                  required 
-                />
-              </div>
+            <div style={{ marginBottom: '16px', maxWidth: '50%' }}>
+              <label>Ngân sách chi trả (Pts)</label>
+              <input 
+                type="number" 
+                min="50" 
+                step="50"
+                value={budget} 
+                onChange={(e) => setBudget(e.target.value)} 
+                required 
+              />
             </div>
 
             <div style={{ marginBottom: '20px' }}>
@@ -385,17 +325,6 @@ function SupportView({ currentUser, addNotification, loadingUser }) {
                   required 
                 />
               </div>
-            </div>
-
-            <div style={{ marginBottom: '16px' }}>
-              <label>Kỹ năng (phân cách bằng dấu phẩy)</label>
-              <input 
-                type="text" 
-                placeholder="React, Docker, Node.js" 
-                value={provSkills} 
-                onChange={(e) => setProvSkills(e.target.value)} 
-                required 
-              />
             </div>
 
             <div style={{ marginBottom: '20px' }}>
@@ -463,8 +392,9 @@ function SupportView({ currentUser, addNotification, loadingUser }) {
         <div className="trade-post-grid">
           {supportRequests.map((req) => {
             const isOwner = req.username === currentUser.username;
-            const { duration: dur, techStack: tech, desc: d } = parseSupportRequest(req.content);
             const hasApplied = req.applicationCount > 0;
+            const reqDeadline = req.deadline ? new Date(req.deadline).toLocaleDateString('vi-VN') : null;
+            const reqSkills = req.skillName || [];
 
             return (
               <div key={req.id} className="glass-panel" style={{ padding: '24px', display: 'flex', flexDirection: 'column', minHeight: '280px' }}>
@@ -474,11 +404,11 @@ function SupportView({ currentUser, addNotification, loadingUser }) {
                   <span className="badge badge-secondary" style={{ fontSize: '0.7rem' }}>Hỗ trợ</span>
                 </div>
 
-                {/* 2. Price + Duration */}
+                {/* 2. Price + Hạn + Kỹ năng */}
                 <div style={{ display: 'flex', gap: '12px', alignItems: 'center', marginBottom: '10px', flexWrap: 'wrap' }}>
                   <span style={{ fontSize: '1rem', fontWeight: 'bold', color: 'var(--primary)' }}>{req.price} Pts</span>
-                  <span style={{ color: 'var(--text-muted)', fontSize: '0.85rem' }}>⏱ {dur}</span>
-                  {tech.map((t, i) => (
+                  {reqDeadline && <span style={{ color: 'var(--text-muted)', fontSize: '0.85rem' }}>⏰ Hạn: {reqDeadline}</span>}
+                  {reqSkills.map((t, i) => (
                     <span key={i} className="badge badge-secondary" style={{ fontSize: '0.65rem' }}>{t}</span>
                   ))}
                 </div>
@@ -504,7 +434,7 @@ function SupportView({ currentUser, addNotification, loadingUser }) {
                 <RelatedProject tradePost={req} expandable />
 
                 {/* 5. Content */}
-                <div style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', marginBottom: '12px', lineHeight: '1.5', flex: 1 }}>{d}</div>
+                <div style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', marginBottom: '12px', lineHeight: '1.5', flex: 1 }}>{req.content}</div>
 
                 {/* 6. Footer */}
                 <div style={{ borderTop: '1px solid var(--border-subtle)', paddingTop: '12px', marginTop: 'auto' }}>
@@ -542,7 +472,7 @@ function SupportView({ currentUser, addNotification, loadingUser }) {
       ) : (
         <div className="trade-post-grid">
           {supportOffers.map((dev) => {
-            const { skills: sk, bio: b } = parseSupportOffer(dev.content);
+            const devSkills = dev.skillName || [];
             return (
               <div key={dev.id} className="glass-panel" style={{ padding: '24px', display: 'flex', flexDirection: 'column', minHeight: '280px' }}>
                 {/* 1. Badges */}
@@ -554,7 +484,7 @@ function SupportView({ currentUser, addNotification, loadingUser }) {
                 {/* 2. Price */}
                 <div style={{ display: 'flex', gap: '12px', alignItems: 'center', marginBottom: '10px', flexWrap: 'wrap' }}>
                   <span style={{ fontSize: '1rem', fontWeight: 'bold', color: 'var(--primary)' }}>{dev.price} Pts</span>
-                  {sk.map((skill, idx) => (
+                  {devSkills.map((skill, idx) => (
                     <span key={idx} className="badge badge-secondary" style={{ fontSize: '0.65rem' }}>{skill}</span>
                   ))}
                 </div>
@@ -581,7 +511,7 @@ function SupportView({ currentUser, addNotification, loadingUser }) {
                 <RelatedProject tradePost={dev} expandable />
 
                 {/* 5. Content */}
-                <div style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', marginBottom: '12px', lineHeight: '1.5', flex: 1 }}>{b}</div>
+                <div style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', marginBottom: '12px', lineHeight: '1.5', flex: 1 }}>{dev.content}</div>
 
                 {/* 6. Footer */}
                 <div style={{ borderTop: '1px solid var(--border-subtle)', paddingTop: '12px', marginTop: 'auto' }}>

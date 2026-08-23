@@ -123,12 +123,10 @@ public class TradeService implements DtoMapping<Trade, TradeDto> {
                 .build();
         tradeRepository.save(trade);
 
-        // Với OFFER: người tương tác ký quỹ ngay khi trade được tạo
-        if (postType == TradePostType.OFFER) {
-            Long amount = tradePost.getPrice();
-            if (amount != null && amount > 0 && !fromUsername.equals(toUsername)) {
-                userService.keepBucket(fromUsername, amount);
-            }
+        // ký quỹ ngay khi trade được tạo
+        Long amount = tradePost.getPrice();
+        if (amount != null && amount > 0 && !fromUsername.equals(toUsername)) {
+            userService.keepBucket(fromUsername, amount);
         }
 
         return trade;
@@ -176,9 +174,9 @@ public class TradeService implements DtoMapping<Trade, TradeDto> {
         tradeRepository.save(trade);
     }
 
-    public List<TradeBusinessAction> getAvailableActions(Long tradePostId, Principal principal) {
+    public List<TradeBusinessAction> getAvailableActions(Long tradePostId, Long tradeId, Principal principal) {
         validationUtils.checkPrincipal(principal);
-        return tradeBusinessService.getAvailableActions(tradePostId, principal);
+        return tradeBusinessService.getAvailableActions(tradePostId, tradeId, principal);
     }
 
     public Trade findByTradePost_Id(Long tradePostId, Principal principal) {

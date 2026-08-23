@@ -1,6 +1,7 @@
 package com.exe.itsharing.service.task;
 
 import java.security.Principal;
+import java.time.LocalDateTime;
 import java.util.List;
 
 import org.springframework.stereotype.Service;
@@ -90,7 +91,7 @@ public class EvidenceService implements DtoMapping<Evidence, EvidenceDto> {
         }
 
         TradeBusinessAction sendEvidenceAction = TradeBusinessAction.SEND_EVIDENCE;
-        List<TradeBusinessAction> allowedActions = tradeService.getAvailableActions(tradePostId, principal);
+        List<TradeBusinessAction> allowedActions = tradeService.getAvailableActions(tradePostId, tradeId, principal);
         if (!allowedActions.contains(sendEvidenceAction)) {
             throw new RuntimeException("Bạn không có quyền thực hiện hành động này");
         }
@@ -104,6 +105,7 @@ public class EvidenceService implements DtoMapping<Evidence, EvidenceDto> {
             Evidence evidence = toEntity(evidenceDto);
             evidence.setTrade(trade);
             evidence.setApproved(null);
+            evidence.setSubmittedAt(LocalDateTime.now());
             evidenceRepository.save(evidence);
 
             tradeService.updateTradeBusinessStep(
@@ -126,7 +128,7 @@ public class EvidenceService implements DtoMapping<Evidence, EvidenceDto> {
         TradeBusinessAction approveAction = TradeBusinessAction.APPROVE_EVIDENCE;
         TradeBusinessAction rejectAction = TradeBusinessAction.REJECT_EVIDENCE;
         TradePost tradePost = evidence.getTrade().getTradePost();
-        List<TradeBusinessAction> allowedActions = tradeService.getAvailableActions(tradePost.getId(), principal);
+        List<TradeBusinessAction> allowedActions = tradeService.getAvailableActions(tradePost.getId(), tradeId, principal);
         if (!allowedActions.contains(yesOrNo ? approveAction : rejectAction)) {
             throw new RuntimeException("Bạn không có quyền thực hiện hành động này");
         }
