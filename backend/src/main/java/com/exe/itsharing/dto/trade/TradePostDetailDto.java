@@ -35,7 +35,7 @@ public class TradePostDetailDto {
         private Long tradeId;
         private TradeBusinessStep businessStep;
         private ApplicationDto application;
-        private List<TaskDto> tasks;
-        private List<EvidenceDto> evidence;
+        private TaskDto tasks;
+        private EvidenceDto evidence;
     }
 }

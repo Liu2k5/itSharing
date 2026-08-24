@@ -1,6 +1,7 @@
 package com.exe.itsharing.service.trade;
 
 import java.security.Principal;
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -174,9 +175,25 @@ public class TradeService implements DtoMapping<Trade, TradeDto> {
         tradeRepository.save(trade);
     }
 
-    public List<TradeBusinessAction> getAvailableActions(Long tradePostId, Long tradeId, Principal principal) {
+    public List<TradeBusinessAction> getPermittedActions(Long tradePostId, Long tradeId, Principal principal) {
         validationUtils.checkPrincipal(principal);
-        return tradeBusinessService.getAvailableActions(tradePostId, tradeId, principal);
+        List<TradeBusinessAction> actions = new ArrayList<>(
+            tradeBusinessService.getAvailableActions(tradePostId, tradeId, principal)
+        );
+        if (actions.contains(TradeBusinessAction.SEND_APPLICATION)) {
+            // Kiểm tra xem còn lượt ứng tuyển hay không
+            boolean hasMore = validationUtils.hasMoreInteractions(tradePostId);
+            if (!hasMore) {
+                actions.remove(TradeBusinessAction.SEND_APPLICATION);
+            }
+        } else 
+        if (actions.contains(TradeBusinessAction.APPROVE_APPLICATION)) {
+            boolean hasMore = validationUtils.hasMoreInteractions(tradePostId);
+            if (!hasMore) {
+                actions.remove(TradeBusinessAction.APPROVE_APPLICATION);
+            }
+        }
+        return actions;
     }
 
     public Trade findByTradePost_Id(Long tradePostId, Principal principal) {

@@ -14,6 +14,7 @@ export { default as tasksApi } from './tasks';
 export { default as reviewsApi } from './reviews';
 export { default as evidenceApi } from './evidence';
 export { default as notificationsApi } from './notifications';
+export { default as budgetHistoryApi } from './budgetHistory';
 export { default as complaintsApi } from './complaints';
 export { default as rolePermissionsApi } from './rolePermissions';
 export { default as categorySkillsApi } from './categorySkills';

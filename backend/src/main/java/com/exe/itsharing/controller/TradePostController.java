@@ -72,9 +72,9 @@ public class TradePostController {
     }
 
     @GetMapping("/{id}/available-actions")
-    public List<TradeBusinessAction> getAvailableActions(@PathVariable Long id,
+    public List<TradeBusinessAction> getPermittedActions(@PathVariable Long id,
             @RequestParam(required = false) Long tradeId, Principal principal) {
-        return tradeService.getAvailableActions(id, tradeId, principal);
+        return tradeService.getPermittedActions(id, tradeId, principal);
     }
 
     /** POST /api/trade-post/{id}/connect-conversation — Tạo + liên kết cuộc trò chuyện */

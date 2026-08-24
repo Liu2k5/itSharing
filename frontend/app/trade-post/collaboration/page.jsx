@@ -5,6 +5,7 @@ import AppShell, { useAppShell } from '../../AppShell';
 import { tradePostsApi } from '../../../src/api';
 import TradePostFormOptions from '../TradePostFormOptions';
 import TradePostContactButton from '../TradePostContactButton';
+import TradePostActions from '../TradePostActions';
 import RelatedProject from '../RelatedProject';
 
 export default function CollaborationPage() {
@@ -431,6 +432,7 @@ function CollaborationView({ currentUser, addNotification, loadingUser }) {
                         )}
                         <TradePostContactButton tradePost={req} currentUser={currentUser} onActionDone={handleFetchRequests} />
                       </div>
+                      <TradePostActions tradePost={req} currentUser={currentUser} onActionDone={handleFetchRequests} />
                     </>
                   )}
                 </div>
@@ -503,6 +505,7 @@ function CollaborationView({ currentUser, addNotification, loadingUser }) {
                         </button>
                         <TradePostContactButton tradePost={dev} currentUser={currentUser} onActionDone={handleFetchOffers} />
                       </div>
+                      <TradePostActions tradePost={dev} currentUser={currentUser} onActionDone={handleFetchOffers} />
                     </>
                   )}
                 </div>

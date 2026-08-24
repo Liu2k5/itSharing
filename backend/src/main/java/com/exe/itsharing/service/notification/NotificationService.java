@@ -9,6 +9,7 @@ import org.springframework.stereotype.Service;
 import com.exe.itsharing.dto.notification.NotificationDto;
 import com.exe.itsharing.entity.notification.Notification;
 import com.exe.itsharing.entity.user.User;
+import com.exe.itsharing.enums.NotificationUrl;
 import com.exe.itsharing.interfaces.DtoMapping;
 import com.exe.itsharing.repository.notification.NotificationRepository;
 import com.exe.itsharing.service.user.UserService;
@@ -34,9 +35,11 @@ public class NotificationService implements DtoMapping<Notification, Notificatio
                 .id(entity.getId())
                 .username(entity.getUser().getUsername())
                 .content(entity.getContent())
-                .url(entity.getUrl())
+                .relatedId(entity.getRelatedId())
+                .url(entity.getUrl().getPath())
                 .isRead(entity.getIsRead())
                 .createdAt(entity.getCreatedAt())
+                .expriresAt(entity.getExpriresAt())
                 .build();
     }
 
@@ -50,9 +53,11 @@ public class NotificationService implements DtoMapping<Notification, Notificatio
                 .id(dto.getId())
                 .user(user)
                 .content(dto.getContent())
-                .url(dto.getUrl())
+                .relatedId(dto.getRelatedId())
+                .url(NotificationUrl.valueOf(dto.getUrl()))
                 .isRead(dto.getIsRead())
                 .createdAt(dto.getCreatedAt())
+                .expriresAt(dto.getExpriresAt())
                 .build();
     }
 
@@ -64,21 +69,21 @@ public class NotificationService implements DtoMapping<Notification, Notificatio
                     Notification.builder()
                     .user(admin)
                     .content("Chào mừng bạn đến với IT Sharing!")
-                    .url("/")
+                    .url(NotificationUrl.DASHBOARD)
                     .isRead(false)
                     .createdAt(LocalDateTime.now().minusHours(2).minusMinutes(30))
                     .build(),
                     Notification.builder()
                     .user(admin)
                     .content("Bạn đã nhận được 1000 bucket từ Nguyễn Văn Đài.")
-                    .url("/bucket")
+                    .url(NotificationUrl.BUDGET_HISTORY)
                     .isRead(false)
                     .createdAt(LocalDateTime.now().minusHours(1).minusMinutes(15))
                     .build(),
                     Notification.builder()
                     .user(admin)
                     .content("Đã đặt lịch phỏng vấn với Lê Trung Khoa vào ngày mai lúc 10:00.")
-                    .url("/admin/notification")
+                    .url(NotificationUrl.APPLICATION)
                     .isRead(false)
                     .createdAt(LocalDateTime.now().minusMinutes(45))
                     .build()
@@ -89,21 +94,21 @@ public class NotificationService implements DtoMapping<Notification, Notificatio
                     Notification.builder()
                     .user(userService.findById("member"))
                     .content("Cảnh báo vi phạm!")
-                    .url("/welcome")
+                    .url(NotificationUrl.DASHBOARD)
                     .isRead(false)
                     .createdAt(LocalDateTime.now().minusHours(2).minusMinutes(50))
                     .build(),
                     Notification.builder()
                     .user(userService.findById("member"))
                     .content("Bài đăng \"Trao đổi kinh nghiệm cùng chuyên gia Nhện Đa Giác\" của bạn đã nhận 50 lượt thích")
-                    .url("/bucket")
+                    .url(NotificationUrl.BUDGET_HISTORY)
                     .isRead(false)
                     .createdAt(LocalDateTime.now().minusHours(1).minusMinutes(0))
                     .build(),
                     Notification.builder()
                     .user(userService.findById("member"))
                     .content("Cảnh báo vi phạm!")
-                    .url("/admin/notification")
+                    .url(NotificationUrl.NOTIFICATION)
                     .isRead(false)
                     .createdAt(LocalDateTime.now().minusMinutes(45))
                     .build()
@@ -114,21 +119,21 @@ public class NotificationService implements DtoMapping<Notification, Notificatio
                     Notification.builder()
                     .user(userService.findById("moderator"))
                     .content("Chào mừng bạn đến với IT Sharing!")
-                    .url("/welcome")
+                    .url(NotificationUrl.DASHBOARD)
                     .isRead(false)
                     .createdAt(LocalDateTime.now().minusHours(2).minusMinutes(30))
                     .build(),
                     Notification.builder()
                     .user(userService.findById("moderator"))
                     .content("Bạn đã tặng 1000 bucket cho Nguyễn Thành Nam.")
-                    .url("/bucket")
+                    .url(NotificationUrl.BUDGET_HISTORY)
                     .isRead(false)
                     .createdAt(LocalDateTime.now().minusHours(1).minusMinutes(15))
                     .build(),
                     Notification.builder()
                     .user(userService.findById("moderator"))
                     .content("Bài đăng \"Chuyện với AI\" của bạn đã được duyệt.")
-                    .url("/admin/notification")
+                    .url(NotificationUrl.NOTIFICATION)
                     .isRead(false)
                     .createdAt(LocalDateTime.now().minusMinutes(45))
                     .build()
@@ -139,6 +144,35 @@ public class NotificationService implements DtoMapping<Notification, Notificatio
 
     public List<Notification> findByUsername(String username) {
         return notificationRepository.findByUser_Username(username);
+    }
+
+    /**
+     * Tạo một thông báo mới cho user (url là đường dẫn trang tương ứng).
+     */
+    @Transactional
+    public Notification create(String username, String content, String url, String relatedId) {
+        User user = userService.findById(username);
+        if (user == null) {
+            throw new IllegalArgumentException("User not found: " + username);
+        }
+        NotificationUrl notifUrl = NotificationUrl.DASHBOARD;
+        if (url != null) {
+            for (NotificationUrl u : NotificationUrl.values()) {
+                if (u.getPath().equals(url)) {
+                    notifUrl = u;
+                    break;
+                }
+            }
+        }
+        Notification notification = Notification.builder()
+                .user(user)
+                .content(content)
+                .url(notifUrl)
+                .relatedId(relatedId)
+                .isRead(false)
+                .createdAt(LocalDateTime.now())
+                .build();
+        return notificationRepository.save(notification);
     }
 
     private void checkUser(Principal principal) {

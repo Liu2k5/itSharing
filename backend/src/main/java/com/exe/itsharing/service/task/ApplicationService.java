@@ -1,6 +1,7 @@
 package com.exe.itsharing.service.task;
 
 import java.security.Principal;
+import java.time.LocalDateTime;
 import java.util.List;
 
 import org.springframework.stereotype.Service;
@@ -143,7 +144,7 @@ public class ApplicationService implements DtoMapping<Application, ApplicationDt
         }
 
         TradeBusinessAction send = TradeBusinessAction.SEND_APPLICATION;
-        List<TradeBusinessAction> allowedActions = tradeService.getAvailableActions(tradePostId, tradeId, principal);
+        List<TradeBusinessAction> allowedActions = tradeService.getPermittedActions(tradePostId, tradeId, principal);
         if (!allowedActions.contains(send)) {
             throw new RuntimeException("Bạn không có quyền thực hiện hành động này");
         }
@@ -154,8 +155,13 @@ public class ApplicationService implements DtoMapping<Application, ApplicationDt
                 trade = tradeService.createIfYetAndReturn(tradePostId, principal);
             }
 
+            log.error("the flow is ok here");
+            applicationDto.setApplicantUsername(principal.getName());
+            applicationDto.setPostId(tradePostId);
+            applicationDto.setApproved(null);
+            applicationDto.setCreatedAt(LocalDateTime.now());
+
             Application application = toEntity(applicationDto);
-            application.setApproved(null);
             applicationRepository.save(application);
 
             log.info("Application sent successfully: \n applicationId: {}\n tradePostId: {} \nsend: {} \ntradeId: {} \nprincipal: {}", 
@@ -181,7 +187,7 @@ public class ApplicationService implements DtoMapping<Application, ApplicationDt
         TradeBusinessAction approveAction = TradeBusinessAction.APPROVE_APPLICATION;
         TradeBusinessAction rejectAction = TradeBusinessAction.REJECT_APPLICATION;
         TradePost tradePost = application.getPost();
-        List<TradeBusinessAction> allowedActions = tradeService.getAvailableActions(tradePost.getId(), tradeId, principal);
+        List<TradeBusinessAction> allowedActions = tradeService.getPermittedActions(tradePost.getId(), tradeId, principal);
         if (!allowedActions.contains(yesOrNo ? approveAction : rejectAction)) {
             throw new RuntimeException("Bạn không có quyền thực hiện hành động này");
         }

@@ -1,5 +1,6 @@
 package com.exe.itsharing.service.user;
 
+import java.time.LocalDateTime;
 import java.util.List;
 
 import org.springframework.beans.factory.annotation.Value;
@@ -12,10 +13,12 @@ import org.springframework.stereotype.Service;
 import com.exe.itsharing.dto.resource.ResourceDto;
 import com.exe.itsharing.dto.user.UserDto;
 import com.exe.itsharing.entity.resource.Resource;
+import com.exe.itsharing.entity.user.BudgetHistory;
 import com.exe.itsharing.entity.user.User;
 import com.exe.itsharing.enums.entity.Role;
 import com.exe.itsharing.interfaces.DtoMapping;
 import com.exe.itsharing.repository.resource.ResourceRepository;
+import com.exe.itsharing.repository.user.BudgetHistoryRepository;
 import com.exe.itsharing.repository.user.UserRepository;
 
 import com.exe.itsharing.util.ValidationUtils;
@@ -32,6 +35,7 @@ public class UserService implements UserDetailsService, DtoMapping<User, UserDto
     private final UserRepository userRepository;
     private final ResourceRepository resourceRepository;
     private final RolePermissionService rolePermissionService;
+    private final BudgetHistoryRepository budgetHistoryRepository;
     private final ValidationUtils validationUtils;
 
     private ResourceDto toResourceDto(Resource resource) {
@@ -311,7 +315,14 @@ public class UserService implements UserDetailsService, DtoMapping<User, UserDto
             throw new RuntimeException("Số lượng bucket cần thêm phải lớn hơn 0");
         }
         user.setBucket(user.getBucket() + amount);
-        return userRepository.save(user);
+        User saved = userRepository.save(user);
+        budgetHistoryRepository.save(BudgetHistory.builder()
+                .user(user)
+                .amount(amount)
+                .reason("Nhận điểm bucket")
+                .createdAt(LocalDateTime.now())
+                .build());
+        return saved;
     }
 
     public User keepBucket(String username, Long amount) {
@@ -325,7 +336,14 @@ public class UserService implements UserDetailsService, DtoMapping<User, UserDto
         }
         user.setBucket(user.getBucket() - amount);
         user.setKeptBucket(user.getKeptBucket() + amount);
-        return userRepository.save(user);
+        User saved = userRepository.save(user);
+        budgetHistoryRepository.save(BudgetHistory.builder()
+                .user(user)
+                .amount(-amount)
+                .reason("Ký quỹ (tạm giữ)")
+                .createdAt(LocalDateTime.now())
+                .build());
+        return saved;
     }
 
     public User releaseBucket(String username, Long amount) {

@@ -5,6 +5,7 @@ import { tradePostsApi, evidenceApi, applicationsApi, tasksApi } from '../../src
 import { useConfirm } from './ConfirmModal';
 import SendTaskForm from './forms/SendTaskForm';
 import SendEvidenceForm from './forms/SendEvidenceForm';
+import SendApplicationForm from './forms/SendApplicationForm';
 
 const ACTION_CONFIG = {
   SEND_APPLICATION:     { label: 'Ứng tuyển',         icon: '📋', style: 'primary' },
@@ -38,12 +39,7 @@ export default function TradePostActions({ tradePost, currentUser, onActionDone,
     ? isOwnerProp
     : (currentUser && tradePost && tradePost.username === currentUser.username);
 
-  // Form state cho SEND_APPLICATION
-  const [showAppForm, setShowAppForm] = useState(false);
-  const [appMessage, setAppMessage] = useState('');
-  const [appPrice, setAppPrice] = useState('');
-
-  // Form đang mở: 'TASK' | 'EVIDENCE' | null
+  // Form đang mở: 'APPLICATION' | 'TASK' | 'EVIDENCE' | null
   const [formOpen, setFormOpen] = useState(null);
 
   useEffect(() => {
@@ -74,9 +70,7 @@ export default function TradePostActions({ tradePost, currentUser, onActionDone,
       switch (action) {
         case 'SEND_APPLICATION': {
           setActionLoading(null);
-          setAppMessage('');
-          setAppPrice('');
-          setShowAppForm(true);
+          setFormOpen('APPLICATION');
           return; // chờ form submit
         }
         case 'APPROVE_APPLICATION': {
@@ -188,39 +182,18 @@ export default function TradePostActions({ tradePost, currentUser, onActionDone,
     </div>
 
       {/* Form ứng tuyển (SEND_APPLICATION) */}
-      {showAppForm && (
-        <div style={{
-          marginTop: '12px', padding: '16px', background: 'rgba(99,102,241,0.05)', borderRadius: '8px',
-          border: '1px solid rgba(99,102,241,0.2)'
-        }}>
-          <div style={{ fontWeight: 600, marginBottom: '12px', fontSize: '0.9rem' }}>📋 Ứng tuyển</div>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
-            <input type="text" placeholder="Lời nhắn khi ứng tuyển" value={appMessage}
-              onChange={e => setAppMessage(e.target.value)}
-              style={{ padding: '8px 10px', borderRadius: '6px', border: '1px solid var(--border-light)', background: 'rgba(255,255,255,0.05)', color: 'var(--text-primary)', fontSize: '0.85rem' }} />
-            <input type="number" placeholder="Giá chào (Pts)" value={appPrice}
-              onChange={e => setAppPrice(e.target.value)}
-              style={{ padding: '8px 10px', borderRadius: '6px', border: '1px solid var(--border-light)', background: 'rgba(255,255,255,0.05)', color: 'var(--text-primary)', fontSize: '0.85rem' }} min="0" />
-            <div style={{ display: 'flex', gap: '8px', justifyContent: 'flex-end' }}>
-              <button className="btn btn-sm btn-primary"
-                onClick={async () => {
-                  setShowAppForm(false); setActionLoading('SEND_APPLICATION');
-                  try {
-                    await applicationsApi.create(tradePost.id, {
-                      applicantUsername: currentUser.username, postId: tradePost.id,
-                      message: appMessage,
-                      price: appPrice ? Number(appPrice) : undefined,
-                    }, tradeId ?? null);
-                    const res = await tradePostsApi.getAvailableActions(tradePost.id, tradeId);
-                    setActions(res.data || []); if (onActionDone) onActionDone();
-                  } catch (err) { alert('Lỗi: ' + (err.response?.data?.message || err.message)); }
-                  finally { setActionLoading(null); }
-                }}>Gửi</button>
-              <button className="btn btn-sm" style={{ background: 'none', color: 'var(--text-muted)', border: '1px solid var(--border-subtle)' }}
-                onClick={() => setShowAppForm(false)}>Hủy</button>
-            </div>
-          </div>
-        </div>
+      {formOpen === 'APPLICATION' && (
+        <SendApplicationForm
+          tradePostId={tradePost.id}
+          tradeId={tradeId}
+          onSuccess={async () => {
+            setFormOpen(null);
+            const res = await tradePostsApi.getAvailableActions(tradePost.id, tradeId);
+            setActions(res.data || []);
+            if (onActionDone) onActionDone();
+          }}
+          onCancel={() => setFormOpen(null)}
+        />
       )}
 
       {/* Form giao việc (SEND_TASK) */}

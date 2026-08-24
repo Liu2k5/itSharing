@@ -25,7 +25,7 @@ function HeaderActions({ currentUser, setCurrentUser, loadingUser, setLoadingUse
     }
   }, [currentUser, loadingUser]);
 
-  const unreadCount = notifications.filter(n => !n.read).length;
+  const unreadCount = notifications.filter(n => !n.isRead).length;
 
   const handleMarkNotificationRead = (id) => {
     if (!currentUser || loadingUser) return;
@@ -33,7 +33,7 @@ function HeaderActions({ currentUser, setCurrentUser, loadingUser, setLoadingUse
     notificationsApi.markRead(id).catch(err =>
       console.error(`Error marking notification ${id} as read:`, err)
     );
-    setNotifications(prev => prev.map(n => n.id === id ? { ...n, read: true } : n));
+    setNotifications(prev => prev.map(n => n.id === id ? { ...n, isRead: true } : n));
   };
 
   const handleMarkAllNotificationsRead = () => {
@@ -41,7 +41,7 @@ function HeaderActions({ currentUser, setCurrentUser, loadingUser, setLoadingUse
     notificationsApi.markAllRead().catch(err =>
       console.error("Error marking all notifications as read:", err)
     );
-    setNotifications(prev => prev.map(n => ({ ...n, read: true })));
+    setNotifications(prev => prev.map(n => ({ ...n, isRead: true })));
   };
 
   const handleLogout = () => {
@@ -125,6 +125,8 @@ const pathToTab = {
   '/project': 'project',
   '/file-storage': 'file-storage',
   '/forum': 'forum',
+  '/notification': 'notification',
+  '/bucket': 'bucket',
 };
 
 // Handle dynamic routes like /member/username
@@ -149,6 +151,8 @@ const tabTitles = {
   'project': 'Dự án',
   'file-storage': 'Quản lý tệp (FILE STORAGE)',
   'forum': 'Diễn đàn (FORUM)',
+  'notification': 'Thông báo',
+  'budget': 'Lịch sử điểm (BUDGET)',
 };
 
 /* ─── AppShell ────────────────────────────────────────── */
@@ -185,8 +189,13 @@ export default function AppShell({ children }) {
   }, []);
 
   const addNotification = (notif) => {
-    /* no-op stub for now — kept for API compatibility */
-    console.log("Notification:", notif);
+    // Lưu thông báo qua backend để hiển thị trong chuông thông báo & trang /notification
+    const content = notif.title
+      ? (notif.text ? `${notif.title}: ${notif.text}` : notif.title)
+      : (notif.text || '');
+    if (!content) return;
+    notificationsApi.create({ content, url: notif.url || '/', relatedId: notif.relatedId || null })
+      .catch(err => console.error("Error creating notification:", err));
   };
 
   return (

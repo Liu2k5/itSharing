@@ -23,8 +23,8 @@ public class EvidenceController {
     private final EvidenceService evidenceService;
 
     @GetMapping("/{tradePostId}")
-    public List<EvidenceDto> getEvidences(@PathVariable Long tradePostId, Principal principal) {
-        return evidenceService.getEvidences(tradePostId, principal);
+    public EvidenceDto getEvidences(@PathVariable Long tradePostId, Principal principal) {
+        return evidenceService.findEvidenceDto(tradePostId, principal);
     }
 
     @PostMapping("/{tradePostId}/{tradeId}")

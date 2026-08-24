@@ -5,6 +5,7 @@ import AppShell, { useAppShell } from '../../AppShell';
 import { tradePostsApi, resourcesApi } from '../../../src/api';
 import TradePostFormOptions from '../TradePostFormOptions';
 import TradePostContactButton from '../TradePostContactButton';
+import TradePostActions from '../TradePostActions';
 import RelatedProject from '../RelatedProject';
 
 export default function ResourcePage() {
@@ -536,6 +537,7 @@ function ResourceView({ currentUser, addNotification, loadingUser }) {
                         )}
                         <TradePostContactButton tradePost={req} currentUser={currentUser} onActionDone={handleFetchRequests} />
                       </div>
+                      <TradePostActions tradePost={req} currentUser={currentUser} onActionDone={handleFetchRequests} />
                     </>
                   )}
                 </div>
@@ -608,6 +610,7 @@ function ResourceView({ currentUser, addNotification, loadingUser }) {
                         </button>
                         <TradePostContactButton tradePost={dataset} currentUser={currentUser} onActionDone={handleFetchOffers} />
                       </div>
+                      <TradePostActions tradePost={dataset} currentUser={currentUser} onActionDone={handleFetchOffers} />
                     </>
                   )}
                 </div>

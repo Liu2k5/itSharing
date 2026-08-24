@@ -108,7 +108,7 @@ public class TaskService implements DtoMapping<Task, TaskDto> {
         }
 
         TradeBusinessAction sendTaskAction = TradeBusinessAction.SEND_TASK;
-        List<TradeBusinessAction> allowedActions = tradeService.getAvailableActions(tradePostId, tradeId, principal);
+        List<TradeBusinessAction> allowedActions = tradeService.getPermittedActions(tradePostId, tradeId, principal);
         if (!allowedActions.contains(sendTaskAction)) {
             throw new IllegalStateException("User is not allowed to send task for this trade post");
         }
@@ -119,10 +119,11 @@ public class TaskService implements DtoMapping<Task, TaskDto> {
                 trade = tradeService.createIfYetAndReturn(tradePostId, principal);
             }
 
+            taskDto.setTradeId(trade.getId());
+            taskDto.setApproved(null);
+            taskDto.setCreatedAt(LocalDateTime.now());
+            
             Task task = toEntity(taskDto);
-            task.setTrade(trade);
-            task.setApproved(null);
-            task.setCreatedAt(LocalDateTime.now());
             taskRepository.save(task);
         
             tradeService.updateTradeBusinessStep(
@@ -144,7 +145,7 @@ public class TaskService implements DtoMapping<Task, TaskDto> {
         TradeBusinessAction approveAction = TradeBusinessAction.APPROVE_TASK;
         TradeBusinessAction rejectAction = TradeBusinessAction.REJECT_TASK;
         TradePost tradePost = task.getTrade().getTradePost();
-        List<TradeBusinessAction> allowedActions = tradeService.getAvailableActions(tradePost.getId(), tradeId, principal);
+        List<TradeBusinessAction> allowedActions = tradeService.getPermittedActions(tradePost.getId(), tradeId, principal);
         if (!allowedActions.contains(yesOrNo ? approveAction : rejectAction)) {
             throw new RuntimeException("Bạn không có quyền thực hiện hành động này");
         }
@@ -193,31 +194,20 @@ public class TaskService implements DtoMapping<Task, TaskDto> {
                 .toList();
     }
 
-    public List<Task> findByTrade_Id(Long tradeId, Principal principal) {
+    public Task findByTrade_Id(Long tradeId, Principal principal) {
         validationUtils.checkPrincipal(principal);
         validationUtils.checkExists(tradeId, tradeRepository, "Khong tim thay trade voi id: " + tradeId);
-        User user = validationUtils.checkExists(principal.getName(), userRepository, "Khong tim thay user voi ten: " + principal.getName());
 
-        if (user.getRole().contains(Role.ADMIN) || user.getRole().contains(Role.MODERATOR)) {
-            return taskRepository.findByTrade_Id(tradeId);
-        } else if (user.getRole().contains(Role.MEMBER)) {
-            return taskRepository.findByTrade_Id(tradeId).stream()
-            .filter(task -> 
-                validationUtils.isTradePostOwner(task.getTrade().getTradePost(), principal)
-            ).toList();
-        }
-        return List.of();
+        return taskRepository.findByTrade_Id(tradeId).orElse(null);
     }
 
-    public List<TaskDto> findTaskDtosByTradeId(Long tradeId, Principal principal) {
+    public TaskDto findTaskDtosByTradeId(Long tradeId, Principal principal) {
         validationUtils.checkPrincipal(principal);
-        return findByTrade_Id(tradeId, principal).stream()
-                .map(this::toDto)
-                .toList();
+        return findByTrade_Id(tradeId, principal) != null ? toDto(findByTrade_Id(tradeId, principal)) : null;
     }
 
     public List<Task> getTasksByTradeId(Long tradeId) {
-        return taskRepository.findByTrade_Id(tradeId);
+        return taskRepository.findByTrade_Id(tradeId).stream().toList();
     }
 
     public List<Task> findAll(Principal principal) {

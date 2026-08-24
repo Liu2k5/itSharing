@@ -6,6 +6,11 @@ const notificationsApi = {
     return apiClient.get('/notification');
   },
 
+  /** POST /api/notification — Tạo thông báo cho user hiện tại */
+  create(data) {
+    return apiClient.post('/notification', data);
+  },
+
   /** PUT /api/notification/mark-read/{id} — Đánh dấu đã đọc một thông báo */
   markRead(id) {
     return apiClient.put(`/notification/mark-read/${id}`);

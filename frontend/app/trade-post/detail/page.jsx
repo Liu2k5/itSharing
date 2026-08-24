@@ -119,7 +119,7 @@ function DetailView() {
         </div>
       {/* TradePostActions đặt BÊN NGOÀI chi tiết tiến độ trade —
           hiển thị cho cả chủ bài lẫn người tương tác, kể cả khi trade chưa được tạo */}
-      {myTradeId == null && myTradeId == undefined && 
+      {myTradeId == null && myTradeId == undefined && tradePost.applicationCount < tradePost.applicationLimit &&
         <TradePostActions
           tradePost={{ id: tradePost.id, username: tradePost.username }}
           currentUser={currentUser}
@@ -264,17 +264,20 @@ function ParticipantCard({ participant, tradePostId, tradePostUsername, currentU
 
       {/* Application */}
       {participant.application && (
-        <div style={{ marginBottom: '12px', padding: '12px', background: 'rgba(255,255,255,0.02)', borderRadius: '8px', border: '1px solid var(--border-subtle)' }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '8px' }}>
-            <div style={{ fontWeight: 600, marginBottom: '4px', fontSize: '0.9rem' }}>📋 Đơn ứng tuyển</div>
-            <div>
-              <p style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', margin: 0 }}>{participant.application.message || 'Không có lời nhắn'}</p>
-              {participant.application.price != null && (
-                <span style={{ fontSize: '0.8rem', color: 'var(--primary)', fontWeight: 600 }}>💰 {participant.application.price} Pts</span>
-              )}
-              {participant.application.createdAt && (
-                <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>📅 {new Date(participant.application.createdAt).toLocaleDateString('vi-VN')}</span>
-              )}
+        <div style={{ marginBottom: '12px' }}>
+          <div style={{ fontWeight: 600, marginBottom: '8px', fontSize: '0.9rem' }}>📋 Đơn ứng tuyển</div>
+          <div style={{ marginBottom: '12px', padding: '12px', background: 'rgba(255,255,255,0.02)', borderRadius: '8px', border: '1px solid var(--border-subtle)' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '8px' }}>
+                <div style={{ fontSize: '0.85rem', color: 'var(--text-secondary)' }}>
+                  #{participant.application.postId} {participant.application.approved === true && <span className="badge badge-success" style={{ fontSize: '0.6rem', marginLeft: '4px' }}>✅</span>}
+                  {participant.application.approved === false && <span className="badge" style={{ background: 'rgba(239, 68, 68, 0.1)', color: '#ef4444', fontSize: '0.6rem', marginLeft: '4px' }}>❌</span>}
+                  {participant.application.createdAt && <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)', marginLeft: '8px' }}> Tạo: {new Date(participant.application.createdAt).toLocaleString('vi-VN')}</span>}
+                <p style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', margin: 0 }}>{participant.application.message || 'Không có lời nhắn'}</p>
+                {participant.application.price != null && (
+                  <span  style={{ display: 'flex', gap: '12px', flexWrap: 'wrap', fontSize: '0.8rem', color: 'var(--text-muted)', marginBottom: '4px' }}>💰 {participant.application.price} Pts</span>
+                  
+                )}
+              </div>
             </div>
           </div>
         </div>

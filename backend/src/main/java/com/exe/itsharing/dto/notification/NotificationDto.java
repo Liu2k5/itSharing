@@ -11,7 +11,9 @@ public class NotificationDto {
     private Long id;
     private String username;
     private String content;
+    private String relatedId;
     private String url;
     private Boolean isRead;
     private LocalDateTime createdAt;
+    private LocalDateTime expriresAt;
 }

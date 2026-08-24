@@ -1,23 +1,28 @@
 package com.exe.itsharing.util;
 
 import java.security.Principal;
+import java.util.List;
 
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Component;
 
 import com.exe.itsharing.entity.project.Project;
 import com.exe.itsharing.entity.project.ProjectMember;
+import com.exe.itsharing.entity.trade.Trade;
 import com.exe.itsharing.entity.trade.TradePost;
 import com.exe.itsharing.entity.user.User;
+import com.exe.itsharing.enums.TradeBusinessStep;
 import com.exe.itsharing.enums.entity.Role;
 import com.exe.itsharing.repository.project.ProjectMemberRepository;
 import com.exe.itsharing.repository.trade.TradePostRepository;
 import com.exe.itsharing.repository.trade.TradeRepository;
 import com.exe.itsharing.repository.user.UserRepository;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 
 @Component
 @RequiredArgsConstructor
+@Slf4j
 public final class ValidationUtils {
     private final ProjectMemberRepository projectMemberRepository;
     private final UserRepository userRepository;
@@ -89,6 +94,15 @@ public final class ValidationUtils {
     public boolean hasMoreInteractions(Long tradePostId) {
         TradePost tradePost = tradePostRepository.findById(tradePostId).orElseThrow(() -> new RuntimeException("TradePost not found: " + tradePostId));
         checkNotNull(tradePost, "TradePost not found");
-        return tradeRepository.countByTradePost_Id(tradePostId) < tradePost.getApplicationLimit();
+        return countValidTrades(tradePostId) < tradePost.getApplicationLimit();
+    }
+
+    public int countValidTrades(Long tradePostId) {
+        TradePost tradePost = tradePostRepository.findById(tradePostId).orElseThrow(() -> new RuntimeException("TradePost not found: " + tradePostId));
+        checkNotNull(tradePost, "TradePost not found");
+        List<Trade> validTrades = tradeRepository.findByTradePost_Id(tradePostId).stream()
+                .filter(trade -> trade.getBusinessStep() != null && trade.getBusinessStep().compareTo(TradeBusinessStep.APPLICATION_PENDING) > 0 )
+                .toList();
+        return validTrades.size();
     }
 }

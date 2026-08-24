@@ -109,7 +109,7 @@ public class TradePostService implements DtoMapping<TradePost, TradePostDto> {
                 .projectDescription(safeUtils.safe(() -> entity.getProject().getDescription()))
                 .projectWebsite(safeUtils.safe(() -> entity.getProject().getWebsite()))
                 .projectType(safeUtils.safe(() -> entity.getProject().getType()))
-                .applicationCount(tradeService.countTradesByTradePostId(entity.getId()))
+                .applicationCount(validationUtils.countValidTrades(entity.getId()))
                 .build();
     }
 
@@ -491,36 +491,36 @@ public class TradePostService implements DtoMapping<TradePost, TradePostDto> {
             };
             trades = unique != null ? List.of(unique) : new ArrayList<>();
         }
+        // lấy danh sách người tham gia (TradeParticipantDto) từ danh sách trade
         List<TradeParticipantDto> participants = trades.stream().map(trade -> {
-            // Người còn lại trong giao dịch (không phải user hiện tại)
-            User participantUser = trade.getFromUser().getUsername().equals(currentUsername)
-                    ? trade.getToUser()
-                    : trade.getFromUser();
-
-            Optional<Application> appOpt = applicationRepository.findById(
+            User participantUser = switch (post.getPostType()) {
+                case REQUEST -> trade.getToUser();
+                case OFFER -> trade.getFromUser();
+            };
+            
+            Application app = applicationRepository.findById(
                 ApplicationId.builder()
                     .username(participantUser.getUsername())
                     .postId(tradePostId)
                     .build()
-            );
-
-            List<Task> tasks = taskRepository.findByTrade_Id(trade.getId());
-            List<Evidence> evidenceList = evidenceRepository.findByTrade_Id(trade.getId());
+            ).orElse(null);
 
             ApplicationDto appDto = null;
-            if (appOpt.isPresent()) {
-                Application a = appOpt.get();
+            if (app != null) {
                 appDto = ApplicationDto.builder()
-                    .applicantUsername(a.getApplicant().getUsername())
-                    .postId(a.getPost().getId())
-                    .message(a.getMessage())
-                    .price(a.getPrice())
-                    .approved(a.getApproved())
-                    .createdAt(a.getCreatedAt())                    
-                    .applicantFullname(a.getApplicant().getFullname())
-                    .postTitle(a.getPost().getTitle())
+                    .applicantUsername(app.getApplicant().getUsername())
+                    .postId(app.getPost().getId())
+                    .message(app.getMessage())
+                    .price(app.getPrice())
+                    .approved(app.getApproved())
+                    .createdAt(app.getCreatedAt())
+                    .applicantFullname(app.getApplicant().getFullname())
+                    .postTitle(app.getPost().getTitle())
                     .build();
             }
+
+            Task task = taskRepository.findByTrade_Id(trade.getId()).orElse(null);
+            Evidence evidence = evidenceRepository.findByTrade_Id(trade.getId()).orElse(null);
 
             return TradeParticipantDto.builder()
                 .username(participantUser.getUsername())
@@ -529,38 +529,32 @@ public class TradePostService implements DtoMapping<TradePost, TradePostDto> {
                 .businessStep(trade.getBusinessStep())
                 .application(appDto)
                 .tasks(
-                    
-                    tasks.stream().map(task -> {
-                    ResourceDto resourceDto = task.getResource() != null ? ResourceDto.builder()
-                        .id(task.getResource().getId())
-                        .mimeType(task.getResource().getMimeType())
-                        .bucket(task.getResource().getBucket())
-                        .key(task.getResource().getKey())
-                        .name(task.getResource().getName())
-                        .size(task.getResource().getSize())
-                        .createdAt(task.getResource().getCreatedAt())
-                        .build() : null;
-
-                    return TaskDto.builder()
+                    task != null ? TaskDto.builder()
                         .id(task.getId())
-                        .tradeId(task.getTrade() != null ? task.getTrade().getId() : null)
+                        .tradeId(trade.getId())
                         .description(task.getDescription())
                         .deadline(task.getDeadline())
                         .approved(task.getApproved())
                         .createdAt(task.getCreatedAt())
-                        .resource(resourceDto)
-                        .build();
-                }).toList()
-                    
-               )
-                .evidence(evidenceList.stream().map(ev -> EvidenceDto.builder()
-                    .id(ev.getId())
-                    .tradeId(ev.getTrade() != null ? ev.getTrade().getId() : null)
-                    .description(ev.getDescription())
-                    .resourceId(ev.getResource() != null ? ev.getResource().getId() : null)
-                    .approved(ev.getApproved())
-                    .submittedAt(ev.getSubmittedAt())
-                    .build()).toList())
+                        .resource(task.getResource() != null ? ResourceDto.builder()
+                            .id(task.getResource().getId())
+                            .mimeType(task.getResource().getMimeType())
+                            .bucket(task.getResource().getBucket())
+                            .key(task.getResource().getKey())
+                            .name(task.getResource().getName())
+                            .size(task.getResource().getSize())
+                            .createdAt(task.getResource().getCreatedAt())
+                            .build() : null)
+                        .build() : null
+                )
+                .evidence(evidence != null ? EvidenceDto.builder()
+                    .id(evidence.getId())
+                    .tradeId(trade.getId())
+                    .description(evidence.getDescription())
+                    .resourceId(evidence.getResource() != null ? evidence.getResource().getId() : null)
+                    .approved(evidence.getApproved())
+                    .submittedAt(evidence.getSubmittedAt())
+                    .build() : null)
                 .build();
         }).toList();
 

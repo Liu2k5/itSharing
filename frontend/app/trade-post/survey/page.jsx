@@ -5,6 +5,7 @@ import AppShell, { useAppShell } from '../../AppShell';
 import { tradePostsApi, evidenceApi } from '../../../src/api';
 import TradePostFormOptions from '../TradePostFormOptions';
 import TradePostContactButton from '../TradePostContactButton';
+import TradePostActions from '../TradePostActions';
 import RelatedProject from '../RelatedProject';
 
 export default function SurveyPage() {
@@ -578,6 +579,7 @@ function SurveyView({ currentUser, addNotification, loadingUser }) {
                           )}
                           <TradePostContactButton tradePost={survey} currentUser={currentUser} onActionDone={handleFetchSurveyRequests} />
                         </div>
+                        <TradePostActions tradePost={survey} currentUser={currentUser} onActionDone={handleFetchSurveyRequests} />
                       </>
                     )}
                   </div>
@@ -648,6 +650,7 @@ function SurveyView({ currentUser, addNotification, loadingUser }) {
                         </button>
                         <TradePostContactButton tradePost={prov} currentUser={currentUser} onActionDone={handleFetchOffers} />
                       </div>
+                      <TradePostActions tradePost={prov} currentUser={currentUser} onActionDone={handleFetchOffers} />
                     </>
                   )}
                 </div>

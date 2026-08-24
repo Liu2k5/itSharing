@@ -27,7 +27,7 @@ public class TaskController {
     }
 
     @GetMapping("/{tradeId}")
-    public List<TaskDto> getTasksForTrade(@PathVariable Long tradeId, Principal principal) {
+    public TaskDto getTasksForTrade(@PathVariable Long tradeId, Principal principal) {
         return taskService.findTaskDtosByTradeId(tradeId, principal);
     }
 

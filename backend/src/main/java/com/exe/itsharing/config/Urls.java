@@ -2,10 +2,8 @@ package com.exe.itsharing.config;
 
 public class Urls {
     public static final String HOME = "/";
-
     public static final String API = "/api";
     public static final String AUTH = "/auth";
-
 
     public static final String ROLE_PERMISSION = "/role-permission";
     public static final String SETTING = "/setting";
@@ -27,10 +25,9 @@ public class Urls {
     public static final String RESOURCE = "/resource";
     public static final String FILE_STORAGE = "/file-storage";
     public static final String FORUM = "/forum";
+    public static final String BUDGET_HISTORY = "/budget-history";
 
     public static final String LOGIN = "/login";
     public static final String LOGOUT = "/logout";
-
-
 
 }

@@ -717,14 +717,6 @@ public class TradeBusinessService implements DtoMapping<TradeBusiness, TradeBusi
                 trade = null;
             }
         }
-        if (trade == null) {
-            String username = principal.getName();
-            // username hoặc là chủ bài đăng, hoặc là người tham gia giao dịch (người gửi yêu cầu hoặc người nhận yêu cầu)
-            trade = safeUtils.orGet(
-                safeUtils.safe(() -> tradeRepository.findByTradePost_IdAndFromUser_Username(tradePostId, username).getFirst()),
-                safeUtils.safe(() -> tradeRepository.findByTradePost_IdAndToUser_Username(tradePostId, username).getFirst())
-            );
-        }
 
         Trade resolvedTrade = trade;
         TradeBusinessStep currentStep = safeUtils.safe(() -> resolvedTrade.getBusinessStep(), TradeBusinessStep.NEW);

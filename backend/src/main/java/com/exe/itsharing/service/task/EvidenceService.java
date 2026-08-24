@@ -91,7 +91,7 @@ public class EvidenceService implements DtoMapping<Evidence, EvidenceDto> {
         }
 
         TradeBusinessAction sendEvidenceAction = TradeBusinessAction.SEND_EVIDENCE;
-        List<TradeBusinessAction> allowedActions = tradeService.getAvailableActions(tradePostId, tradeId, principal);
+        List<TradeBusinessAction> allowedActions = tradeService.getPermittedActions(tradePostId, tradeId, principal);
         if (!allowedActions.contains(sendEvidenceAction)) {
             throw new RuntimeException("Bạn không có quyền thực hiện hành động này");
         }
@@ -102,10 +102,11 @@ public class EvidenceService implements DtoMapping<Evidence, EvidenceDto> {
                 trade = tradeService.createIfYetAndReturn(tradePostId, principal);
             }
 
+            evidenceDto.setTradeId(trade.getId());
+            evidenceDto.setApproved(null);
+            evidenceDto.setSubmittedAt(LocalDateTime.now());
+
             Evidence evidence = toEntity(evidenceDto);
-            evidence.setTrade(trade);
-            evidence.setApproved(null);
-            evidence.setSubmittedAt(LocalDateTime.now());
             evidenceRepository.save(evidence);
 
             tradeService.updateTradeBusinessStep(
@@ -128,7 +129,7 @@ public class EvidenceService implements DtoMapping<Evidence, EvidenceDto> {
         TradeBusinessAction approveAction = TradeBusinessAction.APPROVE_EVIDENCE;
         TradeBusinessAction rejectAction = TradeBusinessAction.REJECT_EVIDENCE;
         TradePost tradePost = evidence.getTrade().getTradePost();
-        List<TradeBusinessAction> allowedActions = tradeService.getAvailableActions(tradePost.getId(), tradeId, principal);
+        List<TradeBusinessAction> allowedActions = tradeService.getPermittedActions(tradePost.getId(), tradeId, principal);
         if (!allowedActions.contains(yesOrNo ? approveAction : rejectAction)) {
             throw new RuntimeException("Bạn không có quyền thực hiện hành động này");
         }
@@ -154,7 +155,7 @@ public class EvidenceService implements DtoMapping<Evidence, EvidenceDto> {
         }
     }
 
-    public List<EvidenceDto> getEvidences(Long tradePostId, Principal principal) {
+    public EvidenceDto findEvidenceDto(Long tradePostId, Principal principal) {
         validationUtils.checkPrincipal(principal);
 
         Trade trade = tradeRepository.findByTradePost_IdAndFromUser_Username(tradePostId, principal.getName()).getFirst();
@@ -164,11 +165,13 @@ public class EvidenceService implements DtoMapping<Evidence, EvidenceDto> {
         if (trade == null) {
             throw new IllegalArgumentException("Principal is not involved in any trade for this post");
         }
-        return evidenceRepository.findByTrade_Id(trade.getId()).stream().map(this::toDto).toList();
+        return evidenceRepository.findByTrade_Id(trade.getId())
+                .map(this::toDto)
+                .orElse(null);
     }
 
-    public List<Evidence> getEvidencesByTradeId(Long tradeId) {
-        return evidenceRepository.findByTrade_Id(tradeId);
+    public Evidence findByTradeId(Long tradeId) {
+        return evidenceRepository.findByTrade_Id(tradeId).orElse(null);
     }
 
 }

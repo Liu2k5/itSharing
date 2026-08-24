@@ -67,7 +67,7 @@ export default function SendTaskForm({ tradePostId, tradeId, onSuccess, onCancel
           required
         />
         <div style={{ display: 'flex', gap: '8px' }}>
-          <input type="date" placeholder="Hạn chót" value={deadline} onChange={e => setDeadline(e.target.value)}
+          <input type="datetime-local" placeholder="Hạn chót" value={deadline} onChange={e => setDeadline(e.target.value)}
             style={{ ...inputStyle, maxWidth: '180px' }} />
         </div>
         <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
