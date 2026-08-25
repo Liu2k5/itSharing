@@ -407,17 +407,17 @@ public class TradePostService implements DtoMapping<TradePost, TradePostDto> {
             throw new IllegalArgumentException("Gioi han tham gia la so nguyen duong");
         }
         User user = userService.findById(principal.getName());
-        Long bucket = user.getBucket();
-        Long keptBucket = user.getKeptBucket();
-        Long requiredBucket = tradePostDto.getPrice() * tradePostDto.getApplicationLimit();
+        Long budget = user.getBudget();
+        Long keptBudget = user.getKeptBudget();
+        Long requiredBudget = tradePostDto.getPrice() * tradePostDto.getApplicationLimit();
 
-        if ((bucket - keptBucket) < requiredBucket) {
-            throw new IllegalArgumentException("Ngan sach con lai khong du, kha dung: " + (bucket - keptBucket) + ", yeu cau: " + requiredBucket);
+        if ((budget - keptBudget) < requiredBudget) {
+            throw new IllegalArgumentException("Ngan sach con lai khong du, kha dung: " + (budget - keptBudget) + ", yeu cau: " + requiredBudget);
         }
 
         try {
-            user.setKeptBucket(keptBucket + requiredBucket);
-    
+            user.setKeptBudget(keptBudget + requiredBudget);
+
             TradePost tradePost = toEntity(tradePostDto);
             tradePost.setId(null);
             tradePost.setClosed(false);
@@ -639,8 +639,8 @@ public class TradePostService implements DtoMapping<TradePost, TradePostDto> {
                         trade.setBusinessStep(TradeBusinessStep.COMPLETION);
                         // Giải ngân: giải phóng ký quỹ của fromUser + trả tiền cho toUser
                         if (amount != null && amount > 0 && !fromUsername.equals(toUsername)) {
-                            userService.releaseBucket(fromUsername, amount);
-                            userService.addBucket(toUsername, amount);
+                            userService.releaseKeptBudget(fromUsername, amount);
+                            userService.addBudget(toUsername, amount);
                         }
                         tradeRepository.save(trade);
                     }

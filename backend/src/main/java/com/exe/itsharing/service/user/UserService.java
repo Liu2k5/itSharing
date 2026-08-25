@@ -69,8 +69,8 @@ public class UserService implements UserDetailsService, DtoMapping<User, UserDto
                 .avatar(toResourceDto(entity.getAvatar()))
                 .banner(toResourceDto(entity.getBanner()))
                 .enabled(entity.getEnabled())
-                .bucket(entity.getBucket())
-                .keptBucket(entity.getKeptBucket())
+                .budget(entity.getBudget())
+                .keptBudget(entity.getKeptBudget())
                 .roles(entity.getRole())
                 .permissions(entity.getRole().stream()
                         .map(role -> rolePermissionService.findByRole(role))
@@ -93,8 +93,8 @@ public class UserService implements UserDetailsService, DtoMapping<User, UserDto
                 .avatar(toResourceEntity(dto.getAvatar()))
                 .banner(toResourceEntity(dto.getBanner()))
                 .enabled(dto.getEnabled())
-                .bucket(dto.getBucket())
-                .keptBucket(dto.getKeptBucket())
+                .budget(dto.getBudget())
+                .keptBudget(dto.getKeptBudget())
                 .role(dto.getRoles())
                 .build();
     }
@@ -108,8 +108,8 @@ public class UserService implements UserDetailsService, DtoMapping<User, UserDto
                     .fullname("Lê Bron James")
                     .email("member@example.com")
                     .enabled(true)
-                    .bucket(1000000L)
-                    .keptBucket(0L)
+                    .budget(1000000L)
+                    .keptBudget(0L)
                     .build();
             userRepository.save(member);
             User member2 = User.builder()
@@ -119,8 +119,8 @@ public class UserService implements UserDetailsService, DtoMapping<User, UserDto
                     .fullname("Donald Duck")
                     .email("member2@example.com")
                     .enabled(true)
-                    .bucket(1000000L)
-                    .keptBucket(0L)
+                    .budget(1000000L)
+                    .keptBudget(0L)
                     .build();
             userRepository.save(member2);
             User member3 = User.builder()
@@ -130,8 +130,8 @@ public class UserService implements UserDetailsService, DtoMapping<User, UserDto
                     .fullname("Megahard")
                     .email("member3@example.com")
                     .enabled(true)
-                    .bucket(1000000L)
-                    .keptBucket(0L)
+                    .budget(1000000L)
+                    .keptBudget(0L)
                     .build();
             userRepository.save(member3);
             User moderator = User.builder()
@@ -141,8 +141,8 @@ public class UserService implements UserDetailsService, DtoMapping<User, UserDto
                     .fullname("Nguyễn van Dijk")
                     .email("moderator@example.com")
                     .enabled(true)
-                    .bucket(1000000L)
-                    .keptBucket(0L)
+                    .budget(1000000L)
+                    .keptBudget(0L)
                     .build();
             userRepository.save(moderator);
         }
@@ -163,8 +163,8 @@ public class UserService implements UserDetailsService, DtoMapping<User, UserDto
                     .fullname("Nguyễn Thành Nam")
                     .email("admin@example.com")
                     .enabled(true)
-                    .bucket(1000000L)
-                    .keptBucket(0L)
+                    .budget(1000000L)
+                    .keptBudget(0L)
                     .build();
             userRepository.save(admin);
         }
@@ -235,11 +235,11 @@ public class UserService implements UserDetailsService, DtoMapping<User, UserDto
         if (user.getEnabled() == null) {
             user.setEnabled(true);
         }
-        if (user.getBucket() == null) {
-            user.setBucket(0L);
+        if (user.getBudget() == null) {
+            user.setBudget(0L);
         }
-        if (user.getKeptBucket() == null) {
-            user.setKeptBucket(0L);
+        if (user.getKeptBudget() == null) {
+            user.setKeptBudget(0L);
         }
         if (user.getRole() == null || user.getRole().isEmpty()) {
             user.setRole(List.of(Role.MEMBER));
@@ -247,6 +247,7 @@ public class UserService implements UserDetailsService, DtoMapping<User, UserDto
         return userRepository.save(user);
     }
 
+    @Transactional
     public User update(String username, UserDto userDto) {
         User user = validationUtils.checkExists(
                 username, userRepository, "User not found: " + username);
@@ -265,21 +266,23 @@ public class UserService implements UserDetailsService, DtoMapping<User, UserDto
         if (userDto.getRoles() != null) {
             user.setRole(userDto.getRoles());
         }
-        if (userDto.getBucket() != null) {
-            user.setBucket(userDto.getBucket());
+        if (userDto.getBudget() != null) {
+            user.setBudget(userDto.getBudget());
         }
-        if (userDto.getKeptBucket() != null) {
-            user.setKeptBucket(userDto.getKeptBucket());
+        if (userDto.getKeptBudget() != null) {
+            user.setKeptBudget(userDto.getKeptBudget());
         }
         return userRepository.save(user);
     }
 
+    @Transactional
     public void delete(String username) {
         validationUtils.checkExists(
                 username, userRepository, "User not found: " + username);
         userRepository.deleteById(username);
     }
 
+    @Transactional
     public void changePassword(String username, String oldPassword, String newPassword) {
         User user = validationUtils.checkExists(
                 username, userRepository, "User not found: " + username);
@@ -290,6 +293,7 @@ public class UserService implements UserDetailsService, DtoMapping<User, UserDto
         userRepository.save(user);
     }
 
+    @Transactional
     public User updateProfile(String username, UserDto userDto) {
         User user = validationUtils.checkExists(
                 username, userRepository, "User not found: " + username);
@@ -308,34 +312,36 @@ public class UserService implements UserDetailsService, DtoMapping<User, UserDto
         return userRepository.save(user);
     }
 
-    public User addBucket(String username, Long amount) {
+    @Transactional
+    public User addBudget(String username, Long amount) {
         User user = validationUtils.checkExists(
                 username, userRepository, "User not found: " + username);
         if (amount <= 0) {
-            throw new RuntimeException("Số lượng bucket cần thêm phải lớn hơn 0");
+            throw new RuntimeException("Ngân sách cần thêm phải lớn hơn 0");
         }
-        user.setBucket(user.getBucket() + amount);
+        user.setBudget(user.getBudget() + amount);
         User saved = userRepository.save(user);
         budgetHistoryRepository.save(BudgetHistory.builder()
                 .user(user)
                 .amount(amount)
-                .reason("Nhận điểm bucket")
+                .reason("Nhận điểm budget")
                 .createdAt(LocalDateTime.now())
                 .build());
         return saved;
     }
 
-    public User keepBucket(String username, Long amount) {
+    @Transactional
+    public User keepBudget(String username, Long amount) {
         User user = validationUtils.checkExists(
                 username, userRepository, "User not found: " + username);
         if (amount <= 0) {
             throw new RuntimeException("Ngân sách cần giữ phải lớn hơn 0");
         }
-        if (user.getBucket() < amount) {
+        if (user.getBudget() < amount) {
             throw new RuntimeException("Ngân sách không đủ");
         }
-        user.setBucket(user.getBucket() - amount);
-        user.setKeptBucket(user.getKeptBucket() + amount);
+        user.setBudget(user.getBudget() - amount);
+        user.setKeptBudget(user.getKeptBudget() + amount);
         User saved = userRepository.save(user);
         budgetHistoryRepository.save(BudgetHistory.builder()
                 .user(user)
@@ -346,16 +352,33 @@ public class UserService implements UserDetailsService, DtoMapping<User, UserDto
         return saved;
     }
 
-    public User releaseBucket(String username, Long amount) {
+    @Transactional
+    public User adjustKeptBudget(String username, Long amount) {
+        User user = validationUtils.checkExists(
+                username, userRepository, "User not found: " + username);
+        if (amount != 0) {
+            Long newBudget = user.getKeptBudget() + amount;
+            Long newKeptBudget = user.getKeptBudget() - amount;
+            if (newBudget < 0 || newKeptBudget < 0) {
+                throw new RuntimeException("Ngân sách cần điều chỉnh vượt quá số lượng ngân sách đang giữ");
+            }
+            user.setBudget(newBudget);
+            user.setKeptBudget(newKeptBudget);
+        }
+        return userRepository.save(user);
+    }
+
+    @Transactional
+    public User releaseKeptBudget(String username, Long amount) {
         User user = validationUtils.checkExists(
                 username, userRepository, "User not found: " + username);
         if (amount <= 0) {
             throw new RuntimeException("Ngân sách cần giải phóng phải lớn hơn 0");
         }
-        if (user.getKeptBucket() < amount) {
+        if (user.getKeptBudget() < amount) {
             throw new RuntimeException("Ngân sách cần giải phóng vượt quá số lượng ngân sách đang giữ");
         }
-        user.setKeptBucket(user.getKeptBucket() - amount);
+        user.setKeptBudget(user.getKeptBudget() - amount);
         return userRepository.save(user);
     }
 }

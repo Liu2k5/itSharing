@@ -6,6 +6,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 
 import com.exe.itsharing.dto.trade.TradeDto;
@@ -16,6 +17,7 @@ import com.exe.itsharing.enums.TradeBusinessAction;
 import com.exe.itsharing.enums.TradeBusinessStep;
 import com.exe.itsharing.enums.entity.TradePostType;
 import com.exe.itsharing.enums.entity.TradeType;
+import com.exe.itsharing.event.TradeBusinessStepChangedEvent;
 import com.exe.itsharing.interfaces.DtoMapping;
 import com.exe.itsharing.repository.trade.TradePostRepository;
 import com.exe.itsharing.repository.trade.TradeRepository;
@@ -39,6 +41,7 @@ public class TradeService implements DtoMapping<Trade, TradeDto> {
     private final TradePostRepository tradePostRepository;
     private final UserRepository userRepository;
     private final SafeUtils safeUtils;
+    private final ApplicationEventPublisher applicationEventPublisher;
 
     @Override
     @Transactional
@@ -72,6 +75,50 @@ public class TradeService implements DtoMapping<Trade, TradeDto> {
                 .toUser(toUser)
                 .businessStep(dto.getBusinessStep())
                 .build();
+    }
+
+    /**
+     * Khởi tạo một vài giao dịch (Trade) mẫu cho các bài đăng trao đổi đã seed,
+     * để thanh tiến độ (applicationCount / applicationLimit) hiển thị có dữ liệu.
+     */
+    @Transactional
+    public void init() {
+        if (tradeRepository.count() > 0) {
+            return;
+        }
+        User member = userService.findById("member");
+        User member2 = userService.findById("member2");
+        User member3 = userService.findById("member3");
+        User moderator = userService.findById("moderator");
+        if (member == null || member2 == null || member3 == null || moderator == null) {
+            log.warn("TradeService.init: chưa có đủ user mẫu, bỏ qua tạo giao dịch mẫu.");
+            return;
+        }
+
+        // Mỗi cặp là (fromUser, toUser). Quy ước: REQUEST có from = chủ bài đăng,
+        // OFFER có to = chủ bài đăng (giống createIfYetAndReturn).
+        seedTradesFor(TradePostType.REQUEST, TradeType.SURVEY,
+                new User[][]{{member, member2}, {member, member3}, {member, moderator}});
+        seedTradesFor(TradePostType.OFFER, TradeType.SURVEY,
+                new User[][]{{member, member2}, {member3, member2}});
+        seedTradesFor(TradePostType.REQUEST, TradeType.RESOURCE,
+                new User[][]{{member, member2}, {member, moderator}});
+        seedTradesFor(TradePostType.OFFER, TradeType.RESOURCE,
+                new User[][]{{member, member2}, {member3, member2}, {moderator, member2}});
+        seedTradesFor(TradePostType.REQUEST, TradeType.SUPPORT,
+                new User[][]{{member, member2}});
+        seedTradesFor(TradePostType.OFFER, TradeType.SUPPORT,
+                new User[][]{{member, moderator}});
+        seedTradesFor(TradePostType.REQUEST, TradeType.CONSULTATION,
+                new User[][]{{member2, member}});
+        seedTradesFor(TradePostType.OFFER, TradeType.CONSULTATION,
+                new User[][]{{member, moderator}});
+        seedTradesFor(TradePostType.REQUEST, TradeType.COLLABORATION,
+                new User[][]{{member, member3}});
+        seedTradesFor(TradePostType.OFFER, TradeType.COLLABORATION,
+                new User[][]{{member, member2}});
+
+        log.info("TradeService.init: đã tạo giao dịch mẫu cho các bài đăng trao đổi.");
     }
 
     public boolean existsById(Long tradeId) {
@@ -127,7 +174,7 @@ public class TradeService implements DtoMapping<Trade, TradeDto> {
         // ký quỹ ngay khi trade được tạo
         Long amount = tradePost.getPrice();
         if (amount != null && amount > 0 && !fromUsername.equals(toUsername)) {
-            userService.keepBucket(fromUsername, amount);
+            userService.keepBudget(fromUsername, amount);
         }
 
         return trade;
@@ -161,18 +208,22 @@ public class TradeService implements DtoMapping<Trade, TradeDto> {
                 if (tradePost.getPostType() == TradePostType.REQUEST) {
                     // REQUEST: chủ bài đăng đã ký quỹ khi tạo → giải phóng ký quỹ + trả cho người làm
                     log.info("REQUEST COMPLETION: releasing {} from owner {} to participant {}", amount, fromUser.getUsername(), toUser.getUsername());
-                    userService.releaseBucket(fromUser.getUsername(), amount);
-                    userService.addBucket(toUser.getUsername(), amount);
+                    userService.releaseKeptBudget(fromUser.getUsername(), amount);
+                    userService.addBudget(toUser.getUsername(), amount);
                 } else {
                     // OFFER: người tương tác đã ký quỹ khi tạo trade → giải phóng + trả cho chủ bài
                     log.info("OFFER COMPLETION: transferring {} from {} to {}", amount, fromUser.getUsername(), toUser.getUsername());
-                    userService.releaseBucket(fromUser.getUsername(), amount);
-                    userService.addBucket(toUser.getUsername(), amount);
+                    userService.releaseKeptBudget(fromUser.getUsername(), amount);
+                    userService.addBudget(toUser.getUsername(), amount);
                 }
             }
         }
 
         tradeRepository.save(trade);
+
+        // Phát sự kiện để listener tạo Notification tương ứng với mỗi cập nhật luồng nghiệp vụ
+        applicationEventPublisher.publishEvent(
+                new TradeBusinessStepChangedEvent(tradePostId, trade.getId(), action, nextStep, principal.getName()));
     }
 
     public List<TradeBusinessAction> getPermittedActions(Long tradePostId, Long tradeId, Principal principal) {
@@ -181,13 +232,14 @@ public class TradeService implements DtoMapping<Trade, TradeDto> {
             tradeBusinessService.getAvailableActions(tradePostId, tradeId, principal)
         );
         if (actions.contains(TradeBusinessAction.SEND_APPLICATION)) {
-            // Kiểm tra xem còn lượt ứng tuyển hay không
+            // người tương tác nộp đơn: Kiểm tra xem còn lượt ứng tuyển hay không
             boolean hasMore = validationUtils.hasMoreInteractions(tradePostId);
             if (!hasMore) {
                 actions.remove(TradeBusinessAction.SEND_APPLICATION);
             }
         } else 
         if (actions.contains(TradeBusinessAction.APPROVE_APPLICATION)) {
+            // chủ bài đăng duyệt đơn: Kiểm tra xem còn lượt ứng tuyển hay không
             boolean hasMore = validationUtils.hasMoreInteractions(tradePostId);
             if (!hasMore) {
                 actions.remove(TradeBusinessAction.APPROVE_APPLICATION);
@@ -223,49 +275,6 @@ public class TradeService implements DtoMapping<Trade, TradeDto> {
                 .toList();
     }
 
-    /**
-     * Khởi tạo một vài giao dịch (Trade) mẫu cho các bài đăng trao đổi đã seed,
-     * để thanh tiến độ (applicationCount / applicationLimit) hiển thị có dữ liệu.
-     */
-    @Transactional
-    public void init() {
-        if (tradeRepository.count() > 0) {
-            return;
-        }
-        User member = userService.findById("member");
-        User member2 = userService.findById("member2");
-        User member3 = userService.findById("member3");
-        User moderator = userService.findById("moderator");
-        if (member == null || member2 == null || member3 == null || moderator == null) {
-            log.warn("TradeService.init: chưa có đủ user mẫu, bỏ qua tạo giao dịch mẫu.");
-            return;
-        }
-
-        // Mỗi cặp là (fromUser, toUser). Quy ước: REQUEST có from = chủ bài đăng,
-        // OFFER có to = chủ bài đăng (giống createIfYetAndReturn).
-        seedTradesFor(TradePostType.REQUEST, TradeType.SURVEY,
-                new User[][]{{member, member2}, {member, member3}, {member, moderator}});
-        seedTradesFor(TradePostType.OFFER, TradeType.SURVEY,
-                new User[][]{{member, member2}, {member3, member2}});
-        seedTradesFor(TradePostType.REQUEST, TradeType.RESOURCE,
-                new User[][]{{member, member2}, {member, moderator}});
-        seedTradesFor(TradePostType.OFFER, TradeType.RESOURCE,
-                new User[][]{{member, member2}, {member3, member2}, {moderator, member2}});
-        seedTradesFor(TradePostType.REQUEST, TradeType.SUPPORT,
-                new User[][]{{member, member2}});
-        seedTradesFor(TradePostType.OFFER, TradeType.SUPPORT,
-                new User[][]{{member, moderator}});
-        seedTradesFor(TradePostType.REQUEST, TradeType.CONSULTATION,
-                new User[][]{{member2, member}});
-        seedTradesFor(TradePostType.OFFER, TradeType.CONSULTATION,
-                new User[][]{{member, moderator}});
-        seedTradesFor(TradePostType.REQUEST, TradeType.COLLABORATION,
-                new User[][]{{member, member3}});
-        seedTradesFor(TradePostType.OFFER, TradeType.COLLABORATION,
-                new User[][]{{member, member2}});
-
-        log.info("TradeService.init: đã tạo giao dịch mẫu cho các bài đăng trao đổi.");
-    }
 
     private void seedTradesFor(TradePostType postType, TradeType type, User[][] pairs) {
         List<TradePost> posts = tradePostRepository.findByPostTypeAndType(postType, type);

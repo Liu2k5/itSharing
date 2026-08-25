@@ -101,7 +101,11 @@ public class TaskService implements DtoMapping<Task, TaskDto> {
     @Transactional
     public void send(Long tradePostId, Long tradeId, TaskDto taskDto, Principal principal) {
         validationUtils.checkPrincipal(principal);
-        validationUtils.checkNotNull(taskDto, "TaskDto khong duoc null");
+        validationUtils.checkExists(tradePostId, tradePostRepository, "TradePost not found: " + tradePostId);
+        validationUtils.checkNotNull(tradeId, "Trade ID không được null");
+        validationUtils.checkExists(tradeId, tradeRepository, "Trade not found: " + tradeId);
+        validationUtils.checkNotNull(taskDto, "Công việc không được null");
+        validationUtils.checkNotNull(taskDto.getDeadline(), "Deadline không được null");
         // truong hop trade chua co, kiem tra xem co vuot qua gioi han ung tuyen hay khong
         if (tradeId == null && !validationUtils.hasMoreInteractions(tradePostId)) {
             throw new IllegalArgumentException("Trade post has reached its application limit.");
@@ -141,10 +145,11 @@ public class TaskService implements DtoMapping<Task, TaskDto> {
     public void approve(Long taskId, Long tradeId, boolean yesOrNo, Principal principal) {
         validationUtils.checkPrincipal(principal);
         Task task = validationUtils.checkExists(taskId, taskRepository, "Khong tim thay task voi id: " + taskId);
+        validationUtils.checkExists(tradeId, tradeRepository, "Trade not found: " + tradeId);
 
         TradeBusinessAction approveAction = TradeBusinessAction.APPROVE_TASK;
         TradeBusinessAction rejectAction = TradeBusinessAction.REJECT_TASK;
-        TradePost tradePost = task.getTrade().getTradePost();
+        TradePost tradePost =  validationUtils.checkNotNull(task.getTrade().getTradePost(), "Trade post not found"); ;
         List<TradeBusinessAction> allowedActions = tradeService.getPermittedActions(tradePost.getId(), tradeId, principal);
         if (!allowedActions.contains(yesOrNo ? approveAction : rejectAction)) {
             throw new RuntimeException("Bạn không có quyền thực hiện hành động này");
@@ -171,7 +176,7 @@ public class TaskService implements DtoMapping<Task, TaskDto> {
             }
 
             tradeService.updateTradeBusinessStep(
-                safeUtils.safe(() -> tradePost.getId()), 
+                tradePost.getId(), 
                 tradeId,
                 yesOrNo ? approveAction : rejectAction,
                 principal

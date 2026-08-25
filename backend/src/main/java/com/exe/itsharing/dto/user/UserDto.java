@@ -25,8 +25,8 @@ public class UserDto {
     private ResourceDto banner;
     private String password;
     private Boolean enabled;
-    private Long bucket;
-    private Long keptBucket;
+    private Long budget;
+    private Long keptBudget;
     private List<Role> roles;
     private List<Permission> permissions;
 }

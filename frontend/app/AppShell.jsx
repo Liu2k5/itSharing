@@ -86,7 +86,7 @@ function HeaderActions({ currentUser, setCurrentUser, loadingUser, setLoadingUse
             </div>
             <div className="dropdown-content">
               {notifications.map((notif) => (
-                <Link href={notif.url || '/'} key={notif.id} className={`notif-item-link ${notif.isRead ? 'read' : 'unread'}`} onClick={() => handleMarkNotificationRead(notif.id)}>
+                <Link href={notif.relatedId ? `/trade-post/detail?id=${notif.relatedId}` : (notif.url || '/')} key={notif.id} className={`notif-item-link ${notif.isRead ? 'read' : 'unread'}`} onClick={() => handleMarkNotificationRead(notif.id)}>
                   <div className={`notif-item ${notif.isRead ? 'read' : 'unread'}`}>
                     <div className="notif-title-row">
                       <span className="notif-time">{notif.createdAt}</span>

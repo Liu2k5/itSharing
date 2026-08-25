@@ -137,7 +137,10 @@ public class ApplicationService implements DtoMapping<Application, ApplicationDt
     @Transactional
     public void send(Long tradePostId, Long tradeId, ApplicationDto applicationDto, Principal principal) {
         validationUtils.checkPrincipal(principal);
+        validationUtils.checkExists(tradePostId, tradePostRepository, "TradePost not found: " + tradePostId);
         validationUtils.checkNotNull(applicationDto, "Đơn ứng tuyển không được null");
+        validationUtils.checkNotNull(applicationDto.getPrice(), "Giá ứng tuyển không được null");
+
         // truong hop trade chua co, kiem tra xem co vuot qua gioi han ung tuyen hay khong
         if (tradeId == null && !validationUtils.hasMoreInteractions(tradePostId)) {
             throw new RuntimeException("Hết lượt ứng tuyển cho bài đăng này");
@@ -183,6 +186,8 @@ public class ApplicationService implements DtoMapping<Application, ApplicationDt
     public void approve(ApplicationId applicationId, Long tradeId, boolean yesOrNo, Principal principal) {
         validationUtils.checkPrincipal(principal);
         Application application = validationUtils.checkExists(applicationId, applicationRepository, "Application not found: " + applicationId);
+        validationUtils.checkExists(tradeId, tradeRepository, "Trade not found: " + tradeId);
+        validationUtils.checkExists(principal.getName(), userRepository, "User not found");
 
         TradeBusinessAction approveAction = TradeBusinessAction.APPROVE_APPLICATION;
         TradeBusinessAction rejectAction = TradeBusinessAction.REJECT_APPLICATION;
@@ -195,6 +200,11 @@ public class ApplicationService implements DtoMapping<Application, ApplicationDt
         try {
             application.setApproved(yesOrNo);
             applicationRepository.save(application);
+
+            if (yesOrNo) {
+                Long fluctuatingAmount = application.getPrice() - tradePost.getPrice();
+                userService.adjustKeptBudget(principal.getName(), fluctuatingAmount);
+            }
 
             tradeService.updateTradeBusinessStep(
                 tradePost.getId(), 

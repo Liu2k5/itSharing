@@ -46,9 +46,9 @@ public class User implements Serializable {
 
     private Boolean enabled;
 
-    private Long bucket;
+    private Long budget;
 
-    private Long keptBucket;
+    private Long keptBudget;
 
     @Enumerated(EnumType.STRING)
     private List<Role> role;

@@ -72,7 +72,7 @@ function NotificationView() {
                   <span className="notif-time">{formatTime(notif.createdAt)}</span>
                 </div>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '8px', gap: '8px', flexWrap: 'wrap' }}>
-                  <Link href={notif.url || '/'} style={{ fontSize: '0.8rem', color: 'var(--primary)', textDecoration: 'none' }}>
+                  <Link href={notif.relatedId ? `/trade-post/detail?id=${notif.relatedId}` : (notif.url || '/')} style={{ fontSize: '0.8rem', color: 'var(--primary)', textDecoration: 'none' }}>
                     Xem chi tiết →
                   </Link>
                   {!notif.isRead && (
