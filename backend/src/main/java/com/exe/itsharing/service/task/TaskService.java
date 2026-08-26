@@ -9,6 +9,7 @@ import java.security.Principal;
 import java.time.LocalDateTime;
 import java.util.List;
 
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 
 import com.exe.itsharing.dto.resource.ResourceDto;
@@ -19,7 +20,9 @@ import com.exe.itsharing.entity.trade.Trade;
 import com.exe.itsharing.entity.trade.TradePost;
 import com.exe.itsharing.entity.user.User;
 import com.exe.itsharing.enums.TradeBusinessAction;
+import com.exe.itsharing.enums.TradeBusinessStep;
 import com.exe.itsharing.enums.entity.Role;
+import com.exe.itsharing.event.OverdueTaskEvent;
 import com.exe.itsharing.interfaces.DtoMapping;
 import com.exe.itsharing.repository.task.ApplicationRepository;
 import com.exe.itsharing.repository.resource.ResourceRepository;
@@ -52,6 +55,11 @@ public class TaskService implements DtoMapping<Task, TaskDto> {
     private final FileStorageService fileStorageService;
     private final ResourceRepository resourceRepository;
     private final TradePostRepository tradePostRepository;
+    private final ApplicationEventPublisher applicationEventPublisher;
+
+    /** Số giờ trước deadline để nhắc "sắp đến hạn". */
+    private static final long UPCOMING_DEADLINE_HOURS = 24;
+
 
     @Override
     @Transactional
@@ -69,6 +77,7 @@ public class TaskService implements DtoMapping<Task, TaskDto> {
                 .deadline(entity.getDeadline())
                 .resource(resourceDto)
                 .approved(entity.getApproved())
+                .rejectedReason(entity.getRejectedReason())
                 .createdAt(entity.getCreatedAt())
                 .build();
     }
@@ -89,6 +98,7 @@ public class TaskService implements DtoMapping<Task, TaskDto> {
                 .deadline(dto.getDeadline())
                 .resource(resource)
                 .approved(dto.getApproved())
+                .rejectedReason(dto.getRejectedReason())
                 .createdAt(dto.getCreatedAt())
                 .build();
     }
@@ -142,7 +152,7 @@ public class TaskService implements DtoMapping<Task, TaskDto> {
     }
 
     @Transactional
-    public void approve(Long taskId, Long tradeId, boolean yesOrNo, Principal principal) {
+    public void approve(Long taskId, Long tradeId, boolean yesOrNo, String rejectedReason, Principal principal) {
         validationUtils.checkPrincipal(principal);
         Task task = validationUtils.checkExists(taskId, taskRepository, "Khong tim thay task voi id: " + taskId);
         validationUtils.checkExists(tradeId, tradeRepository, "Trade not found: " + tradeId);
@@ -158,6 +168,7 @@ public class TaskService implements DtoMapping<Task, TaskDto> {
         try {
             if (yesOrNo) {
                 task.setApproved(true);
+                task.setRejectedReason(null);
                 taskRepository.save(task);
             } else {
                 if (task.getResource() != null) {
@@ -172,6 +183,7 @@ public class TaskService implements DtoMapping<Task, TaskDto> {
                     resourceRepository.delete(resource);
                 }
                 task.setApproved(false);
+                task.setRejectedReason(rejectedReason);
                 taskRepository.save(task);
             }
 
@@ -238,6 +250,7 @@ public class TaskService implements DtoMapping<Task, TaskDto> {
                 .toList();
     }
 
+    @Transactional
     public void update(Long taskId, TaskDto taskDto, Principal principal) {
         validationUtils.checkPrincipal(principal);
         Task task = validationUtils.checkExists(taskId, taskRepository, "Khong tim thay task voi id: " + taskId);
@@ -260,4 +273,37 @@ public class TaskService implements DtoMapping<Task, TaskDto> {
         return taskRepository.existsByTrade_Id(tradeId);
     }
 
+    @Transactional
+    public void checkOverdueTasks() {
+        List<Task> overdueTasks = taskRepository.findByDeadlineBeforeAndBusinessStep(LocalDateTime.now(), TradeBusinessStep.TASK);
+        for (Task task : overdueTasks) {
+            Trade trade = task.getTrade();
+            if (trade == null || trade.getTradePost() == null) {
+                continue;
+            }
+            applicationEventPublisher.publishEvent(new OverdueTaskEvent(
+                    trade.getTradePost().getId(),
+                    trade.getId(),
+                    true
+            ));
+        }
+    }
+
+    @Transactional
+    public void checkUpcomingDeadlineTasks() {
+        LocalDateTime now = LocalDateTime.now();
+        LocalDateTime soon = now.plusHours(UPCOMING_DEADLINE_HOURS);
+        List<Task> upcomingTasks = taskRepository.findByDeadlineBetweenAndBusinessStep(now, soon, TradeBusinessStep.TASK);
+        for (Task task : upcomingTasks) {
+            Trade trade = task.getTrade();
+            if (trade == null || trade.getTradePost() == null) {
+                continue;
+            }
+            applicationEventPublisher.publishEvent(new OverdueTaskEvent(
+                    trade.getTradePost().getId(),
+                    trade.getId(),
+                    false
+            ));
+        }
+    }
 }

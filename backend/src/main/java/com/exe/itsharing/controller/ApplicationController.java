@@ -8,6 +8,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.exe.itsharing.config.Urls;
@@ -43,7 +44,8 @@ public class ApplicationController {
     }
 
     @PostMapping("/approve/{applicationId}/{tradeId}/{yesOrNo}")
-    public void approve(@PathVariable ApplicationId applicationId, @PathVariable Long tradeId, @PathVariable boolean yesOrNo, Principal principal) {
-        applicationService.approve(applicationId, tradeId == 0 ? null : tradeId, yesOrNo, principal);
+    public void approve(@PathVariable ApplicationId applicationId, @PathVariable Long tradeId, @PathVariable boolean yesOrNo,
+                        @RequestParam(required = false) String rejectedReason, Principal principal) {
+        applicationService.approve(applicationId, tradeId == 0 ? null : tradeId, yesOrNo, rejectedReason, principal);
     }
 }

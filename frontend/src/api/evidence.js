@@ -11,9 +11,11 @@ const evidenceApi = {
     return apiClient.post(`/evidence/${tradePostId}/${tradeId ?? 0}`, data);
   },
 
-  /** POST /api/evidence/approve/{evidenceId}/{tradeId}/{yesOrNo} — Phê duyệt / từ chối evidence */
-  approve(evidenceId, tradeId, yesOrNo) {
-    return apiClient.post(`/evidence/approve/${evidenceId}/${tradeId ?? 0}/${yesOrNo}`);
+  /** POST /api/evidence/approve/{evidenceId}/{tradeId}/{yesOrNo} — Phê duyệt / từ chối evidence (kèm lý do từ chối) */
+  approve(evidenceId, tradeId, yesOrNo, rejectedReason) {
+    return apiClient.post(`/evidence/approve/${evidenceId}/${tradeId ?? 0}/${yesOrNo}`, null, {
+      params: { rejectedReason },
+    });
   }
 };
 

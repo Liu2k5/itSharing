@@ -52,6 +52,7 @@ public class EvidenceService implements DtoMapping<Evidence, EvidenceDto> {
                 .description(entity.getDescription())
                 .resourceId(safeUtils.safe(() -> entity.getResource().getId()))
                 .approved(entity.getApproved())
+                .rejectedReason(entity.getRejectedReason())
                 .submittedAt(entity.getSubmittedAt())
                 .build();
     }
@@ -69,6 +70,7 @@ public class EvidenceService implements DtoMapping<Evidence, EvidenceDto> {
                 .description(dto.getDescription())
                 .resource(safeUtils.safe(() -> resourceService.findById(dto.getResourceId())))
                 .approved(dto.getApproved())
+                .rejectedReason(dto.getRejectedReason())
                 .submittedAt(dto.getSubmittedAt())
                 .build();
     }
@@ -122,7 +124,7 @@ public class EvidenceService implements DtoMapping<Evidence, EvidenceDto> {
     }
 
     @Transactional
-    public void approve(Long evidenceId, Long tradeId, boolean yesOrNo, Principal principal) {
+    public void approve(Long evidenceId, Long tradeId, boolean yesOrNo, String rejectedReason, Principal principal) {
         validationUtils.checkPrincipal(principal);
         Evidence evidence = validationUtils.checkExists(evidenceId, evidenceRepository, "Evidence not found: " + evidenceId);
 
@@ -137,9 +139,11 @@ public class EvidenceService implements DtoMapping<Evidence, EvidenceDto> {
         try {
             if (yesOrNo) {
                 evidence.setApproved(true);
+                evidence.setRejectedReason(null);
                 evidenceRepository.save(evidence);
             } else {
                 evidence.setApproved(false);
+                evidence.setRejectedReason(rejectedReason);
                 resourceService.delete(safeUtils.safe(() -> evidence.getResource().getId()));
                 evidenceRepository.delete(evidence);
             }

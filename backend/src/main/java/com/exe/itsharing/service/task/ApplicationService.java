@@ -55,6 +55,7 @@ public class ApplicationService implements DtoMapping<Application, ApplicationDt
                 .message(safeUtils.safe(() -> entity.getMessage()))
                 .price(safeUtils.safe(() -> entity.getPrice()))
                 .approved(safeUtils.safe(() -> entity.getApproved()))
+                .rejectedReason(safeUtils.safe(() -> entity.getRejectedReason()))
                 .createdAt(entity.getCreatedAt())
                 .applicantFullname(safeUtils.safe(() -> entity.getApplicant().getFullname()))
                 .postTitle(safeUtils.safe(() -> entity.getPost().getTitle()))
@@ -81,6 +82,7 @@ public class ApplicationService implements DtoMapping<Application, ApplicationDt
                 .message(dto.getMessage())
                 .price(dto.getPrice())
                 .approved(dto.getApproved())
+                .rejectedReason(dto.getRejectedReason())
                 .createdAt(dto.getCreatedAt())
                 .build();
     }
@@ -183,7 +185,7 @@ public class ApplicationService implements DtoMapping<Application, ApplicationDt
     }
 
     @Transactional
-    public void approve(ApplicationId applicationId, Long tradeId, boolean yesOrNo, Principal principal) {
+    public void approve(ApplicationId applicationId, Long tradeId, boolean yesOrNo, String rejectedReason, Principal principal) {
         validationUtils.checkPrincipal(principal);
         Application application = validationUtils.checkExists(applicationId, applicationRepository, "Application not found: " + applicationId);
         validationUtils.checkExists(tradeId, tradeRepository, "Trade not found: " + tradeId);
@@ -199,6 +201,7 @@ public class ApplicationService implements DtoMapping<Application, ApplicationDt
 
         try {
             application.setApproved(yesOrNo);
+            application.setRejectedReason(yesOrNo ? null : rejectedReason);
             applicationRepository.save(application);
 
             if (yesOrNo) {

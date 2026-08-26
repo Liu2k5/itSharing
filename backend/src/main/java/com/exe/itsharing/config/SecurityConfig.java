@@ -31,7 +31,6 @@ public class SecurityConfig {
         Urls.API + Urls.LOGOUT, 
         Urls.API + Urls.AUTH + "/me", 
         Urls.API + Urls.NOTIFICATION + "/**", 
-        Urls.API + Urls.DASHBOARD + "/**",
     };
 
     @Bean
@@ -73,7 +72,6 @@ public class SecurityConfig {
                 // phạm vi quyền cho người dùng đã đăng nhập
                     .requestMatchers(LOGGED_IN_ALLOWED).authenticated()
                     .requestMatchers(Urls.USER + "/**", Urls.API + Urls.USER + "/**").authenticated()
-                    .requestMatchers(Urls.DASHBOARD + "/**", Urls.API + Urls.DASHBOARD + "/**").authenticated()
                     .requestMatchers(Urls.CONVERSATION + "/**", Urls.API + Urls.CONVERSATION + "/**").authenticated()
                     .requestMatchers(Urls.PROJECT + "/**", Urls.API + Urls.PROJECT + "/**").authenticated()
                     .requestMatchers(Urls.RESOURCE + "/**", Urls.API + Urls.RESOURCE + "/**").hasAuthority(Permission.RESOURCE.name())

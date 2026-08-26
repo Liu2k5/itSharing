@@ -22,5 +22,6 @@ public class TaskDto {
     private LocalDateTime deadline;
     private ResourceDto resource;
     private Boolean approved;
+    private String rejectedReason;
     private LocalDateTime createdAt;
 }

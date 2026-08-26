@@ -3,7 +3,6 @@ package com.exe.itsharing.service.trade;
 import java.security.Principal;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Optional;
 
 import org.springframework.stereotype.Service;
 
@@ -512,8 +511,7 @@ public class TradePostService implements DtoMapping<TradePost, TradePostDto> {
                     .postId(app.getPost().getId())
                     .message(app.getMessage())
                     .price(app.getPrice())
-                    .approved(app.getApproved())
-                    .createdAt(app.getCreatedAt())
+                    .approved(app.getApproved())                    .rejectedReason(app.getRejectedReason())                    .createdAt(app.getCreatedAt())
                     .applicantFullname(app.getApplicant().getFullname())
                     .postTitle(app.getPost().getTitle())
                     .build();

@@ -37,5 +37,7 @@ public class Evidence {
 
     private Boolean approved;
 
+    private String rejectedReason;
+
     private LocalDateTime submittedAt;
 }

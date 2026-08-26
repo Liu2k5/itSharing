@@ -31,16 +31,16 @@ public class TradeNotificationListener {
 
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
     public void onTradeBusinessStepChanged(TradeBusinessStepChangedEvent event) {
-        Trade trade = tradeRepository.findById(event.getTradeId()).orElse(null);
+        Trade trade = tradeRepository.findById(event.tradeId()).orElse(null);
         if (trade == null) {
             return;
         }
-        TradePost tradePost = tradePostRepository.findById(event.getTradePostId()).orElse(null);
+        TradePost tradePost = tradePostRepository.findById(event.tradePostId()).orElse(null);
         if (tradePost == null) {
             return;
         }
 
-        String actor = event.getActorUsername();
+        String actor = event.actorUsername();
         // Người nhận thông báo là bên còn lại trong trade (bên cần phản hồi / bị ảnh hưởng)
         String target = actor != null && actor.equals(trade.getFromUser().getUsername())
                 ? trade.getToUser().getUsername()
@@ -50,10 +50,10 @@ public class TradeNotificationListener {
         }
 
         String title = tradePost.getTitle() != null ? tradePost.getTitle() : "bài đăng";
-        String content = buildMessage(event.getAction(), title);
+        String content = buildMessage(event.action(), title);
         // relatedId = tradePostId để frontend điều hướng tới trang chi tiết bài đăng
-        notificationService.create(target, content, NotificationUrl.TRADE_POST.getPath(), String.valueOf(event.getTradePostId()));
-        log.info("Đã tạo notification cho {} (action={}, postId={})", target, event.getAction(), event.getTradePostId());
+        notificationService.create(target, content, NotificationUrl.TRADE_POST.getPath(), String.valueOf(event.tradePostId()));
+        log.info("Đã tạo notification cho {} (action={}, postId={})", target, event.action(), event.tradePostId());
     }
 
     private String buildMessage(TradeBusinessAction action, String postTitle) {

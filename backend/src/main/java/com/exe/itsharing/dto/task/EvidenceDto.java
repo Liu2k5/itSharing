@@ -19,5 +19,6 @@ public class EvidenceDto {
     private String description;
     private Long resourceId;
     private Boolean approved;
+    private String rejectedReason;
     private LocalDateTime submittedAt;
 }

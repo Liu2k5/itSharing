@@ -41,5 +41,7 @@ public class Application implements Serializable {
 
     private Boolean approved;
 
+    private String rejectedReason;
+
     private LocalDateTime createdAt;
 }

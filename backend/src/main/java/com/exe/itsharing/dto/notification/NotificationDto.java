@@ -15,5 +15,5 @@ public class NotificationDto {
     private String url;
     private Boolean isRead;
     private LocalDateTime createdAt;
-    private LocalDateTime expriresAt;
+    private LocalDateTime expiresAt;
 }

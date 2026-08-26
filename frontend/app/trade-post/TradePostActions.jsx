@@ -62,6 +62,12 @@ export default function TradePostActions({ tradePost, currentUser, onActionDone,
     return { background: 'rgba(255,255,255,0.05)', color: 'var(--text-primary)', border: '1px solid var(--border-subtle)' };
   };
 
+  // Hỏi lý do từ chối; trả về chuỗi đã trim hoặc null nếu người dùng hủy
+  const askRejectReason = () => {
+    const reason = window.prompt('Vui lòng nhập lý do từ chối (có thể bỏ trống):', '');
+    return reason === null ? null : reason.trim();
+  };
+
   const handleAction = async (action) => {
     if (actionLoading) return;
     setActionLoading(action);
@@ -83,9 +89,11 @@ export default function TradePostActions({ tradePost, currentUser, onActionDone,
         }
         case 'REJECT_APPLICATION': {
           if (!await confirm('Bạn có chắc muốn từ chối đơn ứng tuyển này?')) { setActionLoading(null); return; }
+          const rejectReason = askRejectReason();
+          if (rejectReason === null) { setActionLoading(null); return; }
           const appR = (application && application.approved === null) ? application : (await applicationsApi.getByPost(tradePost.id)).data[0];
           if (!appR) { alert('Không tìm thấy đơn ứng tuyển nào.'); break; }
-          await applicationsApi.approve(`${appR.applicantUsername}_${tradePost.id}`, tradeId ?? null, false);
+          await applicationsApi.approve(`${appR.applicantUsername}_${tradePost.id}`, tradeId ?? null, false, rejectReason);
           break;
         }
         case 'SEND_TASK': {
@@ -96,13 +104,18 @@ export default function TradePostActions({ tradePost, currentUser, onActionDone,
         case 'APPROVE_TASK':
         case 'REJECT_TASK': {
           if (!await confirm(action === 'APPROVE_TASK' ? 'Duyệt công việc này?' : 'Từ chối công việc này?')) { setActionLoading(null); return; }
+          let rejectReason = null;
+          if (action === 'REJECT_TASK') {
+            rejectReason = askRejectReason();
+            if (rejectReason === null) { setActionLoading(null); return; }
+          }
           let task = Array.isArray(tasks) ? tasks.find(t => t.approved === null) : null;
           if (!task) {
             const taskList = (await tasksApi.getByTradePost(tradePost.id)).data;
             task = taskList[0];
           }
           if (!task) { alert('Không tìm thấy công việc nào.'); break; }
-          await tasksApi.approve(task.id, tradeId ?? null, action === 'APPROVE_TASK');
+          await tasksApi.approve(task.id, tradeId ?? null, action === 'APPROVE_TASK', rejectReason);
           break;
         }
         case 'SEND_EVIDENCE': {
@@ -127,7 +140,10 @@ export default function TradePostActions({ tradePost, currentUser, onActionDone,
             evR = evsR && evsR[0];
           }
           if (!evR) { alert('Không tìm thấy bằng chứng nào.'); break; }
-          await evidenceApi.approve(evR.id, tradeId ?? null, false);
+          if (!await confirm('Bạn có chắc muốn từ chối bằng chứng này?')) { setActionLoading(null); return; }
+          const rejectReason = askRejectReason();
+          if (rejectReason === null) { setActionLoading(null); return; }
+          await evidenceApi.approve(evR.id, tradeId ?? null, false, rejectReason);
           break;
         }
       }

@@ -41,5 +41,7 @@ public class Task implements Serializable {
 
     private Boolean approved;
 
+    private String rejectedReason;
+
     private LocalDateTime createdAt;
 }

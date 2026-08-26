@@ -16,9 +16,11 @@ const applicationsApi = {
     return apiClient.post(`/application/${tradePostId}/${tradeId ?? 0}`, data);
   },
 
-  /** POST /api/application/approve/{applicationId}/{tradeId}/{yesOrNo} — Phê duyệt / từ chối đơn */
-  approve(applicationId, tradeId, approve) {
-    return apiClient.post(`/application/approve/${applicationId}/${tradeId ?? 0}/${approve}`);
+  /** POST /api/application/approve/{applicationId}/{tradeId}/{yesOrNo} — Phê duyệt / từ chối đơn (kèm lý do từ chối) */
+  approve(applicationId, tradeId, approve, rejectedReason) {
+    return apiClient.post(`/application/approve/${applicationId}/${tradeId ?? 0}/${approve}`, null, {
+      params: { rejectedReason },
+    });
   },
 };
 

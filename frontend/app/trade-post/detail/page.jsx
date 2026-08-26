@@ -178,7 +178,7 @@ function ParticipantCard({ participant, tradePostId, tradePostUsername, currentU
     if (!window.confirm(`Duyệt đơn ứng tuyển của @${participant.username}?`)) return;
     setActionLoading(`approve-app-${participant.tradeId}`);
     try {
-      await applicationsApi.approve(`${participant.username}_${tradePostId}`, true, participant.tradeId);
+      await applicationsApi.approve(`${participant.username}_${tradePostId}`, participant.tradeId, true);
       onRefresh();
     } catch (err) {
       alert('Lỗi: ' + (err.response?.data?.message || err.message));
@@ -189,9 +189,11 @@ function ParticipantCard({ participant, tradePostId, tradePostUsername, currentU
 
   const handleRejectApplication = async () => {
     if (!window.confirm(`Từ chối đơn ứng tuyển của @${participant.username}?`)) return;
+    const rejectedReason = window.prompt('Lý do từ chối (có thể bỏ trống):', '');
+    if (rejectedReason === null) return;
     setActionLoading(`reject-app-${participant.tradeId}`);
     try {
-      await applicationsApi.approve(`${participant.username}_${tradePostId}`, false, participant.tradeId);
+      await applicationsApi.approve(`${participant.username}_${tradePostId}`, participant.tradeId, false, rejectedReason.trim());
       onRefresh();
     } catch (err) {
       alert('Lỗi: ' + (err.response?.data?.message || err.message));
@@ -204,7 +206,7 @@ function ParticipantCard({ participant, tradePostId, tradePostUsername, currentU
     if (!window.confirm('Duyệt công việc này?')) return;
     setActionLoading(`approve-task-${taskId}`);
     try {
-      await tasksApi.approve(taskId, true, participant.tradeId);
+      await tasksApi.approve(taskId, participant.tradeId, true);
       onRefresh();
     } catch (err) {
       alert('Lỗi: ' + (err.response?.data?.message || err.message));
@@ -234,7 +236,7 @@ function ParticipantCard({ participant, tradePostId, tradePostUsername, currentU
     if (!window.confirm('Duyệt bằng chứng này?')) return;
     setActionLoading(`approve-evidence-${evidenceId}`);
     try {
-      await evidenceApi.approve(evidenceId, true, participant.tradeId);
+      await evidenceApi.approve(evidenceId, participant.tradeId, true);
       onRefresh();
     } catch (err) {
       alert('Lỗi: ' + (err.response?.data?.message || err.message));
@@ -277,6 +279,11 @@ function ParticipantCard({ participant, tradePostId, tradePostUsername, currentU
                   <span  style={{ display: 'flex', gap: '12px', flexWrap: 'wrap', fontSize: '0.8rem', color: 'var(--text-muted)', marginBottom: '4px' }}>💰 {participant.application.price} Pts</span>
                   
                 )}
+                {participant.application.approved === false && participant.application.rejectedReason && (
+                  <div style={{ fontSize: '0.8rem', color: '#ef4444', marginTop: '6px', lineHeight: '1.4' }}>
+                    ❗ Lý do từ chối: {participant.application.rejectedReason}
+                  </div>
+                )}
               </div>
             </div>
           </div>
@@ -304,6 +311,12 @@ function ParticipantCard({ participant, tradePostId, tradePostUsername, currentU
               {task.deadline && (
                 <div style={{ display: 'flex', gap: '12px', flexWrap: 'wrap', fontSize: '0.8rem', color: 'var(--text-muted)', marginBottom: '4px' }}>
                   <span>⏰ Hạn: {new Date(task.deadline).toLocaleString('vi-VN')}</span>
+                </div>
+              )}
+              {/* Lý do từ chối */}
+              {task.approved === false && task.rejectedReason && (
+                <div style={{ fontSize: '0.8rem', color: '#ef4444', marginTop: '6px', lineHeight: '1.4' }}>
+                  ❗ Lý do từ chối: {task.rejectedReason}
                 </div>
               )}
               {/* File đính kèm */}
@@ -339,6 +352,12 @@ function ParticipantCard({ participant, tradePostId, tradePostUsername, currentU
               {/* Mô tả bằng chứng */}
               {ev.description && (
                 <p style={{ margin: '8px 0 4px', fontSize: '0.85rem', color: 'var(--text-secondary)', lineHeight: '1.5' }}>{ev.description}</p>
+              )}
+              {/* Lý do từ chối */}
+              {ev.approved === false && ev.rejectedReason && (
+                <div style={{ fontSize: '0.8rem', color: '#ef4444', marginTop: '6px', lineHeight: '1.4' }}>
+                  ❗ Lý do từ chối: {ev.rejectedReason}
+                </div>
               )}
               {/* File đính kèm */}
               {ev.resourceId && (

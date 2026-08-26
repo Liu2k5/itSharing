@@ -19,6 +19,7 @@ public class ApplicationDto {
     private String message;
     private Long price;
     private Boolean approved;
+    private String rejectedReason;
     private LocalDateTime createdAt;
 
     private String applicantFullname;

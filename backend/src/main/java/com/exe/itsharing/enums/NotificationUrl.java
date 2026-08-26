@@ -3,13 +3,13 @@ package com.exe.itsharing.enums;
 import com.exe.itsharing.config.Urls;
 
 public enum NotificationUrl {
+    HOME(Urls.HOME),
     ROLE_PERMISSION(Urls.ROLE_PERMISSION),
     SETTING(Urls.SETTING),
     TRADE_POST(Urls.TRADE_POST),
     APPLICATION(Urls.APPLICATION),
     TASK(Urls.TASK),
     EVIDENCE(Urls.EVIDENCE),
-    DASHBOARD(Urls.DASHBOARD),
     NOTIFICATION(Urls.NOTIFICATION),
     REVIEW(Urls.REVIEW),
     COMPLAINT(Urls.COMPLAINT),

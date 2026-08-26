@@ -17,9 +17,11 @@ import com.exe.itsharing.util.ValidationUtils;
 
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 
 @Service
 @RequiredArgsConstructor
+@Slf4j
 public class NotificationService implements DtoMapping<Notification, NotificationDto> {
     private final UserService userService;
     private final NotificationRepository notificationRepository;
@@ -39,7 +41,7 @@ public class NotificationService implements DtoMapping<Notification, Notificatio
                 .url(entity.getUrl().getPath())
                 .isRead(entity.getIsRead())
                 .createdAt(entity.getCreatedAt())
-                .expriresAt(entity.getExpriresAt())
+                .expiresAt(entity.getExpiresAt())
                 .build();
     }
 
@@ -57,7 +59,7 @@ public class NotificationService implements DtoMapping<Notification, Notificatio
                 .url(NotificationUrl.valueOf(dto.getUrl()))
                 .isRead(dto.getIsRead())
                 .createdAt(dto.getCreatedAt())
-                .expriresAt(dto.getExpriresAt())
+                .expiresAt(dto.getExpiresAt())
                 .build();
     }
 
@@ -69,7 +71,7 @@ public class NotificationService implements DtoMapping<Notification, Notificatio
                     Notification.builder()
                     .user(admin)
                     .content("Chào mừng bạn đến với IT Sharing!")
-                    .url(NotificationUrl.DASHBOARD)
+                    .url(NotificationUrl.HOME)
                     .isRead(false)
                     .createdAt(LocalDateTime.now().minusHours(2).minusMinutes(30))
                     .build(),
@@ -94,7 +96,7 @@ public class NotificationService implements DtoMapping<Notification, Notificatio
                     Notification.builder()
                     .user(userService.findById("member"))
                     .content("Cảnh báo vi phạm!")
-                    .url(NotificationUrl.DASHBOARD)
+                    .url(NotificationUrl.HOME)
                     .isRead(false)
                     .createdAt(LocalDateTime.now().minusHours(2).minusMinutes(50))
                     .build(),
@@ -119,7 +121,7 @@ public class NotificationService implements DtoMapping<Notification, Notificatio
                     Notification.builder()
                     .user(userService.findById("moderator"))
                     .content("Chào mừng bạn đến với IT Sharing!")
-                    .url(NotificationUrl.DASHBOARD)
+                    .url(NotificationUrl.HOME)
                     .isRead(false)
                     .createdAt(LocalDateTime.now().minusHours(2).minusMinutes(30))
                     .build(),
@@ -146,6 +148,10 @@ public class NotificationService implements DtoMapping<Notification, Notificatio
         return notificationRepository.findByUser_Username(username);
     }
 
+    public boolean existsByUsernameAndContent(String username, String content) {
+        return notificationRepository.existsByUser_UsernameAndContent(username, content);
+    }
+
     /**
      * Tạo một thông báo mới cho user (url là đường dẫn trang tương ứng).
      */
@@ -155,7 +161,7 @@ public class NotificationService implements DtoMapping<Notification, Notificatio
         if (user == null) {
             throw new IllegalArgumentException("User not found: " + username);
         }
-        NotificationUrl notifUrl = NotificationUrl.DASHBOARD;
+        NotificationUrl notifUrl = NotificationUrl.HOME;
         if (url != null) {
             for (NotificationUrl u : NotificationUrl.values()) {
                 if (u.getPath().equals(url)) {
@@ -202,5 +208,13 @@ public class NotificationService implements DtoMapping<Notification, Notificatio
             notification.setIsRead(true);
         }
         notificationRepository.saveAll(notifications);
+    }
+
+    @Transactional
+    public void deleteExpiredNotifications() {
+        int deleted = notificationRepository.deleteExpired(LocalDateTime.now());
+        if (deleted > 0) {
+            log.info("Đã xóa {} thông báo hết hạn", deleted);
+        }
     }
 }

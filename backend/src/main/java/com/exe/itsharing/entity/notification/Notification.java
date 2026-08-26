@@ -44,5 +44,5 @@ public class Notification implements Serializable {
     
     private LocalDateTime createdAt;
 
-    private LocalDateTime expriresAt;
+    private LocalDateTime expiresAt;
 }

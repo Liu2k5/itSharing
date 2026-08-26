@@ -21,9 +21,11 @@ const tasksApi = {
     return apiClient.post(`/task/${tradePostId}/${tradeId ?? 0}`, data);
   },
 
-  /** POST /api/task/approve/{taskId}/{tradeId}/{yesOrNo} — Phê duyệt / từ chối task */
-  approve(taskId, tradeId, approve) {
-    return apiClient.post(`/task/approve/${taskId}/${tradeId ?? 0}/${approve}`);
+  /** POST /api/task/approve/{taskId}/{tradeId}/{yesOrNo} — Phê duyệt / từ chối task (kèm lý do từ chối) */
+  approve(taskId, tradeId, approve, rejectedReason) {
+    return apiClient.post(`/task/approve/${taskId}/${tradeId ?? 0}/${approve}`, null, {
+      params: { rejectedReason },
+    });
   },
 };
 
