@@ -25,6 +25,7 @@ function ConsultationView({ currentUser, addNotification, loadingUser }) {
   const [activeSubTab, setActiveSubTab] = useState('requests'); // requests, Offers
   const [showRequestForm, setShowRequestForm] = useState(false);
   const [showOfferForm, setShowOfferForm] = useState(false);
+  const limitedContentLength = 100; // Limit content preview length
 
 
   const [consultationRequests, setConsultationRequests] = useState([]);
@@ -53,6 +54,7 @@ function ConsultationView({ currentUser, addNotification, loadingUser }) {
   const [reward, setReward] = useState(300);
   const [reqSkillIds, setReqSkillIds] = useState([]);
   const [reqProjectId, setReqProjectId] = useState(null);
+  const [reqProjectTaskId, setReqProjectTaskId] = useState(null);
 
   // New Offer Form States
   const [provRole, setProvRole] = useState('Senior Advisor');
@@ -60,6 +62,7 @@ function ConsultationView({ currentUser, addNotification, loadingUser }) {
   const [provCost, setProvCost] = useState(500);
   const [offerSkillIds, setOfferSkillIds] = useState([]);
   const [offerProjectId, setOfferProjectId] = useState(null);
+  const [offerProjectTaskId, setOfferProjectTaskId] = useState(null);
 
   const handlePostRequest = (e) => {
     e.preventDefault();
@@ -79,11 +82,12 @@ function ConsultationView({ currentUser, addNotification, loadingUser }) {
       tradeType: "CONSULTATION",
       username: currentUser.username,
       skillId: reqSkillIds,
-      projectId: reqProjectId
+      projectTaskId: reqProjectTaskId
     })
     .then(() => {
       setReqSkillIds([]);
       setReqProjectId(null);
+      setReqProjectTaskId(null);
       addNotification({
         title: "Đăng yêu cầu tư vấn thành công",
         text: `Yêu cầu tư vấn "${title}" đã được đăng. Ký quỹ: -${cost} Pts.`,
@@ -114,11 +118,12 @@ function ConsultationView({ currentUser, addNotification, loadingUser }) {
       tradeType: "CONSULTATION",
       username: currentUser.username,
       skillId: offerSkillIds,
-      projectId: offerProjectId
+      projectTaskId: offerProjectTaskId
     })
     .then(() => {
       setOfferSkillIds([]);
       setOfferProjectId(null);
+      setOfferProjectTaskId(null);
       addNotification({
         title: "Đăng tin cung cấp tư vấn",
         text: `Gói tư vấn chuyên gia "${provRole}" của bạn đã được đăng với giá ${provCost} Pts.`,
@@ -276,6 +281,8 @@ function ConsultationView({ currentUser, addNotification, loadingUser }) {
               onSkillChange={setReqSkillIds}
               selectedProjectId={reqProjectId}
               onProjectChange={setReqProjectId}
+              selectedProjectTaskId={reqProjectTaskId}
+              onProjectTaskChange={setReqProjectTaskId}
             />
 
             <div style={{ display: 'flex', gap: '12px', justifyContent: 'flex-end' }}>
@@ -331,6 +338,8 @@ function ConsultationView({ currentUser, addNotification, loadingUser }) {
               onSkillChange={setOfferSkillIds}
               selectedProjectId={offerProjectId}
               onProjectChange={setOfferProjectId}
+              selectedProjectTaskId={offerProjectTaskId}
+              onProjectTaskChange={setOfferProjectTaskId}
             />
 
             <div style={{ display: 'flex', gap: '12px', justifyContent: 'flex-end' }}>
@@ -416,7 +425,7 @@ function ConsultationView({ currentUser, addNotification, loadingUser }) {
                 <RelatedProject tradePost={req} expandable />
 
                 {/* 5. Content */}
-                <div style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', marginBottom: '12px', lineHeight: '1.5', flex: 1 }}>{req.content}</div>
+                <div style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', marginBottom: '12px', lineHeight: '1.5', flex: 1 }}>{req.content.slice(0, limitedContentLength)}...</div>
 
                 {/* 6. Footer */}
                 <div style={{ borderTop: '1px solid var(--border-subtle)', paddingTop: '12px', marginTop: 'auto' }}>
@@ -484,7 +493,7 @@ function ConsultationView({ currentUser, addNotification, loadingUser }) {
                 <RelatedProject tradePost={dev} expandable />
 
                 {/* 5. Content */}
-                <div style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', marginBottom: '12px', lineHeight: '1.5', flex: 1 }}>{dev.content}</div>
+                <div style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', marginBottom: '12px', lineHeight: '1.5', flex: 1 }}>{dev.content.slice(0, limitedContentLength)}...</div>
 
                 {/* 6. Footer */}
                 <div style={{ borderTop: '1px solid var(--border-subtle)', paddingTop: '12px', marginTop: 'auto' }}>

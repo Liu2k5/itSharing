@@ -25,6 +25,7 @@ function SupportView({ currentUser, addNotification, loadingUser }) {
   const [activeSubTab, setActiveSubTab] = useState('requests'); // requests, Offers
   const [showRequestForm, setShowRequestForm] = useState(false);
   const [showOfferForm, setShowOfferForm] = useState(false);
+  const limitedContentLength = 100; // Limit content preview length
 
 
   const [supportRequests, setSupportRequests] = useState([]);
@@ -54,6 +55,7 @@ function SupportView({ currentUser, addNotification, loadingUser }) {
   const [deadline, setDeadline] = useState('');
   const [reqSkillIds, setReqSkillIds] = useState([]);
   const [reqProjectId, setReqProjectId] = useState(null);
+  const [reqProjectTaskId, setReqProjectTaskId] = useState(null);
 
   // New Offer Form States
   const [provRole, setProvRole] = useState('Frontend Engineer');
@@ -61,6 +63,7 @@ function SupportView({ currentUser, addNotification, loadingUser }) {
   const [provCost, setProvCost] = useState(300);
   const [offerSkillIds, setOfferSkillIds] = useState([]);
   const [offerProjectId, setOfferProjectId] = useState(null);
+  const [offerProjectTaskId, setOfferProjectTaskId] = useState(null);
 
   const handlePostRequest = (e) => {
     e.preventDefault();
@@ -81,11 +84,12 @@ function SupportView({ currentUser, addNotification, loadingUser }) {
       tradeType: "SUPPORT",
       username: currentUser.username,
       skillId: reqSkillIds,
-      projectId: reqProjectId
+      projectTaskId: reqProjectTaskId
     })
     .then(() => {
       setReqSkillIds([]);
       setReqProjectId(null);
+      setReqProjectTaskId(null);
       addNotification({
         title: "Đăng yêu cầu hỗ trợ thành công",
         text: `Yêu cầu "${title}" đã được đăng tuyển. Ký quỹ: -${cost} Pts.`,
@@ -117,11 +121,12 @@ function SupportView({ currentUser, addNotification, loadingUser }) {
       tradeType: "SUPPORT",
       username: currentUser.username,
       skillId: offerSkillIds,
-      projectId: offerProjectId
+      projectTaskId: offerProjectTaskId
     })
     .then(() => {
       setOfferSkillIds([]);
       setOfferProjectId(null);
+      setOfferProjectTaskId(null);
       addNotification({
         title: "Đăng tin cung cấp dịch vụ hỗ trợ",
         text: `Bạn đã đăng tin cung cấp dịch vụ "${provRole}" với mức phí ${provCost} Pts.`,
@@ -253,7 +258,7 @@ function SupportView({ currentUser, addNotification, loadingUser }) {
               <div>
                 <label>Hạn giải quyết</label>
                 <input 
-                  type="date" 
+                  type="datetime-local" 
                   value={deadline} 
                   onChange={(e) => setDeadline(e.target.value)} 
                   required 
@@ -289,6 +294,8 @@ function SupportView({ currentUser, addNotification, loadingUser }) {
               onSkillChange={setReqSkillIds}
               selectedProjectId={reqProjectId}
               onProjectChange={setReqProjectId}
+              selectedProjectTaskId={reqProjectTaskId}
+              onProjectTaskChange={setReqProjectTaskId}
             />
 
             <div style={{ display: 'flex', gap: '12px', justifyContent: 'flex-end' }}>
@@ -343,6 +350,8 @@ function SupportView({ currentUser, addNotification, loadingUser }) {
               onSkillChange={setOfferSkillIds}
               selectedProjectId={offerProjectId}
               onProjectChange={setOfferProjectId}
+              selectedProjectTaskId={offerProjectTaskId}
+              onProjectTaskChange={setOfferProjectTaskId}
             />
             <div style={{ display: 'flex', gap: '12px', justifyContent: 'flex-end' }}>
               <button type="button" className="btn btn-outline" onClick={() => setShowOfferForm(false)}>Hủy</button>
@@ -435,7 +444,7 @@ function SupportView({ currentUser, addNotification, loadingUser }) {
                 <RelatedProject tradePost={req} expandable />
 
                 {/* 5. Content */}
-                <div style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', marginBottom: '12px', lineHeight: '1.5', flex: 1 }}>{req.content}</div>
+                <div style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', marginBottom: '12px', lineHeight: '1.5', flex: 1 }}>{req.content.slice(0, limitedContentLength)}...</div>
 
                 {/* 6. Footer */}
                 <div style={{ borderTop: '1px solid var(--border-subtle)', paddingTop: '12px', marginTop: 'auto' }}>
@@ -513,7 +522,7 @@ function SupportView({ currentUser, addNotification, loadingUser }) {
                 <RelatedProject tradePost={dev} expandable />
 
                 {/* 5. Content */}
-                <div style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', marginBottom: '12px', lineHeight: '1.5', flex: 1 }}>{dev.content}</div>
+                <div style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', marginBottom: '12px', lineHeight: '1.5', flex: 1 }}>{dev.content.slice(0, limitedContentLength)}...</div>
 
                 {/* 6. Footer */}
                 <div style={{ borderTop: '1px solid var(--border-subtle)', paddingTop: '12px', marginTop: 'auto' }}>

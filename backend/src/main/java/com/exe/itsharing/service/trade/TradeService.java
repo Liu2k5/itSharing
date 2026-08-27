@@ -228,20 +228,20 @@ public class TradeService implements DtoMapping<Trade, TradeDto> {
 
     public List<TradeBusinessAction> getPermittedActions(Long tradePostId, Long tradeId, Principal principal) {
         validationUtils.checkPrincipal(principal);
+        TradePost tradePost = validationUtils.checkExists(
+                tradePostId, tradePostRepository, "TradePost not found: " + tradePostId);
         List<TradeBusinessAction> actions = new ArrayList<>(
             tradeBusinessService.getAvailableActions(tradePostId, tradeId, principal)
         );
         if (actions.contains(TradeBusinessAction.SEND_APPLICATION)) {
-            // người tương tác nộp đơn: Kiểm tra xem còn lượt ứng tuyển hay không
-            boolean hasMore = validationUtils.hasMoreInteractions(tradePostId);
-            if (!hasMore) {
-                actions.remove(TradeBusinessAction.SEND_APPLICATION);
-            }
+                // người tương tác nộp đơn: Kiểm tra xem còn lượt ứng tuyển hay không
+                if (tradePost.getClosed() || !validationUtils.hasMoreInteractions(tradePostId)) {
+                    actions.remove(TradeBusinessAction.SEND_APPLICATION);
+                }
         } else 
         if (actions.contains(TradeBusinessAction.APPROVE_APPLICATION)) {
             // chủ bài đăng duyệt đơn: Kiểm tra xem còn lượt ứng tuyển hay không
-            boolean hasMore = validationUtils.hasMoreInteractions(tradePostId);
-            if (!hasMore) {
+            if (tradePost.getClosed() || !validationUtils.hasMoreInteractions(tradePostId)) {
                 actions.remove(TradeBusinessAction.APPROVE_APPLICATION);
             }
         }

@@ -4,12 +4,13 @@ import React, { useState, useEffect } from 'react';
 import { categorySkillsApi, projectsApi } from '../../src/api';
 
 /**
- * Component hiển thị skill checkboxes + project dropdown
+ * Component hiển thị skill checkboxes + project dropdown + project task dropdown
  * Dùng trong form tạo trade post.
  */
-export default function TradePostFormOptions({ selectedSkillIds, onSkillChange, selectedProjectId, onProjectChange }) {
+export default function TradePostFormOptions({ selectedSkillIds, onSkillChange, selectedProjectId, onProjectChange, selectedProjectTaskId, onProjectTaskChange }) {
   const [skills, setSkills] = useState([]);
   const [projects, setProjects] = useState([]);
+  const [projectTasks, setProjectTasks] = useState([]);
 
   useEffect(() => {
     categorySkillsApi.getSkills()
@@ -19,6 +20,29 @@ export default function TradePostFormOptions({ selectedSkillIds, onSkillChange, 
       .then(res => setProjects(res.data || []))
       .catch(err => console.error('Lỗi tải projects:', err));
   }, []);
+
+  // Load danh sách công việc của project khi đổi project
+  useEffect(() => {
+    let cancelled = false;
+    if (!selectedProjectId) {
+      // Reset lựa chọn task khi chưa chọn project (gọi bất đồng bộ để tránh setState đồng bộ trong effect)
+      Promise.resolve().then(() => {
+        if (!cancelled) {
+          setProjectTasks([]);
+          if (onProjectTaskChange) onProjectTaskChange(null);
+        }
+      });
+      return () => { cancelled = true; };
+    }
+    projectsApi.getTasks(selectedProjectId)
+      .then(res => { if (!cancelled) setProjectTasks(res.data || []); })
+      .catch(err => {
+        console.error('Lỗi tải project tasks:', err);
+        if (!cancelled) setProjectTasks([]);
+      });
+    return () => { cancelled = true; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selectedProjectId]);
 
   const toggleSkill = (skillId) => {
     const current = selectedSkillIds || [];
@@ -75,6 +99,30 @@ export default function TradePostFormOptions({ selectedSkillIds, onSkillChange, 
           ))}
         </select>
       </div>
+
+      {/* Project Task (chọn theo project đã chọn) */}
+      {selectedProjectId && (
+        <div style={{ marginTop: '12px' }}>
+          <label style={{ display: 'block', fontSize: '0.85rem', color: 'var(--text-secondary)', marginBottom: '6px', fontWeight: '500' }}>
+            Công việc dự án (theo dõi tiến độ)
+          </label>
+          <select
+            style={{ width: '100%', maxWidth: '400px', padding: '10px 14px', borderRadius: '10px', border: '1px solid var(--border-subtle)', background: 'rgba(255,255,255,0.03)', color: 'var(--text-primary)', fontSize: '0.9rem' }}
+            value={selectedProjectTaskId || ''}
+            onChange={e => onProjectTaskChange(e.target.value ? parseInt(e.target.value) : null)}
+          >
+            <option value="">-- Chọn công việc --</option>
+            {projectTasks.map(t => (
+              <option key={t.id} value={t.id}>{t.title} ({t.statusString || t.status || 'Chưa có trạng thái'})</option>
+            ))}
+          </select>
+          {projectTasks.length === 0 && (
+            <div style={{ fontSize: '0.78rem', color: 'var(--text-muted)', marginTop: '4px' }}>
+              Dự án này chưa có công việc nào.
+            </div>
+          )}
+        </div>
+      )}
     </div>
   );
 }

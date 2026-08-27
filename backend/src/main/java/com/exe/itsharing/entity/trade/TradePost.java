@@ -5,13 +5,14 @@ import java.time.LocalDateTime;
 import java.util.List;
 
 import com.exe.itsharing.entity.message.Conversation;
-import com.exe.itsharing.entity.project.Project;
+import com.exe.itsharing.entity.project.ProjectTask;
 import com.exe.itsharing.entity.resource.Resource;
 import com.exe.itsharing.entity.skill.Skill;
 import com.exe.itsharing.entity.user.User;
 import com.exe.itsharing.enums.entity.TradePostType;
 import com.exe.itsharing.enums.entity.TradeType;
 
+import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
@@ -48,8 +49,10 @@ public class TradePost implements Serializable {
     @ManyToMany
     private List<Skill> skill;
     
+    @Column(length = 100)
     private String title;
 
+    @Column(length = 1000)
     private String content;
 
     private String url;
@@ -59,8 +62,8 @@ public class TradePost implements Serializable {
     private Integer minutes;
 
     @ManyToOne
-    @JoinColumn(name = "project_id")
-    private Project project;
+    @JoinColumn(name = "project_task_id")
+    private ProjectTask projectTask;
     
     private LocalDateTime deadline;
 

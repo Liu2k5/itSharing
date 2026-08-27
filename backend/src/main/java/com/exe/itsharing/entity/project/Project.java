@@ -7,6 +7,7 @@ import com.exe.itsharing.entity.message.Conversation;
 import com.exe.itsharing.enums.entity.ProjectType;
 import com.exe.itsharing.enums.entity.Stage;
 
+import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
@@ -33,8 +34,10 @@ public class Project implements Serializable {
     @Enumerated(EnumType.STRING)
     private ProjectType type;
 
+    @Column(length = 100)
     private String name;
 
+    @Column(length = 1000)
     private String description;
 
     private String website;

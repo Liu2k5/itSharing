@@ -14,7 +14,9 @@ import org.springframework.web.bind.annotation.RestController;
 
 import com.exe.itsharing.config.Urls;
 import com.exe.itsharing.dto.project.ProjectDto;
+import com.exe.itsharing.dto.project.ProjectTaskDto;
 import com.exe.itsharing.service.project.ProjectService;
+import com.exe.itsharing.service.project.ProjectTaskService;
 
 import lombok.RequiredArgsConstructor;
 
@@ -23,6 +25,7 @@ import lombok.RequiredArgsConstructor;
 @RequestMapping(Urls.API + Urls.PROJECT)
 public class ProjectController {
     private final ProjectService projectService;
+    private final ProjectTaskService projectTaskService;
 
     @GetMapping
     public List<ProjectDto> getProjects(Principal principal) {
@@ -49,6 +52,12 @@ public class ProjectController {
     @DeleteMapping("/{id}")
     public void deleteProject(@PathVariable Long id, Principal principal) {
         projectService.delete(id, principal);
+    }
+
+    /** GET /api/project/{id}/tasks — Danh sách công việc (ProjectTask) của dự án */
+    @GetMapping("/{id}/tasks")
+    public List<ProjectTaskDto> getProjectTasks(@PathVariable Long id) {
+        return projectTaskService.findDtosByProjectId(id);
     }
 
     /** GET /api/project/{id}/members — Danh sách thành viên */

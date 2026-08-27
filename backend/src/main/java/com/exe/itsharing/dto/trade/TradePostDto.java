@@ -4,6 +4,7 @@ import java.time.LocalDateTime;
 import java.util.List;
 
 import com.exe.itsharing.dto.resource.ResourceDto;
+import com.exe.itsharing.enums.ProjectTaskStatus;
 import com.exe.itsharing.enums.entity.TradePostType;
 import com.exe.itsharing.enums.entity.TradeType;
 import com.exe.itsharing.enums.entity.ProjectType;
@@ -30,7 +31,7 @@ public class TradePostDto {
     private String url;
     private String resultUrl;
     private Integer minutes;
-    private Long projectId;
+    private Long projectTaskId;
     private LocalDateTime deadline;
     private Integer applicationLimit;
     private Long price;
@@ -48,6 +49,8 @@ public class TradePostDto {
     private String projectDescription;
     private String projectWebsite;
     private ProjectType projectType;
+    private String projectTaskTitle;
+    private ProjectTaskStatus projectTaskStatus;
     private Integer applicationCount;
 
 }

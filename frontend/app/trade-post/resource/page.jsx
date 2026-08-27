@@ -25,6 +25,7 @@ function ResourceView({ currentUser, addNotification, loadingUser }) {
   const [activeSubTab, setActiveSubTab] = useState('requests'); // requests, Offers
   const [showUploadForm, setShowUploadForm] = useState(false);
   const [showRequestForm, setShowRequestForm] = useState(false);
+  const limitedContentLength = 100; // Limit content preview length
 
 
   const [resourceRequests, setResourceRequests] = useState([]);
@@ -56,6 +57,7 @@ function ResourceView({ currentUser, addNotification, loadingUser }) {
   const [selectedFile, setSelectedFile] = useState(null);
   const [offerSkillIds, setOfferSkillIds] = useState([]);
   const [offerProjectId, setOfferProjectId] = useState(null);
+  const [offerProjectTaskId, setOfferProjectTaskId] = useState(null);
 
   const formatFileSize = (bytes) => {
     if (bytes === null || bytes === undefined) return '';
@@ -71,6 +73,7 @@ function ResourceView({ currentUser, addNotification, loadingUser }) {
   const [reqDescription, setReqDescription] = useState('');
   const [reqSkillIds, setReqSkillIds] = useState([]);
   const [reqProjectId, setReqProjectId] = useState(null);
+  const [reqProjectTaskId, setReqProjectTaskId] = useState(null);
 
   const handleUploadResource = async (e) => {
     e.preventDefault();
@@ -95,7 +98,7 @@ function ResourceView({ currentUser, addNotification, loadingUser }) {
         tradeType: "RESOURCE",
         username: currentUser.username,
         skillId: offerSkillIds,
-        projectId: offerProjectId,
+        projectTaskId: offerProjectTaskId,
         resource: { id: uploadedResource.id },
       };
       await tradePostsApi.create(postData);
@@ -115,6 +118,7 @@ function ResourceView({ currentUser, addNotification, loadingUser }) {
       setSelectedFile(null);
       setOfferSkillIds([]);
       setOfferProjectId(null);
+      setOfferProjectTaskId(null);
       setShowUploadForm(false);
     } catch (err) {
       alert("Lỗi khi đăng tài nguyên: " + (err.response?.data?.message || err.message));
@@ -141,11 +145,12 @@ function ResourceView({ currentUser, addNotification, loadingUser }) {
       tradeType: "RESOURCE",
       username: currentUser.username,
       skillId: reqSkillIds,
-      projectId: reqProjectId
+      projectTaskId: reqProjectTaskId
     })
     .then(() => {
       setReqSkillIds([]);
       setReqProjectId(null);
+      setReqProjectTaskId(null);
       addNotification({
         title: "Đã đăng yêu cầu tài nguyên",
         text: `Bạn đã đăng yêu cầu "${reqTitle}" và đóng băng ${cost} Pts.`,
@@ -322,6 +327,8 @@ function ResourceView({ currentUser, addNotification, loadingUser }) {
               onSkillChange={setReqSkillIds}
               selectedProjectId={reqProjectId}
               onProjectChange={setReqProjectId}
+              selectedProjectTaskId={reqProjectTaskId}
+              onProjectTaskChange={setReqProjectTaskId}
             />
 
             <div style={{ 
@@ -423,6 +430,8 @@ function ResourceView({ currentUser, addNotification, loadingUser }) {
               onSkillChange={setOfferSkillIds}
               selectedProjectId={offerProjectId}
               onProjectChange={setOfferProjectId}
+              selectedProjectTaskId={offerProjectTaskId}
+              onProjectTaskChange={setOfferProjectTaskId}
             />
 
             <div style={{ display: 'flex', gap: '12px', justifyContent: 'flex-end' }}>
@@ -511,7 +520,7 @@ function ResourceView({ currentUser, addNotification, loadingUser }) {
                 <RelatedProject tradePost={req} expandable />
 
                 {/* 5. Content */}
-                <div style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', marginBottom: '12px', lineHeight: '1.5', flex: 1 }}>{req.content}</div>
+                <div style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', marginBottom: '12px', lineHeight: '1.5', flex: 1 }}>{req.content.slice(0, limitedContentLength)}...</div>
 
                 {/* 6. Footer */}
                 <div style={{ borderTop: '1px solid var(--border-subtle)', paddingTop: '12px', marginTop: 'auto' }}>
@@ -586,7 +595,7 @@ function ResourceView({ currentUser, addNotification, loadingUser }) {
                 <RelatedProject tradePost={dataset} expandable />
 
                 {/* 5. Content */}
-                <div style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', marginBottom: '12px', lineHeight: '1.5', flex: 1 }}>{dataset.content}</div>
+                <div style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', marginBottom: '12px', lineHeight: '1.5', flex: 1 }}>{dataset.content.slice(0, limitedContentLength)}...</div>
 
                 {/* 6. Footer */}
                 <div style={{ borderTop: '1px solid var(--border-subtle)', paddingTop: '12px', marginTop: 'auto' }}>

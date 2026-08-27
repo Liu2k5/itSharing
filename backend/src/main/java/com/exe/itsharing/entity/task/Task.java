@@ -7,6 +7,7 @@ import com.exe.itsharing.entity.resource.Resource;
 import com.exe.itsharing.entity.trade.Trade;
 
 import jakarta.persistence.CascadeType;
+import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
@@ -32,6 +33,7 @@ public class Task implements Serializable {
     @JoinColumn(name = "trade_id")
     private Trade trade;
 
+    @Column(length = 1000)
     private String description;
 
     private LocalDateTime deadline;
@@ -41,6 +43,7 @@ public class Task implements Serializable {
 
     private Boolean approved;
 
+    @Column(length = 1000)
     private String rejectedReason;
 
     private LocalDateTime createdAt;

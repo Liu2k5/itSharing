@@ -119,7 +119,7 @@ function DetailView() {
         </div>
       {/* TradePostActions đặt BÊN NGOÀI chi tiết tiến độ trade —
           hiển thị cho cả chủ bài lẫn người tương tác, kể cả khi trade chưa được tạo */}
-      {myTradeId == null && myTradeId == undefined && tradePost.applicationCount < tradePost.applicationLimit &&
+      {myTradeId == null && myTradeId == undefined &&
         <TradePostActions
           tradePost={{ id: tradePost.id, username: tradePost.username }}
           currentUser={currentUser}
@@ -129,15 +129,19 @@ function DetailView() {
       }
       </div>
 
-
-      {/* Danh sách người tham gia */}
-      <h2 style={{ fontSize: '1.3rem', marginBottom: '16px' }}>
-        Người tham gia {participants.length > 0 && <span style={{ fontSize: '0.9rem', color: 'var(--text-muted)' }}>({participants.length})</span>}
-      </h2>
+      {currentUser?.username === tradePost.username && (
+        <>
+          {/* Danh sách người tham gia */}
+          <h2 style={{ fontSize: '1.3rem', marginBottom: '16px' }}>
+            Người tham gia {participants.length > 0 && <span style={{ fontSize: '0.9rem', color: 'var(--text-muted)' }}>({participants.length})</span>}
+          </h2>  
+        </>
+      )}
 
       {participants.length === 0 ? (
         <div className="glass-panel" style={{ padding: '24px', textAlign: 'center', color: 'var(--text-muted)' }}>
-          Chưa có người tham gia.
+          {currentUser?.username === tradePost.username ? 'Chưa có người tham gia.' :
+           tradePost.applicationCount < tradePost.applicationLimit ? 'Hãy ứng tuyển để tham gia.' : 'Bài đăng đã hết lượt ứng tuyển.'}
         </div>
       ) : (
         <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>

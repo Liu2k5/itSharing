@@ -25,6 +25,7 @@ function CollaborationView({ currentUser, addNotification, loadingUser }) {
   const [activeSubTab, setActiveSubTab] = useState('requests'); // requests, Offers
   const [showRequestForm, setShowRequestForm] = useState(false);
   const [showOfferForm, setShowOfferForm] = useState(false);
+  const limitedContentLength = 100; // Limit content preview length
 
 
   const [collaborationRequests, setCollaborationRequests] = useState([]);
@@ -53,6 +54,7 @@ function CollaborationView({ currentUser, addNotification, loadingUser }) {
   const [pointsReward, setPointsReward] = useState(400);
   const [reqSkillIds, setReqSkillIds] = useState([]);
   const [reqProjectId, setReqProjectId] = useState(null);
+  const [reqProjectTaskId, setReqProjectTaskId] = useState(null);
 
   // New Offer Form States
   const [provRole, setProvRole] = useState('Fullstack Developer');
@@ -60,6 +62,7 @@ function CollaborationView({ currentUser, addNotification, loadingUser }) {
   const [provCost, setProvCost] = useState(200);
   const [offerSkillIds, setOfferSkillIds] = useState([]);
   const [offerProjectId, setOfferProjectId] = useState(null);
+  const [offerProjectTaskId, setOfferProjectTaskId] = useState(null);
 
   const handlePostRequest = (e) => {
     e.preventDefault();
@@ -79,11 +82,12 @@ function CollaborationView({ currentUser, addNotification, loadingUser }) {
       tradeType: "COLLABORATION",
       username: currentUser.username,
       skillId: reqSkillIds,
-      projectId: reqProjectId
+      projectTaskId: reqProjectTaskId
     })
     .then(() => {
       setReqSkillIds([]);
       setReqProjectId(null);
+      setReqProjectTaskId(null);
       addNotification({
         title: "Đăng tin tuyển đối tác hợp tác",
         text: `Dự án tuyển đối tác "${title}" đã đăng tuyển. Ký quỹ: -${cost} Pts.`,
@@ -114,11 +118,12 @@ function CollaborationView({ currentUser, addNotification, loadingUser }) {
       tradeType: "COLLABORATION",
       username: currentUser.username,
       skillId: offerSkillIds,
-      projectId: offerProjectId
+      projectTaskId: offerProjectTaskId
     })
     .then(() => {
       setOfferSkillIds([]);
       setOfferProjectId(null);
+      setOfferProjectTaskId(null);
       addNotification({
         title: "Đăng hồ sơ cộng tác thành công",
         text: `Hồ sơ cộng tác "${provRole}" đã được đăng thành công.`,
@@ -271,6 +276,15 @@ function CollaborationView({ currentUser, addNotification, loadingUser }) {
               />
             </div>
 
+            <TradePostFormOptions
+              selectedSkillIds={reqSkillIds}
+              onSkillChange={setReqSkillIds}
+              selectedProjectId={reqProjectId}
+              onProjectChange={setReqProjectId}
+              selectedProjectTaskId={reqProjectTaskId}
+              onProjectTaskChange={setReqProjectTaskId}
+            />
+
             <div style={{ display: 'flex', gap: '12px', justifyContent: 'flex-end' }}>
               <button type="button" className="btn btn-outline" onClick={() => setShowRequestForm(false)}>Hủy</button>
               <button type="submit" className="btn btn-primary">Xác nhận tuyển đối tác</button>
@@ -318,6 +332,15 @@ function CollaborationView({ currentUser, addNotification, loadingUser }) {
                 required
               />
             </div>
+
+            <TradePostFormOptions
+              selectedSkillIds={offerSkillIds}
+              onSkillChange={setOfferSkillIds}
+              selectedProjectId={offerProjectId}
+              onProjectChange={setOfferProjectId}
+              selectedProjectTaskId={offerProjectTaskId}
+              onProjectTaskChange={setOfferProjectTaskId}
+            />
 
             <div style={{ display: 'flex', gap: '12px', justifyContent: 'flex-end' }}>
               <button type="button" className="btn btn-outline" onClick={() => setShowOfferForm(false)}>Hủy</button>
@@ -404,7 +427,7 @@ function CollaborationView({ currentUser, addNotification, loadingUser }) {
                 <RelatedProject tradePost={req} expandable />
 
                 {/* 5. Content */}
-                <div style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', marginBottom: '12px', lineHeight: '1.5', flex: 1 }}>{req.content}</div>
+                <div style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', marginBottom: '12px', lineHeight: '1.5', flex: 1 }}>{req.content.slice(0, limitedContentLength)}...</div>
 
                 {/* 6. Footer */}
                 <div style={{ borderTop: '1px solid var(--border-subtle)', paddingTop: '12px', marginTop: 'auto' }}>
@@ -481,7 +504,7 @@ function CollaborationView({ currentUser, addNotification, loadingUser }) {
                 <RelatedProject tradePost={dev} expandable />
 
                 {/* 5. Content */}
-                <div style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', marginBottom: '12px', lineHeight: '1.5', flex: 1 }}>{dev.content}</div>
+                <div style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', marginBottom: '12px', lineHeight: '1.5', flex: 1 }}>{dev.content.slice(0, limitedContentLength)}...</div>
 
                 {/* 6. Footer */}
                 <div style={{ borderTop: '1px solid var(--border-subtle)', paddingTop: '12px', marginTop: 'auto' }}>

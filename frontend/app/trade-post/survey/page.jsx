@@ -26,6 +26,7 @@ function SurveyView({ currentUser, addNotification, loadingUser }) {
   const [showRequestForm, setShowRequestForm] = useState(false);
   const [showOfferForm, setShowOfferForm] = useState(false);
   const [filter, setFilter] = useState('all'); // all, active, filled
+  const limitedContentLength = 100; // Limit content preview length
 
   const [surveyRequests, setSurveyRequests] = useState([]);
   const [surveyOffers, setSurveyOffers] = useState([]);
@@ -69,6 +70,7 @@ function SurveyView({ currentUser, addNotification, loadingUser }) {
   const [resultUrl, setResultUrl] = useState('');
   const [reqSkillIds, setReqSkillIds] = useState([]);
   const [reqProjectId, setReqProjectId] = useState(null);
+  const [reqProjectTaskId, setReqProjectTaskId] = useState(null);
 
   // New Offer Form State
   const [provTitle, setProvTitle] = useState('');
@@ -77,6 +79,7 @@ function SurveyView({ currentUser, addNotification, loadingUser }) {
   const [provLimit, setProvLimit] = useState(100);
   const [offerSkillIds, setOfferSkillIds] = useState([]);
   const [offerProjectId, setOfferProjectId] = useState(null);
+  const [offerProjectTaskId, setOfferProjectTaskId] = useState(null);
 
   const handleCreateRequest = (e) => {
     e.preventDefault();
@@ -99,11 +102,12 @@ function SurveyView({ currentUser, addNotification, loadingUser }) {
       tradeType: "SURVEY",
       username: currentUser.username,
       skillId: reqSkillIds,
-      projectId: reqProjectId
+      projectTaskId: reqProjectTaskId
     })
     .then(() => {
       setReqSkillIds([]);
       setReqProjectId(null);
+      setReqProjectTaskId(null);
       addNotification({
         title: "Đã đăng yêu cầu khảo sát",
         text: `Bạn đã tạo thành công yêu cầu khảo sát "${title}" và chi ${cost} điểm thưởng.`,
@@ -138,11 +142,12 @@ function SurveyView({ currentUser, addNotification, loadingUser }) {
       tradeType: "SURVEY",
       username: currentUser.username,
       skillId: offerSkillIds,
-      projectId: offerProjectId
+      projectTaskId: offerProjectTaskId
     })
     .then(() => {
       setOfferSkillIds([]);
       setOfferProjectId(null);
+      setOfferProjectTaskId(null);
       addNotification({
         title: "Đăng tin cung cấp khảo sát",
         text: `Bạn đã đăng tin cung cấp dịch vụ khảo sát "${provTitle}" thành công.`,
@@ -338,6 +343,8 @@ function SurveyView({ currentUser, addNotification, loadingUser }) {
               onSkillChange={setReqSkillIds}
               selectedProjectId={reqProjectId}
               onProjectChange={setReqProjectId}
+              selectedProjectTaskId={reqProjectTaskId}
+              onProjectTaskChange={setReqProjectTaskId}
             />
 
             <div style={{ 
@@ -424,6 +431,8 @@ function SurveyView({ currentUser, addNotification, loadingUser }) {
               onSkillChange={setOfferSkillIds}
               selectedProjectId={offerProjectId}
               onProjectChange={setOfferProjectId}
+              selectedProjectTaskId={offerProjectTaskId}
+              onProjectTaskChange={setOfferProjectTaskId}
             />
 
             <div style={{ display: 'flex', gap: '12px', justifyContent: 'flex-end' }}>
@@ -543,7 +552,7 @@ function SurveyView({ currentUser, addNotification, loadingUser }) {
                   <RelatedProject tradePost={survey} expandable />
 
                   {/* 5. Content */}
-                  <div style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', marginBottom: '12px', lineHeight: '1.5', flex: 1 }}>{survey.content}</div>
+                  <div style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', marginBottom: '12px', lineHeight: '1.5', flex: 1 }}>{survey.content.slice(0, limitedContentLength)}...</div>
 
                   {/* 6. Footer */}
                   <div style={{ borderTop: '1px solid var(--border-subtle)', paddingTop: '12px', marginTop: 'auto' }}>
@@ -626,7 +635,7 @@ function SurveyView({ currentUser, addNotification, loadingUser }) {
                 <RelatedProject tradePost={prov} expandable />
 
                 {/* 5. Content */}
-                <div style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', marginBottom: '12px', lineHeight: '1.5', flex: 1 }}>{prov.content}</div>
+                <div style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', marginBottom: '12px', lineHeight: '1.5', flex: 1 }}>{prov.content.slice(0, limitedContentLength)}...</div>
 
                 {/* 6. Footer */}
                 <div style={{ borderTop: '1px solid var(--border-subtle)', paddingTop: '12px', marginTop: 'auto' }}>

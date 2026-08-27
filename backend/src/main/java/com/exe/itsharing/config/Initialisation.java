@@ -6,6 +6,7 @@ import org.springframework.stereotype.Component;
 import com.exe.itsharing.service.notification.NotificationService;
 import com.exe.itsharing.service.project.ProjectMemberService;
 import com.exe.itsharing.service.project.ProjectService;
+import com.exe.itsharing.service.project.ProjectTaskService;
 import com.exe.itsharing.service.resource.ResourceService;
 import com.exe.itsharing.service.skill.CategoryService;
 import com.exe.itsharing.service.skill.SkillService;
@@ -33,6 +34,7 @@ public class Initialisation implements CommandLineRunner {
     private final UserSkillService userSkillService;
     private final ProjectService projectService;
     private final ProjectMemberService projectMemberService;
+    private final ProjectTaskService projectTaskService;
     private final ResourceService resourceService;
     private final TradeBusinessService tradeBusinessService;
     private final TradePostService tradePostService;
@@ -52,6 +54,7 @@ public class Initialisation implements CommandLineRunner {
         userSkillService.init();
         projectService.init();
         projectMemberService.init();
+        projectTaskService.init();
         tradeBusinessService.init();
         tradePostService.init();
         tradeService.init();
