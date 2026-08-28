@@ -401,6 +401,14 @@ public class TradePostService implements DtoMapping<TradePost, TradePostDto> {
     @Transactional
     public TradePostDto create(TradePostDto tradePostDto, Principal principal) {
         validationUtils.checkPrincipal(principal);
+        validationUtils.checkNotNull(tradePostDto, "TradePost DTO must not be null");
+        validationUtils.checkNotNull(tradePostDto.getPostType(), "TradePost postType must not be null");
+        validationUtils.checkNotNull(tradePostDto.getTradeType(), "TradePost tradeType must not be null");
+        if (tradePostDto.getUrl() != null || tradePostDto.getResultUrl() != null) {
+            validationUtils.checkUrl(tradePostDto.getUrl(), "Invalid URL");
+            validationUtils.checkUrl(tradePostDto.getResultUrl(), "Invalid URL");
+        }
+
         if (tradePostDto.getPrice() == null) {
             throw new IllegalArgumentException("Chi phi khong duoc de trong");
         }

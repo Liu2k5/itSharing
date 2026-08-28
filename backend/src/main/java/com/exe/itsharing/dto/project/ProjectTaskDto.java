@@ -31,4 +31,8 @@ public class ProjectTaskDto {
     private String projectName;
     private String statusString;
     private String stageString;
+
+    // Bài đăng (TradePost) đang theo dõi task này (nếu có)
+    private Long tradePostId;
+    private String tradePostTitle;
 }

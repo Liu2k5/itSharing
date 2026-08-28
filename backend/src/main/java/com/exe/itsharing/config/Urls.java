@@ -21,6 +21,7 @@ public class Urls {
     public static final String MEMBER = "/member";
     public static final String CONVERSATION = "/conversation";
     public static final String PROJECT = "/project";
+    public static final String PROJECT_TRACKING = "/project-tracking";
     public static final String RESOURCE = "/resource";
     public static final String FILE_STORAGE = "/file-storage";
     public static final String FORUM = "/forum";

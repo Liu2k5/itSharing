@@ -44,50 +44,60 @@ export default function Sidebar(props) {
                         <span>Hợp tác</span>
                     </Link>
 
-                    <div style={{ height: '1px', background: 'var(--border-subtle)', margin: '12px 8px' }}></div>
-                    <div style={{ padding: '4px 16px 8px', fontSize: '0.7rem', textTransform: 'uppercase', letterSpacing: '0.1em', color: 'var(--text-muted)', fontWeight: '600' }}>
-                        Thảo luận
-                    </div>
-                    {/* Conversation link - for all logged-in users */}
-                    {currentUser && (
-                        <Link href={"/forum"} className={`nav-item ${activeTab === 'forum' ? 'active' : ''}`}>
-                            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>
-                            <span>Diễn đàn</span>
-                        </Link>
-                    )}
-                    {currentUser && (
-                        <Link href={"/conversation"} className={`nav-item ${activeTab === 'conversation' ? 'active' : ''}`}>
-                            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>
-                            <span>Trò chuyện</span>
-                        </Link>
-                    )}
-
-                    {/* Notification link - for all logged-in users */}
-                    {currentUser && (
-                        <Link href={"/notification"} className={`nav-item ${activeTab === 'notification' ? 'active' : ''}`}>
-                            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path><path d="M13.73 21a2 2 0 0 1-3.46 0"></path></svg>
-                            <span>Thông báo</span>
-                        </Link>
+                    {currentUser && roles.includes('MEMBER') && (
+                        <>
+                            <div style={{ height: '1px', background: 'var(--border-subtle)', margin: '12px 8px' }}></div>
+                            <div style={{ padding: '4px 16px 8px', fontSize: '0.7rem', textTransform: 'uppercase', letterSpacing: '0.1em', color: 'var(--text-muted)', fontWeight: '600' }}>
+                                Thảo luận
+                            </div>
+                            {/* Conversation link - for all logged-in users */}
+                            <Link href={"/forum"} className={`nav-item ${activeTab === 'forum' ? 'active' : ''}`}>
+                                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>
+                                <span>Diễn đàn</span>
+                            </Link>
+                            <Link href={"/conversation"} className={`nav-item ${activeTab === 'conversation' ? 'active' : ''}`}>
+                                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>
+                                <span>Trò chuyện</span>
+                            </Link>
+                        </>
                     )}
 
-                    {/* Budget (Budget History) link - for all logged-in users */}
-                    {currentUser && (
-                        <Link href={"/budget"} className={`nav-item ${activeTab === 'budget' ? 'active' : ''}`}>
-                            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10"></circle><path d="M12 8v8M8 12h8"></path></svg>
-                            <span>Lịch sử điểm</span>
-                        </Link>
+                    {currentUser && roles.includes('MEMBER') && (
+                        <>
+                            {/* Notification link - for all logged-in users */}
+                            {currentUser && (
+                                <Link href={"/notification"} className={`nav-item ${activeTab === 'notification' ? 'active' : ''}`}>
+                                    <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path><path d="M13.73 21a2 2 0 0 1-3.46 0"></path></svg>
+                                    <span>Thông báo</span>
+                                </Link>
+                            )}
+        
+                            {/* Budget (Budget History) link - for all logged-in users */}
+                            {currentUser && (
+                                <Link href={"/budget"} className={`nav-item ${activeTab === 'budget' ? 'active' : ''}`}>
+                                    <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10"></circle><path d="M12 8v8M8 12h8"></path></svg>
+                                    <span>Lịch sử điểm</span>
+                                </Link>
+                            )}
+                        </>
                     )}
 
-                    <div style={{ height: '1px', background: 'var(--border-subtle)', margin: '12px 8px' }}></div>
-                    <div style={{ padding: '4px 16px 8px', fontSize: '0.7rem', textTransform: 'uppercase', letterSpacing: '0.1em', color: 'var(--text-muted)', fontWeight: '600' }}>
-                        Khác
-                    </div>
                     {/* Project link - for all logged-in users */}
                     {currentUser && roles.includes('MEMBER') && (
-                        <Link href={"/project"} className={`nav-item ${activeTab === 'project' ? 'active' : ''}`}>
-                            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect><line x1="3" y1="9" x2="21" y2="9"></line><line x1="9" y1="21" x2="9" y2="9"></line></svg>
-                            <span>Dự án</span>
-                        </Link>
+                        <>
+                            <div style={{ height: '1px', background: 'var(--border-subtle)', margin: '12px 8px' }}></div>
+                            <div style={{ padding: '4px 16px 8px', fontSize: '0.7rem', textTransform: 'uppercase', letterSpacing: '0.1em', color: 'var(--text-muted)', fontWeight: '600' }}>
+                                Khác
+                            </div>
+                            <Link href={"/project"} className={`nav-item ${activeTab === 'project' ? 'active' : ''}`}>
+                                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect><line x1="3" y1="9" x2="21" y2="9"></line><line x1="9" y1="21" x2="9" y2="9"></line></svg>
+                                <span>Dự án</span>
+                            </Link>
+                            <Link href={"/project-tracking"} className={`nav-item ${activeTab === 'project-tracking' ? 'active' : ''}`}>
+                                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"></polyline><polyline points="17 6 23 6 23 12"></polyline></svg>
+                                <span>Theo dõi tiến độ</span>
+                            </Link>
+                        </>
                     )}
 
                     {/* Admin section separator */}

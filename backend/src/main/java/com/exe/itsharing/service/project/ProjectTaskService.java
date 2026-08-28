@@ -1,19 +1,25 @@
 package com.exe.itsharing.service.project;
 
+import java.security.Principal;
 import java.util.Date;
 import java.util.List;
 
 import org.springframework.stereotype.Service;
 
 import com.exe.itsharing.dto.project.ProjectTaskDto;
+import com.exe.itsharing.dto.project.ProjectTrackingDto;
 import com.exe.itsharing.entity.project.Project;
+import com.exe.itsharing.entity.project.ProjectMember;
 import com.exe.itsharing.entity.project.ProjectTask;
+import com.exe.itsharing.entity.trade.TradePost;
 import com.exe.itsharing.entity.user.User;
 import com.exe.itsharing.enums.ProjectTaskStatus;
 import com.exe.itsharing.enums.entity.Stage;
 import com.exe.itsharing.interfaces.DtoMapping;
+import com.exe.itsharing.repository.project.ProjectMemberRepository;
 import com.exe.itsharing.repository.project.ProjectRepository;
 import com.exe.itsharing.repository.project.ProjectTaskRepository;
+import com.exe.itsharing.repository.trade.TradePostRepository;
 import com.exe.itsharing.repository.user.UserRepository;
 
 import jakarta.transaction.Transactional;
@@ -27,6 +33,8 @@ public class ProjectTaskService implements DtoMapping<ProjectTask, ProjectTaskDt
     private final ProjectTaskRepository projectTaskRepository;
     private final ProjectRepository projectRepository;
     private final UserRepository userRepository;
+    private final ProjectMemberRepository projectMemberRepository;
+    private final TradePostRepository tradePostRepository;
 
     @Override
     @Transactional
@@ -118,6 +126,40 @@ public class ProjectTaskService implements DtoMapping<ProjectTask, ProjectTaskDt
             task.setStartDate(new Date());
         }
         projectTaskRepository.save(task);
+    }
+
+    /**
+     * Theo dõi tiến độ dự án: trả về các dự án mà user hiện tại là thành viên/chủ sở hữu,
+     * kèm danh sách công việc (ProjectTask) và bài đăng (TradePost) đang theo dõi từng task.
+     */
+    @Transactional
+    public List<ProjectTrackingDto> getTracking(Principal principal) {
+        String username = principal.getName();
+        List<Project> projects = projectMemberRepository.findByUser_Username(username).stream()
+                .map(ProjectMember::getProject)
+                .distinct()
+                .toList();
+
+        return projects.stream().map(project -> {
+            List<ProjectTaskDto> tasks = projectTaskRepository.findByProject_Id(project.getId()).stream()
+                    .map(task -> {
+                        ProjectTaskDto dto = toDto(task);
+                        TradePost post = tradePostRepository.findByProjectTask_Id(task.getId()).orElse(null);
+                        if (post != null) {
+                            dto.setTradePostId(post.getId());
+                            dto.setTradePostTitle(post.getTitle());
+                        }
+                        return dto;
+                    })
+                    .toList();
+            return ProjectTrackingDto.builder()
+                    .projectId(project.getId())
+                    .projectName(project.getName())
+                    .projectType(project.getType())
+                    .projectStage(project.getStage())
+                    .tasks(tasks)
+                    .build();
+        }).toList();
     }
 
     @Transactional

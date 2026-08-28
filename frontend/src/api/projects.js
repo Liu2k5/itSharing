@@ -26,6 +26,11 @@ const projectsApi = {
     return apiClient.delete(`/project/${id}`);
   },
 
+  /** GET /api/project-tracking — Theo dõi tiến độ dự án của user hiện tại */
+  getTracking() {
+    return apiClient.get('/project-tracking');
+  },
+
   /** GET /api/project/{id}/tasks — Danh sách công việc (ProjectTask) của dự án */
   getTasks(id) {
     return apiClient.get(`/project/${id}/tasks`);

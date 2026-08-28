@@ -105,4 +105,10 @@ public final class ValidationUtils {
                 .toList();
         return validTrades.size();
     }
+
+    public void checkUrl(String website, String errorMessage) {
+        if (website == null || !website.matches("^(https?://)?([\\da-z\\.-]+)\\.([a-z\\.]{2,6})([\\w \\.-]*)*[/]?.*$")) {
+            throw new RuntimeException(errorMessage);
+        }
+    }
 }

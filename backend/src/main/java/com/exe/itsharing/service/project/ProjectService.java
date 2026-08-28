@@ -117,6 +117,8 @@ public class ProjectService implements DtoMapping<Project, ProjectDto> {    priv
     @Transactional
     public Project create(ProjectDto dto, Principal principal) {
         validationUtils.checkPrincipal(principal);
+        validationUtils.checkNotNull(dto, "Project DTO must not be null");
+        validationUtils.checkUrl(dto.getWebsite(), "Invalid website URL");
         Project project = toEntity(dto);
         project.setId(null);
         project.setCreatedAt(LocalDate.now());
@@ -136,6 +138,7 @@ public class ProjectService implements DtoMapping<Project, ProjectDto> {    priv
     public Project update(Long id, ProjectDto dto, Principal principal) {
         validationUtils.checkNotNull(id, "Project ID must not be null");
         validationUtils.checkNotNull(dto, "Project DTO must not be null");
+        validationUtils.checkUrl(dto.getWebsite(), "Invalid website URL");
         validationUtils.checkPrincipal(principal);
         validationUtils.checkExists(id, projectRepository, "Project not found: " + id);
         validationUtils.checkProjectOwner(findById(id), principal, "User is not the owner of the project");
