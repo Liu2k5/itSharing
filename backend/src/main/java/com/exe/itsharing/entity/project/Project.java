@@ -4,8 +4,8 @@ import java.io.Serializable;
 import java.time.LocalDate;
 
 import com.exe.itsharing.entity.message.Conversation;
+import com.exe.itsharing.enums.entity.ProjectStatus;
 import com.exe.itsharing.enums.entity.ProjectType;
-import com.exe.itsharing.enums.entity.Stage;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -45,7 +45,7 @@ public class Project implements Serializable {
     private LocalDate createdAt;
 
     @Enumerated(EnumType.STRING)
-    private Stage stage;
+    private ProjectStatus status;
 
     @ManyToOne
     @JoinColumn(name = "conversation_id")

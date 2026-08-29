@@ -31,6 +31,11 @@ const projectsApi = {
     return apiClient.get('/project-tracking');
   },
 
+  /** GET /api/project-tracking/{projectId} — Tiến độ của một dự án theo id */
+  getTrackingByProject(projectId) {
+    return apiClient.get(`/project-tracking/${projectId}`);
+  },
+
   /** GET /api/project/{id}/tasks — Danh sách công việc (ProjectTask) của dự án */
   getTasks(id) {
     return apiClient.get(`/project/${id}/tasks`);

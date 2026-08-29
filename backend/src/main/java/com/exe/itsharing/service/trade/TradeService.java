@@ -2,9 +2,7 @@ package com.exe.itsharing.service.trade;
 
 import java.security.Principal;
 import java.util.ArrayList;
-import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Map;
 
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
@@ -248,11 +246,6 @@ public class TradeService implements DtoMapping<Trade, TradeDto> {
         return actions;
     }
 
-    public Trade findByTradePost_Id(Long tradePostId, Principal principal) {
-        validationUtils.checkPrincipal(principal);
-        return tradeRepository.findByTradePost_IdAndFromUser_Username(tradePostId, principal.getName()).getFirst();
-    }
-
     public Integer countTradesByTradePostId(Long tradePostId) {
         return tradeRepository.countByTradePost_Id(tradePostId);
     }
@@ -262,18 +255,34 @@ public class TradeService implements DtoMapping<Trade, TradeDto> {
      * bao gồm cả vai trò fromUser lẫn toUser. Trả về DTO có chứa id (tradeId).
      */
     @Transactional
-    public List<TradeDto> findTradesByTradePostId(Long tradePostId, Principal principal) {
+    public List<TradeDto> getDtosByTradePostId(Long tradePostId, Principal principal) {
         validationUtils.checkPrincipal(principal);
-        String username = principal.getName();
-        Map<Long, Trade> unique = new LinkedHashMap<>();
-        tradeRepository.findByTradePost_IdAndFromUser_Username(tradePostId, username)
-                .forEach(t -> unique.put(t.getId(), t));
-        tradeRepository.findByTradePost_IdAndToUser_Username(tradePostId, username)
-                .forEach(t -> unique.put(t.getId(), t));
-        return unique.values().stream()
+        return getByTradePostId(tradePostId, principal).stream()
                 .map(this::toDto)
                 .toList();
     }
+
+    public List<Trade> getByTradePostId(Long tradePostId, Principal principal) {
+        validationUtils.checkPrincipal(principal);
+        String currentUsername = principal.getName();
+        TradePost post = validationUtils.checkExists(tradePostId, tradePostRepository, "TradePost not found: " + tradePostId);
+        String postOwnerUsername = post.getUser().getUsername();
+        boolean isOwner = postOwnerUsername.equals(currentUsername);
+
+        List<Trade> trades;
+        if (isOwner) {
+            trades = tradeRepository.findByTradePost_Id(tradePostId);
+        } else {
+            Trade unique = switch (post.getPostType()) {
+                case REQUEST -> tradeRepository.findByTradePost_IdAndFromUser_UsernameAndToUser_Username(tradePostId, postOwnerUsername, currentUsername).orElse(null);
+                case OFFER -> tradeRepository.findByTradePost_IdAndFromUser_UsernameAndToUser_Username(tradePostId, currentUsername, postOwnerUsername).orElse(null);
+            };
+            trades = unique != null ? List.of(unique) : new ArrayList<>();
+        }
+
+        return trades;
+    }
+
 
 
     private void seedTradesFor(TradePostType postType, TradeType type, User[][] pairs) {

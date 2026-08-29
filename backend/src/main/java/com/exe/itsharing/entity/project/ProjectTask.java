@@ -2,7 +2,7 @@ package com.exe.itsharing.entity.project;
 
 import java.util.Date;
 
-import com.exe.itsharing.enums.ProjectTaskStatus;
+import com.exe.itsharing.enums.entity.ProjectTaskStatus;
 import com.exe.itsharing.enums.entity.Stage;
 import com.exe.itsharing.entity.user.User;
 

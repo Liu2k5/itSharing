@@ -126,7 +126,7 @@ export default function TradePostActions({ tradePost, currentUser, onActionDone,
         case 'APPROVE_EVIDENCE': {
           let ev = Array.isArray(evidence) ? evidence.find(e => e.approved === null) : null;
           if (!ev) {
-            const evs = (await evidenceApi.getByPost(tradePost.id)).data;
+            const evs = (await evidenceApi.getByTrade(tradeId ?? null)).data;
             ev = evs && evs[0];
           }
           if (!ev) { alert('Không tìm thấy bằng chứng nào.'); break; }
@@ -136,7 +136,7 @@ export default function TradePostActions({ tradePost, currentUser, onActionDone,
         case 'REJECT_EVIDENCE': {
           let evR = Array.isArray(evidence) ? evidence.find(e => e.approved === null) : null;
           if (!evR) {
-            const evsR = (await evidenceApi.getByPost(tradePost.id)).data;
+            const evsR = (await evidenceApi.getByTrade(tradeId ?? null)).data;
             evR = evsR && evsR[0];
           }
           if (!evR) { alert('Không tìm thấy bằng chứng nào.'); break; }

@@ -5,7 +5,14 @@ import AppShell, { useAppShell } from '../AppShell';
 import { projectsApi } from '../../src/api';
 
 const PROJECT_TYPES = ['WEB', 'MOBILE', 'DESKTOP', 'GAME', 'AI', 'OTHER'];
-const STAGES = ['IDEA', 'MVP', 'BETA', 'LAUNCH'];
+const PROJECT_STATUSES = ['PLANNING', 'ACTIVE', 'PAUSED', 'COMPLETED', 'ARCHIVED'];
+const PROJECT_STATUS_META = {
+  PLANNING: { label: 'Lên kế hoạch', color: '#f59e0b' },
+  ACTIVE: { label: 'Đang hoạt động', color: '#6366f1' },
+  PAUSED: { label: 'Tạm dừng', color: '#ef4444' },
+  COMPLETED: { label: 'Hoàn thành', color: '#22c55e' },
+  ARCHIVED: { label: 'Lưu trữ', color: '#6b7280' },
+};
 
 export default function ProjectPage() {
   return (
@@ -31,7 +38,7 @@ function ProjectView({ currentUser, loadingUser }) {
 
   // Form state
   const [form, setForm] = useState({
-    name: '', description: '', website: '', type: 'WEB', stage: 'IDEA',
+    name: '', description: '', website: '', type: 'WEB', status: 'PLANNING',
   });
 
   const fetchProjects = () => {
@@ -45,14 +52,14 @@ function ProjectView({ currentUser, loadingUser }) {
   useEffect(() => { fetchProjects(); }, []);
 
   const resetForm = () => {
-    setForm({ name: '', description: '', website: '', type: 'WEB', stage: 'IDEA' });
+    setForm({ name: '', description: '', website: '', type: 'WEB', status: 'PLANNING' });
     setEditId(null);
     setShowForm(false);
   };
 
   const handleEdit = (p) => {
     setEditId(p.id);
-    setForm({ name: p.name || '', description: p.description || '', website: p.website || '', type: p.type || 'WEB', stage: p.stage || 'IDEA' });
+    setForm({ name: p.name || '', description: p.description || '', website: p.website || '', type: p.type || 'WEB', status: p.status || 'PLANNING' });
     setShowForm(true);
   };
 
@@ -160,10 +167,10 @@ function ProjectView({ currentUser, loadingUser }) {
                 </select>
               </div>
               <div>
-                <label style={{ display: 'block', fontSize: '0.85rem', color: 'var(--text-secondary)', marginBottom: '6px' }}>Giai đoạn</label>
+                <label style={{ display: 'block', fontSize: '0.85rem', color: 'var(--text-secondary)', marginBottom: '6px' }}>Trạng thái dự án</label>
                 <select style={{ width: '100%', padding: '10px 14px', borderRadius: '10px', border: '1px solid var(--border-subtle)', background: 'rgba(255,255,255,0.03)', color: 'var(--text-primary)', fontSize: '0.9rem' }}
-                  value={form.stage} onChange={e => setForm({ ...form, stage: e.target.value })}>
-                  {STAGES.map(s => <option key={s} value={s}>{s}</option>)}
+                  value={form.status} onChange={e => setForm({ ...form, status: e.target.value })}>
+                  {PROJECT_STATUSES.map(s => <option key={s} value={s}>{PROJECT_STATUS_META[s]?.label || s}</option>)}
                 </select>
               </div>
             </div>
@@ -199,11 +206,11 @@ function ProjectView({ currentUser, loadingUser }) {
                       {p.type}
                     </span>
                     <span className="badge" style={{
-                      background: p.stage === 'LAUNCH' ? 'rgba(34,197,94,0.12)' : p.stage === 'BETA' ? 'rgba(6,182,212,0.12)' : 'rgba(245,158,11,0.12)',
-                      color: p.stage === 'LAUNCH' ? 'var(--success)' : p.stage === 'BETA' ? 'var(--primary)' : '#f59e0b',
+                      background: `${(PROJECT_STATUS_META[p.status] || { color: '#888' }).color}22`,
+                      color: (PROJECT_STATUS_META[p.status] || { color: '#888' }).color,
                       border: '1px solid transparent',
                     }}>
-                      {p.stage}
+                      {(PROJECT_STATUS_META[p.status] || { label: p.status }).label}
                     </span>
                   </div>
                   {p.description && (

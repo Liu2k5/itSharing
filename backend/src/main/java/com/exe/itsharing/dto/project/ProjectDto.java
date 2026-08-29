@@ -2,8 +2,8 @@ package com.exe.itsharing.dto.project;
 
 import java.time.LocalDate;
 
+import com.exe.itsharing.enums.entity.ProjectStatus;
 import com.exe.itsharing.enums.entity.ProjectType;
-import com.exe.itsharing.enums.entity.Stage;
 
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -19,7 +19,7 @@ import lombok.Setter;
 public class ProjectDto {
     private Long id;
     private ProjectType type;
-    private Stage stage;
+    private ProjectStatus status;
     private String name;
     private String description;
     private String website;
@@ -27,5 +27,5 @@ public class ProjectDto {
     private Long conversationId;
 
     private String typeString;
-    private String stageString;
+    private String statusString;
 }

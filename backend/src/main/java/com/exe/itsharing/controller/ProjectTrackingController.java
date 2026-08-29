@@ -4,6 +4,7 @@ import java.security.Principal;
 import java.util.List;
 
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -23,5 +24,11 @@ public class ProjectTrackingController {
     @GetMapping
     public List<ProjectTrackingDto> getTracking(Principal principal) {
         return projectTaskService.getTracking(principal);
+    }
+
+    /** GET /api/project-tracking/{projectId} — Tiến độ của một dự án theo id */
+    @GetMapping("/{projectId}")
+    public ProjectTrackingDto getTrackingByProject(@PathVariable Long projectId, Principal principal) {
+        return projectTaskService.getTrackingByProject(projectId, principal);
     }
 }

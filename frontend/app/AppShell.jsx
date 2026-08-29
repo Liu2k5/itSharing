@@ -133,6 +133,7 @@ const pathToTab = {
 // Handle dynamic routes like /member/username
 const getTabFromPath = (pathname) => {
   if (pathname.startsWith('/member/')) return 'member';
+  if (pathname.startsWith('/project-task/')) return 'project-tracking';
   return pathToTab[pathname] || 'dashboard';
 };
 

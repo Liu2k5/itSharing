@@ -13,7 +13,7 @@ import com.exe.itsharing.entity.project.ProjectMember;
 import com.exe.itsharing.entity.project.ProjectTask;
 import com.exe.itsharing.entity.trade.TradePost;
 import com.exe.itsharing.entity.user.User;
-import com.exe.itsharing.enums.ProjectTaskStatus;
+import com.exe.itsharing.enums.entity.ProjectTaskStatus;
 import com.exe.itsharing.enums.entity.Stage;
 import com.exe.itsharing.interfaces.DtoMapping;
 import com.exe.itsharing.repository.project.ProjectMemberRepository;
@@ -135,31 +135,170 @@ public class ProjectTaskService implements DtoMapping<ProjectTask, ProjectTaskDt
     @Transactional
     public List<ProjectTrackingDto> getTracking(Principal principal) {
         String username = principal.getName();
-        List<Project> projects = projectMemberRepository.findByUser_Username(username).stream()
+        return projectMemberRepository.findByUser_Username(username).stream()
                 .map(ProjectMember::getProject)
                 .distinct()
+                .map(p -> buildTrackingDto(p, username))
                 .toList();
+    }
 
-        return projects.stream().map(project -> {
-            List<ProjectTaskDto> tasks = projectTaskRepository.findByProject_Id(project.getId()).stream()
-                    .map(task -> {
-                        ProjectTaskDto dto = toDto(task);
-                        TradePost post = tradePostRepository.findByProjectTask_Id(task.getId()).orElse(null);
-                        if (post != null) {
-                            dto.setTradePostId(post.getId());
-                            dto.setTradePostTitle(post.getTitle());
-                        }
-                        return dto;
-                    })
-                    .toList();
-            return ProjectTrackingDto.builder()
-                    .projectId(project.getId())
-                    .projectName(project.getName())
-                    .projectType(project.getType())
-                    .projectStage(project.getStage())
-                    .tasks(tasks)
-                    .build();
-        }).toList();
+    /** Trả về tiến độ của MỘT dự án theo projectId (user phải là thành viên/chủ sở hữu). */
+    @Transactional
+    public ProjectTrackingDto getTrackingByProject(Long projectId, Principal principal) {
+        Project project = projectRepository.findById(projectId).orElse(null);
+        if (project == null) {
+            throw new IllegalArgumentException("Project not found: " + projectId);
+        }
+        projectMemberRepository.findByProject_IdAndUser_Username(projectId, principal.getName())
+                .orElseThrow(() -> new IllegalArgumentException("Bạn không phải thành viên của dự án này"));
+        return buildTrackingDto(project, principal.getName());
+    }
+
+    private ProjectTrackingDto buildTrackingDto(Project project, String username) {
+        List<ProjectTaskDto> tasks = projectTaskRepository.findByProject_Id(project.getId()).stream()
+                .map(this::toDtoWithTradePost)
+                .toList();
+        return ProjectTrackingDto.builder()
+                .projectId(project.getId())
+                .projectName(project.getName())
+                .projectType(project.getType())
+                .projectStatus(project.getStatus())
+                .isOwner(isProjectOwner(project, username))
+                .tasks(tasks)
+                .build();
+    }
+
+    private ProjectTaskDto toDtoWithTradePost(ProjectTask task) {
+        ProjectTaskDto dto = toDto(task);
+        TradePost post = tradePostRepository.findByProjectTask_Id(task.getId()).orElse(null);
+        if (post != null) {
+            dto.setTradePostId(post.getId());
+            dto.setTradePostTitle(post.getTitle());
+        }
+        return dto;
+    }
+
+    public ProjectTaskDto getTaskDto(Long id) {
+        ProjectTask task = findById(id);
+        return task == null ? null : toDtoWithTradePost(task);
+    }
+
+    /**
+     * Hàm chuyển trạng thái: nhận trạng thái hiện tại, trả về các trạng thái có thể chuyển tới.
+     */
+    public List<ProjectTaskStatus> getNextStatuses(ProjectTaskStatus current) {
+        if (current == null) {
+            return List.of();
+        }
+        switch (current) {
+            case TODO:
+                return List.of(ProjectTaskStatus.PROCESSING, ProjectTaskStatus.CANCELLED);
+            case PROCESSING:
+                return List.of(ProjectTaskStatus.DONE, ProjectTaskStatus.CANCELLED);
+            case CANCELLED:
+                return List.of(ProjectTaskStatus.TODO);
+            case DONE:
+                return List.of(); // trạng thái cuối
+            default:
+                return List.of();
+        }
+    }
+
+    /** Cập nhật trạng thái task, chỉ cho phép chuyển sang trạng thái hợp lệ theo getNextStatuses. */
+    @Transactional
+    public ProjectTaskDto updateStatus(Long taskId, ProjectTaskStatus newStatus, Principal principal) {
+        ProjectTask task = projectTaskRepository.findById(taskId).orElse(null);
+        if (task == null) {
+            throw new IllegalArgumentException("ProjectTask not found: " + taskId);
+        }
+        ProjectTaskStatus current = task.getStatus();
+        List<ProjectTaskStatus> allowed = getNextStatuses(current);
+        if (!allowed.contains(newStatus)) {
+            throw new IllegalArgumentException(
+                    "Không thể chuyển từ " + current + " sang " + newStatus
+                    + ". Các trạng thái hợp lệ: " + allowed);
+        }
+        task.setStatus(newStatus);
+        if (newStatus == ProjectTaskStatus.DONE) {
+            task.setCompletedDate(new Date());
+        } else {
+            task.setCompletedDate(null);
+        }
+        if (newStatus == ProjectTaskStatus.PROCESSING && task.getStartDate() == null) {
+            task.setStartDate(new Date());
+        }
+        projectTaskRepository.save(task);
+        return toDtoWithTradePost(task);
+    }
+
+    /** Kiểm tra user có phải chủ sở hữu dự án không. */
+    private boolean isProjectOwner(Project project, String username) {
+        if (project == null) {
+            return false;
+        }
+        ProjectMember pm = projectMemberRepository
+                .findByProject_IdAndUser_Username(project.getId(), username)
+                .orElse(null);
+        return pm != null && Boolean.TRUE.equals(pm.getIsOwner());
+    }
+
+    /** Thêm công việc mới cho dự án (chỉ chủ dự án). */
+    @Transactional
+    public ProjectTaskDto create(ProjectTaskDto dto, Principal principal) {
+        if (dto == null || dto.getProjectId() == null) {
+            throw new IllegalArgumentException("projectId không được để trống");
+        }
+        Project project = projectRepository.findById(dto.getProjectId()).orElse(null);
+        if (project == null) {
+            throw new IllegalArgumentException("Project not found: " + dto.getProjectId());
+        }
+        if (!isProjectOwner(project, principal.getName())) {
+            throw new IllegalArgumentException("Chỉ chủ dự án mới được thêm công việc");
+        }
+        ProjectTask task = toEntity(dto);
+        task.setId(null);
+        task.setProject(project);
+        if (task.getStatus() == null) {
+            task.setStatus(ProjectTaskStatus.TODO);
+        }
+        if (dto.getAssigneeUsername() != null && !dto.getAssigneeUsername().isBlank()) {
+            task.setAssignee(userRepository.findById(dto.getAssigneeUsername()).orElse(null));
+        }
+        return toDtoWithTradePost(projectTaskRepository.save(task));
+    }
+
+    /** Cập nhật công việc (chỉ chủ dự án). */
+    @Transactional
+    public ProjectTaskDto update(Long taskId, ProjectTaskDto dto, Principal principal) {
+        ProjectTask task = projectTaskRepository.findById(taskId).orElse(null);
+        if (task == null) {
+            throw new IllegalArgumentException("ProjectTask not found: " + taskId);
+        }
+        if (!isProjectOwner(task.getProject(), principal.getName())) {
+            throw new IllegalArgumentException("Chỉ chủ dự án mới được cập nhật công việc");
+        }
+        task.setTitle(dto.getTitle());
+        task.setDescription(dto.getDescription());
+        task.setStage(dto.getStage());
+        task.setStartDate(dto.getStartDate());
+        task.setEndDate(dto.getEndDate());
+        if (dto.getAssigneeUsername() != null && !dto.getAssigneeUsername().isBlank()) {
+            task.setAssignee(userRepository.findById(dto.getAssigneeUsername()).orElse(null));
+        }
+        return toDtoWithTradePost(projectTaskRepository.save(task));
+    }
+
+    /** Xóa công việc (chỉ chủ dự án). */
+    @Transactional
+    public void delete(Long taskId, Principal principal) {
+        ProjectTask task = projectTaskRepository.findById(taskId).orElse(null);
+        if (task == null) {
+            throw new IllegalArgumentException("ProjectTask not found: " + taskId);
+        }
+        if (!isProjectOwner(task.getProject(), principal.getName())) {
+            throw new IllegalArgumentException("Chỉ chủ dự án mới được xóa công việc");
+        }
+        projectTaskRepository.delete(task);
     }
 
     @Transactional

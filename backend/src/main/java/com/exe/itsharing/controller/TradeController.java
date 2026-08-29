@@ -27,6 +27,6 @@ public class TradeController {
      */
     @GetMapping("/by-post/{tradePostId}")
     public List<TradeDto> getTradesByPost(@PathVariable Long tradePostId, Principal principal) {
-        return tradeService.findTradesByTradePostId(tradePostId, principal);
+        return tradeService.getDtosByTradePostId(tradePostId, principal);
     }
 }

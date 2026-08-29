@@ -490,13 +490,13 @@ public class TradePostService implements DtoMapping<TradePost, TradePostDto> {
         return tradePostRepository.existsById(tradePostId);
     }
 
-    @Transactional
     public TradePostDetailDto getDetail(Long tradePostId, Principal principal) {
         validationUtils.checkPrincipal(principal);
         String currentUsername = principal.getName();
         TradePost post = validationUtils.checkExists(tradePostId, tradePostRepository, "TradePost not found: " + tradePostId);
         TradePostDto postDto = toDto(post);
-        boolean isOwner = post.getUser().getUsername().equals(currentUsername);
+        String postOwnerUsername = post.getUser().getUsername();
+        boolean isOwner = postOwnerUsername.equals(currentUsername);
 
         // Chủ bài đăng: lấy danh sách TẤT CẢ các trade đã được tạo trong bài đăng.
         // Người tương tác: chỉ lấy các trade của chính họ (vai trò from hoặc to).
@@ -505,8 +505,8 @@ public class TradePostService implements DtoMapping<TradePost, TradePostDto> {
             trades = tradeRepository.findByTradePost_Id(tradePostId);
         } else {
             Trade unique = switch (post.getPostType()) {
-                case REQUEST -> tradeRepository.findByTradePost_IdAndToUser_Username(tradePostId, currentUsername).stream().findFirst().orElse(null);
-                case OFFER -> tradeRepository.findByTradePost_IdAndFromUser_Username(tradePostId, currentUsername).stream().findFirst().orElse(null);
+                case REQUEST -> tradeRepository.findByTradePost_IdAndFromUser_UsernameAndToUser_Username(tradePostId, postOwnerUsername, currentUsername).orElse(null);
+                case OFFER -> tradeRepository.findByTradePost_IdAndFromUser_UsernameAndToUser_Username(tradePostId, currentUsername, postOwnerUsername).orElse(null);
             };
             trades = unique != null ? List.of(unique) : new ArrayList<>();
         }

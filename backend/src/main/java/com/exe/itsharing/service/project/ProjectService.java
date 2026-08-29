@@ -47,10 +47,10 @@ public class ProjectService implements DtoMapping<Project, ProjectDto> {    priv
                 .description(entity.getDescription())
                 .website(entity.getWebsite())
                 .createdAt(entity.getCreatedAt())
-                .stage(entity.getStage())
+                .status(entity.getStatus())
                 .conversationId(safeUtils.safe(() -> entity.getConversation().getId()))
                 .typeString(safeUtils.safe(() -> entity.getType().name()))
-                .stageString(safeUtils.safe(() -> entity.getStage().name()))
+                .statusString(safeUtils.safe(() -> entity.getStatus().name()))
                 .build();
     }
 
@@ -67,7 +67,7 @@ public class ProjectService implements DtoMapping<Project, ProjectDto> {    priv
                 .description(dto.getDescription())
                 .website(dto.getWebsite())
                 .createdAt(dto.getCreatedAt())
-                .stage(dto.getStage())
+                .status(dto.getStatus())
                 .type(dto.getType())
                 .conversation(conversation)
                 .build();

@@ -159,19 +159,14 @@ public class EvidenceService implements DtoMapping<Evidence, EvidenceDto> {
         }
     }
 
-    public EvidenceDto findEvidenceDto(Long tradePostId, Principal principal) {
+    public Evidence findByTradeId(Long tradeId, Principal principal) {
         validationUtils.checkPrincipal(principal);
+        return evidenceRepository.findByTrade_Id(tradeId).orElse(null);
+    }
 
-        Trade trade = tradeRepository.findByTradePost_IdAndFromUser_Username(tradePostId, principal.getName()).getFirst();
-        if (trade == null) {
-            trade = tradeRepository.findByTradePost_IdAndToUser_Username(tradePostId, principal.getName()).getFirst();
-        }
-        if (trade == null) {
-            throw new IllegalArgumentException("Principal is not involved in any trade for this post");
-        }
-        return evidenceRepository.findByTrade_Id(trade.getId())
-                .map(this::toDto)
-                .orElse(null);
+    public EvidenceDto findDto(Long tradeId, Principal principal) {
+        validationUtils.checkPrincipal(principal);
+        return findByTradeId(tradeId, principal) != null ? toDto(findByTradeId(tradeId, principal)) : null;
     }
 
     public Evidence findByTradeId(Long tradeId) {

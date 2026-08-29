@@ -4,9 +4,9 @@ import java.time.LocalDateTime;
 import java.util.List;
 
 import com.exe.itsharing.dto.resource.ResourceDto;
-import com.exe.itsharing.enums.ProjectTaskStatus;
 import com.exe.itsharing.enums.entity.TradePostType;
 import com.exe.itsharing.enums.entity.TradeType;
+import com.exe.itsharing.enums.entity.ProjectTaskStatus;
 import com.exe.itsharing.enums.entity.ProjectType;
 
 import lombok.AllArgsConstructor;
