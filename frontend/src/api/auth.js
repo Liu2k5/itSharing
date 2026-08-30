@@ -1,24 +1,28 @@
-import apiClient from './client';
+import apiClient, { TOKEN_KEY } from './client';
 
 const authApi = {
-  /** GET /api/auth/me — Lấy thông tin người dùng hiện tại */
+  /** GET /api/auth/me — Lấy thông tin người dùng hiện tại (token gắn tự động qua interceptor) */
   getCurrentUser() {
     return apiClient.get('/auth/me');
   },
 
-  /** POST /api/login — Đăng nhập (qua Next.js proxy đến Spring Security) */
+  /** POST /api/auth/login — Đăng nhập, nhận JWT token và lưu vào localStorage */
   login(username, password) {
-    const params = new URLSearchParams();
-    params.append('username', username);
-    params.append('password', password);
-    return apiClient.post('/login', params, {
-      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-    });
+    return apiClient.post('/auth/login', { username, password })
+      .then((res) => {
+        if (res.data?.token && typeof window !== 'undefined') {
+          localStorage.setItem(TOKEN_KEY, res.data.token);
+        }
+        return res;
+      });
   },
 
-  /** POST /api/logout — Đăng xuất (qua Next.js proxy đến Spring Security) */
+  /** POST /api/logout — Đăng xuất: xóa JWT token cục bộ */
   logout() {
-    return apiClient.post('/logout');
+    if (typeof window !== 'undefined') {
+      localStorage.removeItem(TOKEN_KEY);
+    }
+    return Promise.resolve();
   },
 };
 

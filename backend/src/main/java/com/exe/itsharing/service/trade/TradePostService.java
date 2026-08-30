@@ -490,6 +490,7 @@ public class TradePostService implements DtoMapping<TradePost, TradePostDto> {
         return tradePostRepository.existsById(tradePostId);
     }
 
+    @Transactional
     public TradePostDetailDto getDetail(Long tradePostId, Principal principal) {
         validationUtils.checkPrincipal(principal);
         String currentUsername = principal.getName();

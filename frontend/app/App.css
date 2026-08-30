@@ -597,41 +597,120 @@ a {
   overflow-y: auto;
 }
 
-/* Responsiveness adjustments */
+/* ===== Responsiveness / Mobile ===== */
+/* Utility: form grids (đổi inline grid → class để collapse trên mobile) */
+.form-grid { display: grid; }
+.form-grid-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.form-grid-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.form-grid-wide { grid-template-columns: 2fr 1fr; }
+
+/* Chat layout (conversation) */
+.chat-layout { display: flex; gap: 16px; flex: 1; min-height: 0; }
+
+/* Project tracking layout */
+.tracking-layout { display: flex; gap: 20px; align-items: flex-start; }
+.stage-bars { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-bottom: 20px; }
+
+/* Mobile */
 @media (max-width: 768px) {
-  .app-container {
-    flex-direction: column;
-  }
+  body { overflow-x: hidden; }
+  .app-container { flex-direction: column; }
+  .main-content { min-width: 0; width: 100%; }
+  .view-content-wrapper { overflow-x: hidden; }
+
+  /* Sidebar → thanh trên cùng, cuộn ngang */
   .sidebar-nav {
     width: 100%;
     height: auto;
     border-right: none;
     border-bottom: 1px solid var(--border-subtle);
+    flex-direction: row;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 10px;
+    position: static;
+    overflow-x: auto;
   }
+  .sidebar-nav > a { padding: 6px 8px; flex-shrink: 0; }
+  .logo-glow-dot { width: 8px; height: 8px; }
+  .logo-text { font-size: 1rem; }
   .nav-menu {
+    flex: 1;
     flex-direction: row;
     overflow-x: auto;
-    padding: 10px;
+    padding: 4px 6px;
+    gap: 4px;
   }
   .nav-item {
     padding: 8px 12px;
-    font-size: 0.85rem;
+    font-size: 0.8rem;
     white-space: nowrap;
     width: auto;
+    flex-shrink: 0;
   }
-  .sidebar-footer {
-    display: none;
-  }
+  .sidebar-footer { display: none; }
+
+  /* Header */
   .main-header {
-    padding: 0 16px;
+    height: auto;
+    min-height: 60px;
+    padding: 10px 14px;
+    flex-wrap: wrap;
+    gap: 8px;
   }
-  .header-title {
-    font-size: 1.1rem;
+  .header-title { font-size: 1.05rem; }
+  .header-actions { gap: 10px; flex-wrap: wrap; }
+  .points-widget { padding: 4px 10px; }
+  .points-value { font-size: 0.8rem; }
+  .points-label { font-size: 0.7rem; }
+  .notification-dropdown { right: 0; left: auto; width: 320px; max-width: 92vw; }
+
+  /* Collapse các grid form cố định (inline style) xuống 1 cột */
+  div[style*="grid-template-columns: 2fr 1fr"],
+  div[style*="grid-template-columns: 1fr 1fr"],
+  div[style*="grid-template-columns: 1fr 1fr 1fr"],
+  form[style*="grid-template-columns: 1fr 1fr"],
+  div[style*="grid-template-columns: repeat(4, 1fr)"] {
+    grid-template-columns: minmax(0, 1fr) !important;
   }
-  .points-widget {
-    padding: 4px 10px;
+
+  /* Panel cố định dạng sidebar → dải ngang */
+  div[style*="width: 280px"],
+  div[style*="width: 230px"] {
+    width: 100% !important;
+    height: 120px;
+    flex-direction: row !important;
+    overflow-x: auto !important;
+    overflow-y: hidden !important;
+    position: static !important;
+    flex-shrink: 0;
   }
-  .points-value {
-    font-size: 0.85rem;
+  div[style*="width: 280px"] > button,
+  div[style*="width: 230px"] > button {
+    min-width: 160px;
+    flex-shrink: 0;
   }
+
+  /* Chat + tracking layout */
+  .chat-layout { flex-direction: column; gap: 12px; }
+  .tracking-layout { flex-direction: column; gap: 14px; }
+  .stage-bars { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+
+  .glass-panel { border-radius: 10px; }
+}
+
+/* Điện thoại nhỏ */
+@media (max-width: 480px) {
+  .stage-bars { grid-template-columns: minmax(0, 1fr); }
+  .main-header { padding: 8px 10px; }
+  .header-title { font-size: 0.95rem; }
+  .header-actions { gap: 8px; }
+  .points-widget { padding: 3px 8px; }
+  .points-icon-badge { display: none; }
+  .nav-item { font-size: 0.75rem; padding: 7px 10px; }
+  .logo-text { font-size: 0.9rem; }
+}
+
+@media (max-width: 360px) {
+  .points-widget { display: none; }
 }

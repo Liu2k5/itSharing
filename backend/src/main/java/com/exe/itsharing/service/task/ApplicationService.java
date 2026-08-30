@@ -143,6 +143,12 @@ public class ApplicationService implements DtoMapping<Application, ApplicationDt
         validationUtils.checkNotNull(applicationDto, "Đơn ứng tuyển không được null");
         validationUtils.checkNotNull(applicationDto.getPrice(), "Giá ứng tuyển không được null");
 
+        // kiểm tra còn đủ ngân sách để ứng tuyển hay không
+        User applicant = validationUtils.checkExists(principal.getName(), userRepository, "User not found");
+        if (applicant.getBudget() == null || applicant.getBudget() < applicationDto.getPrice()) {
+            throw new RuntimeException("Ngân sách còn lại không đủ để ứng tuyển");
+        }
+
         // truong hop trade chua co, kiem tra xem co vuot qua gioi han ung tuyen hay khong
         if (tradeId == null && !validationUtils.hasMoreInteractions(tradePostId)) {
             throw new RuntimeException("Hết lượt ứng tuyển cho bài đăng này");
@@ -160,7 +166,6 @@ public class ApplicationService implements DtoMapping<Application, ApplicationDt
                 trade = tradeService.createIfYetAndReturn(tradePostId, principal);
             }
 
-            log.error("the flow is ok here");
             applicationDto.setApplicantUsername(principal.getName());
             applicationDto.setPostId(tradePostId);
             applicationDto.setApproved(null);

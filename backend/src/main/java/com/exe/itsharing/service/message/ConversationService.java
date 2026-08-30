@@ -203,6 +203,13 @@ public class ConversationService implements DtoMapping<Conversation, Conversatio
                 .orElse(false);
     }
 
+    /** Kiểm tra user có phải thành viên của cuộc hội thoại không */
+    public boolean isParticipant(Long conversationId, String username) {
+        return conversationParticipantRepository
+                .findByConversation_IdAndUser_Username(conversationId, username)
+                .isPresent();
+    }
+
     /** Thêm participant vào cuộc hội thoại (chỉ owner) */
     @Transactional
     public void addParticipant(Long conversationId, String username, Principal principal) {

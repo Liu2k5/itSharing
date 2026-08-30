@@ -1,17 +1,16 @@
 package com.exe.itsharing.config;
 
-import org.json.JSONObject;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
-import org.springframework.security.authentication.BadCredentialsException;
-import org.springframework.security.authentication.DisabledException;
+import org.springframework.security.authentication.AuthenticationManager;
+import org.springframework.security.config.annotation.authentication.configuration.AuthenticationConfiguration;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
-import org.springframework.security.core.userdetails.UsernameNotFoundException;
+import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
-import org.springframework.security.web.authentication.AuthenticationFailureHandler;
+import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 
 import com.exe.itsharing.enums.entity.Permission;
 
@@ -34,33 +33,17 @@ public class SecurityConfig {
     };
 
     @Bean
-    public SecurityFilterChain securityFilterChain(HttpSecurity http) {
+    public SecurityFilterChain securityFilterChain(HttpSecurity http, JwtAuthenticationFilter jwtAuthenticationFilter) {
         http
-            .formLogin(i -> i
-                .loginPage(Urls.LOGIN) // Đường dẫn đến trang login
-                .loginProcessingUrl(Urls.API + Urls.LOGIN) // Xử lý đăng nhập tại /api/login (qua Next.js proxy)
-                .usernameParameter("username")
-                .failureHandler(loginFailureHandler())
-                .successHandler((request, response, authentication) -> {
-                    response.setStatus(HttpServletResponse.SC_OK);
-                    response.getWriter().write("{\"message\": \"Login successful\"}");
-                })
-            )
-            // quy định địa chỉ api để thực hiện đăng xuất và các công việc cần làm để đăng xuất
-            .logout(logout -> logout
-                    .logoutUrl(Urls.API + Urls.LOGOUT) // Đường dẫn gọi logout qua /api/logout
-                    .logoutSuccessHandler((request, response, authentication) -> {
-                        response.setStatus(HttpServletResponse.SC_OK);
-                        response.getWriter().write("{\"message\": \"Logged out successfully\"}");
-                    })
-                    .invalidateHttpSession(true) // Xóa Session
-                    .clearAuthentication(true)   // Xóa thông tin xác thực
-                    .deleteCookies("JSESSIONID") // Xóa Cookie trình duyệt
-            )
+            // Stateless: xác thực bằng JWT thay vì session
+            .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+            .csrf(csrf -> csrf.disable())
+            .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class)
             .authorizeHttpRequests(i -> i
                 // phạm vi toàn bộ quyền 
                     .requestMatchers(Urls.HOME).permitAll()
                     .requestMatchers(ALL_ALLOWED).permitAll()
+                    .requestMatchers(Urls.WS + "/**").permitAll()
                     .requestMatchers(Urls.MEMBER + "/**", Urls.API + Urls.MEMBER + "/**").permitAll()
 
                 // ảnh đại diện / bìa công khai (không cần đăng nhập)
@@ -101,8 +84,6 @@ public class SecurityConfig {
 
                     .anyRequest().authenticated()
             )
-            // cấu hình CSRF, bỏ qua kiểm tra CSRF cho endpoint "/webhook" để cho phép các yêu cầu từ bên ngoài mà không cần token CSRF.
-            .csrf(csrf -> csrf.disable())
             // xử lí các ngoại lệ còn lại
             .exceptionHandling(i -> i
                     // Thay vì redirect đến /login, trả về mã 401 Unauthorized
@@ -119,28 +100,9 @@ public class SecurityConfig {
         return new BCryptPasswordEncoder();
     }
 
-    // handler xử lí lỗi đăng nhập với JSON response thay vì redirect đến trang lỗi
-    public AuthenticationFailureHandler loginFailureHandler() {
-        return (request, response, exception) -> {
-            System.out.println("Đăng nhập thất bại. Lý do: " + exception.getMessage());
-            // thay vì chuyển hướng đến trang lỗi, trả về JSON với mã lỗi và thông điệp lỗi
-            // giá trị SC_UNAUTHORIZED (401) được quy định sẵn làm mã trạng thái HTTP
-            response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
-            response.setContentType("application/json;charset=UTF-8");
-            // tạo một đối tượng cho JSON để chứa thông tin lỗi
-            JSONObject json = new JSONObject();
-
-            if (exception instanceof BadCredentialsException
-                    || exception instanceof UsernameNotFoundException) {
-                json.put("error", "tên đăng nhập hoặc mật khẩu không đúng");
-            } else if (exception instanceof DisabledException) {
-                json.put("error", "tài khoản đã bị vô hiệu hóa");
-            } else {
-                json.put("error", exception.getMessage());
-            }
-            // gửi JSON về phía client
-            response.getWriter().write(json.toString());
-        };
+    @Bean
+    public AuthenticationManager authenticationManager(AuthenticationConfiguration configuration) throws Exception {
+        return configuration.getAuthenticationManager();
     }
 
     // public AuthenticationFailureHandler oauth2FailureHandler() {

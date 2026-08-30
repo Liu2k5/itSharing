@@ -2,10 +2,15 @@
 
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { useSearchParams } from 'next/navigation';
+import { Client } from '@stomp/stompjs';
+import SockJS from 'sockjs-client';
 import AppShell, { useAppShell } from '../AppShell';
 import { conversationsApi } from '../../src/api';
 
 const PAGE_SIZE = 20;
+
+// Địa chỉ WebSocket backend (SockJS endpoint) — backend chạy tại :8080 trong môi trường dev
+const WS_URL = 'http://localhost:8080/ws';
 
 export default function ConversationPage() {
   return (
@@ -47,6 +52,13 @@ function ConversationView({ currentUser, loadingUser, initialConvId }) {
   const prevScrollHeightRef = useRef(0);
   const isLoadingOlderRef = useRef(false);
 
+  const stompRef = useRef(null);       // STOMP client
+  const subRef = useRef(null);         // subscription của conversation đang mở
+  const typingSentAtRef = useRef(0);   // chống spam "đang gõ"
+  const typingTimerRef = useRef(null);
+  const [connected, setConnected] = useState(false);
+  const [typingUser, setTypingUser] = useState(null);
+
   // ─── Fetch conversations ──────────────────────
   const fetchConversations = useCallback(() => {
     conversationsApi.getMyConversations()
@@ -66,6 +78,54 @@ function ConversationView({ currentUser, loadingUser, initialConvId }) {
 
   useEffect(() => { fetchConversations(); }, []);
 
+  // ─── WebSocket: kết nối STOMP ────────────────
+  useEffect(() => {
+    if (!currentUser) return;
+    const client = new Client({
+      webSocketFactory: () => new SockJS(WS_URL),
+      reconnectDelay: 5000,
+      onConnect: () => setConnected(true),
+      onDisconnect: () => setConnected(false),
+      onStompError: (frame) => console.error('STOMP error:', frame.headers?.message || frame),
+    });
+    stompRef.current = client;
+    client.activate();
+
+    return () => {
+      if (subRef.current) { subRef.current.unsubscribe(); subRef.current = null; }
+      try { client.deactivate(); } catch (e) { /* ignore */ }
+      stompRef.current = null;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [currentUser?.username]);
+
+  // ─── WebSocket: subscribe theo conversation đang mở ──
+  useEffect(() => {
+    const client = stompRef.current;
+    if (subRef.current) { subRef.current.unsubscribe(); subRef.current = null; }
+    if (!client?.connected || !activeConvId) return;
+
+    const topic = `/topic/conversation.${activeConvId}`;
+    subRef.current = client.subscribe(topic, (frame) => {
+      let msg;
+      try { msg = JSON.parse(frame.body); } catch (e) { return; }
+      if (!msg || msg.conversationId !== activeConvId) return;
+
+      if (msg.type === 'TYPING') {
+        if (msg.username && msg.username !== currentUser?.username) {
+          setTypingUser(msg.username);
+          if (typingTimerRef.current) clearTimeout(typingTimerRef.current);
+          typingTimerRef.current = setTimeout(() => setTypingUser(null), 3000);
+        }
+        return;
+      }
+      if (msg.type === 'CHAT') {
+        setMessages(prev => (prev.some(m => m.id === msg.id) ? prev : [...prev, msg]));
+        setTimeout(() => messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' }), 50);
+      }
+    });
+  }, [activeConvId, connected, currentUser?.username]);
+
   // ─── Reset messages khi đổi conversation ──────
   useEffect(() => {
     if (activeConvId) {
@@ -77,7 +137,7 @@ function ConversationView({ currentUser, loadingUser, initialConvId }) {
   }, [activeConvId]);
 
   // ─── Load messages ────────────────────────────
-  const loadMessages = async (convId, page, reset = false) => {
+  async function loadMessages(convId, page, reset = false) {
     if (loadingMessages || (!reset && !hasMoreMessages)) return;
     setLoadingMessages(true);
 
@@ -103,7 +163,7 @@ function ConversationView({ currentUser, loadingUser, initialConvId }) {
       setLoadingMessages(false);
       isLoadingOlderRef.current = false;
     }
-  };
+  }
 
   // ─── Load older messages ──────────────────────
   const loadOlderMessages = () => {
@@ -211,17 +271,47 @@ function ConversationView({ currentUser, loadingUser, initialConvId }) {
       .catch(err => alert('Lỗi chuyển quyền: ' + (err.response?.data?.message || err.message)));
   };
 
-  // ─── Gửi tin nhắn ─────────────────────────────
+  // ─── Gửi tin nhắn (qua WebSocket, fallback REST) ──
   const handleSendMessage = (e) => {
     e.preventDefault();
     if (!newMessage.trim() || !activeConvId) return;
-    conversationsApi.sendMessage(activeConvId, newMessage)
-      .then(() => {
-        setNewMessage('');
-        loadMessages(activeConvId, 0, true);
-        fetchConversations();
-      })
-      .catch(err => alert('Lỗi khi gửi tin nhắn: ' + (err.response?.data?.message || err.message)));
+    const content = newMessage;
+    setNewMessage('');
+
+    const client = stompRef.current;
+    if (client && client.connected) {
+      client.publish({
+        destination: '/app/chat.send',
+        body: JSON.stringify({
+          type: 'CHAT',
+          conversationId: activeConvId,
+          username: currentUser?.username,
+          content,
+        }),
+      });
+    } else {
+      // WebSocket chưa kết nối → gửi qua REST như cũ
+      conversationsApi.sendMessage(activeConvId, content)
+        .then(() => {
+          loadMessages(activeConvId, 0, true);
+          fetchConversations();
+        })
+        .catch(err => alert('Lỗi khi gửi tin nhắn: ' + (err.response?.data?.message || err.message)));
+    }
+  };
+
+  // ─── Báo "đang gõ..." (throttle) ──────────────
+  const handleTyping = (e) => {
+    setNewMessage(e.target.value);
+    const client = stompRef.current;
+    const now = Date.now();
+    if (client?.connected && activeConvId && now - typingSentAtRef.current > 1500) {
+      typingSentAtRef.current = now;
+      client.publish({
+        destination: '/app/chat.typing',
+        body: JSON.stringify({ type: 'TYPING', conversationId: activeConvId, username: currentUser?.username }),
+      });
+    }
   };
 
   // ─── Tạo hội thoại ────────────────────────────
@@ -292,7 +382,7 @@ function ConversationView({ currentUser, loadingUser, initialConvId }) {
       )}
 
       {/* Chat area */}
-      <div style={{ display: 'flex', gap: '16px', flex: 1, minHeight: 0 }}>
+      <div className="chat-layout">
         {/* Sidebar list */}
         <div className="glass-panel" style={{ width: '280px', flexShrink: 0, overflowY: 'auto', display: 'flex', flexDirection: 'column' }}>
           {loading ? (
@@ -342,6 +432,11 @@ function ConversationView({ currentUser, loadingUser, initialConvId }) {
               <div style={{ padding: '12px 20px', borderBottom: '1px solid var(--border-subtle)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                 <div style={{ fontWeight: '600', fontSize: '1rem' }}>
                   {conversations.find(c => c.id === activeConvId)?.name || `Hội thoại #${activeConvId}`}
+                  {connected ? (
+                    <span style={{ marginLeft: '8px', fontSize: '0.7rem', color: '#22c55e' }}>● Trực tuyến</span>
+                  ) : (
+                    <span style={{ marginLeft: '8px', fontSize: '0.7rem', color: 'var(--text-muted)' }}>● Đang kết nối...</span>
+                  )}
                 </div>
                 <button
                   className="btn btn-sm btn-ghost"
@@ -497,13 +592,20 @@ function ConversationView({ currentUser, loadingUser, initialConvId }) {
                 <div ref={messagesEndRef} />
               </div>
 
+              {/* Đang gõ */}
+              {typingUser && (
+                <div style={{ padding: '6px 20px', fontSize: '0.8rem', color: 'var(--text-muted)', fontStyle: 'italic' }}>
+                  @{typingUser} đang gõ...
+                </div>
+              )}
+
               {/* Input */}
               <form onSubmit={handleSendMessage} style={{ padding: '14px 20px', borderTop: '1px solid var(--border-subtle)', display: 'flex', gap: '10px' }}>
                 <input
                   style={{ flex: 1, padding: '10px 14px', borderRadius: '10px', border: '1px solid var(--border-subtle)', background: 'rgba(255,255,255,0.03)', color: 'var(--text-primary)', fontSize: '0.9rem' }}
                   placeholder="Nhập tin nhắn..."
                   value={newMessage}
-                  onChange={e => setNewMessage(e.target.value)}
+                  onChange={handleTyping}
                 />
                 <button type="submit" className="btn btn-primary" disabled={!newMessage.trim()}>
                   <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="22" y1="2" x2="11" y2="13"></line><polygon points="22 2 15 22 11 13 2 9 22 2"></polygon></svg>

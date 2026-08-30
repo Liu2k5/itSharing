@@ -196,7 +196,7 @@ function TrackingView() {
     <div style={{ padding: '30px', maxWidth: '1200px', margin: '0 auto' }}>
       <h1 style={{ fontSize: '1.6rem', marginBottom: '20px' }}>📈 Theo dõi tiến độ dự án</h1>
 
-      <div style={{ display: 'flex', gap: '20px', alignItems: 'flex-start' }}>
+      <div className="tracking-layout">
         {/* ── Cột dọc bên trái: chọn dự án ── */}
         <div className="glass-panel" style={{ width: '230px', flexShrink: 0, padding: '12px', position: 'sticky', top: '20px' }}>
           <div style={{

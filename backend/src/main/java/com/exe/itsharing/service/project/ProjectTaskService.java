@@ -178,6 +178,7 @@ public class ProjectTaskService implements DtoMapping<ProjectTask, ProjectTaskDt
         return dto;
     }
 
+    @Transactional
     public ProjectTaskDto getTaskDto(Long id) {
         ProjectTask task = findById(id);
         return task == null ? null : toDtoWithTradePost(task);

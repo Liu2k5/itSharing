@@ -41,6 +41,10 @@ public final class ValidationUtils {
         if (principal == null) {
             throw new RuntimeException(message);
         }
+        User user = userRepository.findById(principal.getName()).orElse(null);
+        if (user == null) {
+            throw new RuntimeException("User not found: " + principal.getName());
+        }
         return principal;
     }
 
