@@ -240,33 +240,51 @@ function CollaborationView({ currentUser, addNotification, loadingUser }) {
       {showRequestForm && activeSubTab === 'requests' && (
         <div className="glass-panel" style={{ padding: '24px', marginBottom: '30px', animation: 'slideUp 0.3s ease' }}>
           <h2 style={{ fontSize: '1.3rem', marginBottom: '20px' }}>Đăng tin tuyển đối tác làm chung dự án (Ký quỹ thưởng mốc)</h2>
-          <form onSubmit={handlePostRequest}>
-            <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr', gap: '16px', marginBottom: '16px' }}>
-              <div>
-                <label>Tên dự án / Vị trí tuyển</label>
-                <input 
-                  type="text" 
-                  placeholder="Ví dụ: Tìm Backend Developer làm Web AI, Tìm Designer làm UI app..." 
-                  value={title} 
-                  onChange={(e) => setTitle(e.target.value)} 
-                  required 
-                />
+          <form onSubmit={handlePostRequest} style={{ display: 'grid', gap: '18px' }}>
+            <div style={{
+              background: 'rgba(255,255,255,0.02)',
+              border: '1px solid var(--border-subtle)',
+              borderRadius: '16px',
+              padding: '18px'
+            }}>
+              <div style={{ fontSize: '0.72rem', fontWeight: 700, letterSpacing: '0.08em', textTransform: 'uppercase', color: 'var(--text-muted)', marginBottom: '14px' }}>
+                Thông tin chính
               </div>
-              <div>
-                <label>Điểm ký quỹ cột mốc (Pts)</label>
-                <input 
-                  type="number" 
-                  min="100" 
-                  step="50"
-                  value={pointsReward} 
-                  onChange={(e) => setPointsReward(e.target.value)} 
-                  required 
-                />
+              <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 2fr) minmax(180px, 1fr)', gap: '16px' }}>
+                <div>
+                  <label style={{ display: 'block', marginBottom: '8px', fontWeight: 600 }}>Tên dự án / Vị trí tuyển</label>
+                  <input 
+                    type="text" 
+                    placeholder="Ví dụ: Tìm Backend Developer làm Web AI, Tìm Designer làm UI app..." 
+                    value={title} 
+                    onChange={(e) => setTitle(e.target.value)} 
+                    required 
+                  />
+                </div>
+                <div>
+                  <label style={{ display: 'block', marginBottom: '8px', fontWeight: 600 }}>Điểm ký quỹ cột mốc (Pts)</label>
+                  <input 
+                    type="number" 
+                    min="100" 
+                    step="50"
+                    value={pointsReward} 
+                    onChange={(e) => setPointsReward(e.target.value)} 
+                    required 
+                  />
+                </div>
               </div>
             </div>
 
-            <div style={{ marginBottom: '20px' }}>
-              <label>Mô tả chi tiết dự án, quyền lợi và hình thức cộng tác</label>
+            <div style={{
+              background: 'rgba(255,255,255,0.02)',
+              border: '1px solid var(--border-subtle)',
+              borderRadius: '16px',
+              padding: '18px'
+            }}>
+              <div style={{ fontSize: '0.72rem', fontWeight: 700, letterSpacing: '0.08em', textTransform: 'uppercase', color: 'var(--text-muted)', marginBottom: '14px' }}>
+                Mô tả chi tiết
+              </div>
+              <label style={{ display: 'block', marginBottom: '8px', fontWeight: 600 }}>Mô tả chi tiết dự án, quyền lợi và hình thức cộng tác</label>
               <textarea 
                 rows="4" 
                 placeholder="Nêu rõ mục tiêu dự án, tiến độ hiện tại, vai trò đối tác cần đảm nhận và cách thức phân chia lợi ích..."
@@ -297,33 +315,51 @@ function CollaborationView({ currentUser, addNotification, loadingUser }) {
       {showOfferForm && activeSubTab === 'Offers' && (
         <div className="glass-panel" style={{ padding: '24px', marginBottom: '30px', animation: 'slideUp 0.3s ease' }}>
           <h2 style={{ fontSize: '1.3rem', marginBottom: '20px' }}>Đăng hồ sơ sẵn sàng cộng tác (Tìm team)</h2>
-          <form onSubmit={handlePostOffer}>
-            <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr', gap: '16px', marginBottom: '16px' }}>
-              <div>
-                <label>Vai trò muốn cộng tác</label>
-                <input 
-                  type="text" 
-                  placeholder="Ví dụ: Frontend Developer, UI/UX Designer..." 
-                  value={provRole} 
-                  onChange={(e) => setProvRole(e.target.value)} 
-                  required 
-                />
+          <form onSubmit={handlePostOffer} style={{ display: 'grid', gap: '18px' }}>
+            <div style={{
+              background: 'rgba(255,255,255,0.02)',
+              border: '1px solid var(--border-subtle)',
+              borderRadius: '16px',
+              padding: '18px'
+            }}>
+              <div style={{ fontSize: '0.72rem', fontWeight: 700, letterSpacing: '0.08em', textTransform: 'uppercase', color: 'var(--text-muted)', marginBottom: '14px' }}>
+                Hồ sơ cộng tác
               </div>
-              <div>
-                <label>Điểm cam kết trách nhiệm tối thiểu (Pts)</label>
-                <input 
-                  type="number" 
-                  min="50" 
-                  step="50"
-                  value={provCost} 
-                  onChange={(e) => setProvCost(e.target.value)} 
-                  required 
-                />
+              <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 2fr) minmax(180px, 1fr)', gap: '16px' }}>
+                <div>
+                  <label style={{ display: 'block', marginBottom: '8px', fontWeight: 600 }}>Vai trò muốn cộng tác</label>
+                  <input 
+                    type="text" 
+                    placeholder="Ví dụ: Frontend Developer, UI/UX Designer..." 
+                    value={provRole} 
+                    onChange={(e) => setProvRole(e.target.value)} 
+                    required 
+                  />
+                </div>
+                <div>
+                  <label style={{ display: 'block', marginBottom: '8px', fontWeight: 600 }}>Điểm cam kết trách nhiệm tối thiểu (Pts)</label>
+                  <input 
+                    type="number" 
+                    min="50" 
+                    step="50"
+                    value={provCost} 
+                    onChange={(e) => setProvCost(e.target.value)} 
+                    required 
+                  />
+                </div>
               </div>
             </div>
 
-            <div style={{ marginBottom: '20px' }}>
-              <label>Giới thiệu bản thân & Định hướng dự án muốn collab</label>
+            <div style={{
+              background: 'rgba(255,255,255,0.02)',
+              border: '1px solid var(--border-subtle)',
+              borderRadius: '16px',
+              padding: '18px'
+            }}>
+              <div style={{ fontSize: '0.72rem', fontWeight: 700, letterSpacing: '0.08em', textTransform: 'uppercase', color: 'var(--text-muted)', marginBottom: '14px' }}>
+                Giới thiệu
+              </div>
+              <label style={{ display: 'block', marginBottom: '8px', fontWeight: 600 }}>Giới thiệu bản thân & Định hướng dự án muốn collab</label>
               <textarea 
                 rows="4" 
                 placeholder="Mô tả kỹ quỹ thời gian rảnh, thế mạnh của bạn và kiểu dự án (Web, AI, Mobile) bạn muốn tham gia..."

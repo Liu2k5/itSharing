@@ -3,6 +3,8 @@ package com.exe.itsharing.service.user;
 import java.time.LocalDateTime;
 import java.util.List;
 
+import java.util.UUID;
+
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UserDetailsService;
@@ -37,6 +39,7 @@ public class UserService implements UserDetailsService, DtoMapping<User, UserDto
     private final RolePermissionService rolePermissionService;
     private final BudgetHistoryRepository budgetHistoryRepository;
     private final ValidationUtils validationUtils;
+    private final EmailService emailService;
 
     private ResourceDto toResourceDto(Resource resource) {
         if (resource == null) return null;
@@ -71,6 +74,7 @@ public class UserService implements UserDetailsService, DtoMapping<User, UserDto
                 .enabled(entity.getEnabled())
                 .budget(entity.getBudget())
                 .keptBudget(entity.getKeptBudget())
+                .createdAt(entity.getCreatedAt())
                 .roles(entity.getRole())
                 .permissions(entity.getRole().stream()
                         .map(role -> rolePermissionService.findByRole(role))
@@ -95,6 +99,7 @@ public class UserService implements UserDetailsService, DtoMapping<User, UserDto
                 .enabled(dto.getEnabled())
                 .budget(dto.getBudget())
                 .keptBudget(dto.getKeptBudget())
+                .createdAt(dto.getCreatedAt())
                 .role(dto.getRoles())
                 .build();
     }
@@ -245,6 +250,60 @@ public class UserService implements UserDetailsService, DtoMapping<User, UserDto
             user.setRole(List.of(Role.MEMBER));
         }
         return userRepository.save(user);
+    }
+
+    /** Đăng ký user mới (tự động gán role MEMBER + budget 0) */
+    @Transactional
+    public User register(String username, String password, String fullname, String email) {
+        if (userRepository.existsById(username)) {
+            throw new IllegalArgumentException("Username đã được sử dụng");
+        }
+        if (password == null || password.length() < 8) {
+            throw new IllegalArgumentException("Mật khẩu phải có ít nhất 8 ký tự");
+        }
+        if (email == null || email.isBlank()) {
+            throw new IllegalArgumentException("Email không được để trống");
+        }
+
+        String verificationToken = UUID.randomUUID().toString();
+        User user = User.builder()
+                .username(username)
+                .password(passwordEncoder.encode(password))
+                .fullname(fullname != null ? fullname : "")
+                .email(email)
+                .enabled(false)
+                .budget(0L)
+                .keptBudget(0L)
+                .verificationToken(verificationToken)
+                .verificationTokenExpiresAt(LocalDateTime.now().plusHours(24))
+                .role(List.of(Role.MEMBER))
+                .build();
+
+        User savedUser = userRepository.save(user);
+        emailService.sendAccountActivationEmail(savedUser.getEmail(), savedUser.getUsername(), verificationToken);
+        return savedUser;
+    }
+
+    @Transactional
+    public boolean verifyAccount(String token) {
+        User user = userRepository.findByVerificationToken(token)
+                .orElse(null);
+        if (user == null) {
+            return false;
+        }
+        if (user.getVerificationTokenExpiresAt() == null
+                || user.getVerificationTokenExpiresAt().isBefore(LocalDateTime.now())) {
+            user.setVerificationToken(null);
+            user.setVerificationTokenExpiresAt(null);
+            userRepository.save(user);
+            return false;
+        }
+
+        user.setEnabled(true);
+        user.setVerificationToken(null);
+        user.setVerificationTokenExpiresAt(null);
+        userRepository.save(user);
+        return true;
     }
 
     @Transactional

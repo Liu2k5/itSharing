@@ -13,6 +13,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.exe.itsharing.config.JwtService;
@@ -46,9 +47,13 @@ public class AuthController {
         try {
             Authentication authentication = authenticationManager.authenticate(
                     new UsernamePasswordAuthenticationToken(request.username(), request.password()));
-            String username = authentication.getName();
-            String token = jwtService.generateToken(username);
-            User user = userService.findById(username);
+            User user = userService.findById(authentication.getName());
+            if (user == null || !user.getEnabled()) {
+                return ResponseEntity.status(HttpStatus.FORBIDDEN)
+                        .body(Map.of("error", "Tài khoản chưa được kích hoạt. Vui lòng kiểm tra email và xác thực tài khoản."));
+            }
+
+            String token = jwtService.generateToken(user.getUsername());
             return ResponseEntity.ok(Map.of(
                     "token", token,
                     "user", userService.toDto(user)));
@@ -58,6 +63,52 @@ public class AuthController {
         }
     }
 
+    /** POST /api/auth/register — Đăng ký user mới, trả về user DTO */
+    @PostMapping("/register")
+    public ResponseEntity<?> register(@RequestBody RegisterRequest request) {
+        try {
+            if (request.username() == null || request.username().isBlank()) {
+                return ResponseEntity.badRequest()
+                        .body(Map.of("error", "Tên đăng nhập không được để trống"));
+            }
+            if (request.password() == null || request.password().length() < 8) {
+                return ResponseEntity.badRequest()
+                        .body(Map.of("error", "Mật khẩu phải có ít nhất 8 ký tự"));
+            }
+            if (request.email() == null || request.email().isBlank()) {
+                return ResponseEntity.badRequest()
+                        .body(Map.of("error", "Email không được để trống"));
+            }
+
+            User newUser = userService.register(
+                    request.username(),
+                    request.password(),
+                    request.fullname(),
+                    request.email());
+            return ResponseEntity.ok(Map.of(
+                    "message", "Đăng ký thành công. Vui lòng kiểm tra email để kích hoạt tài khoản.",
+                    "user", userService.toDto(newUser)));
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.badRequest()
+                    .body(Map.of("error", e.getMessage()));
+        } catch (Exception e) {
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+                    .body(Map.of("error", "Lỗi đăng ký: " + e.getMessage()));
+        }
+    }
+
+    @GetMapping("/verify-email")
+    public ResponseEntity<?> verifyEmail(@RequestParam("token") String token) {
+        boolean activated = userService.verifyAccount(token);
+        if (activated) {
+            return ResponseEntity.ok(Map.of("message", "Xác thực email thành công. Bạn có thể đăng nhập ngay."));
+        }
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                .body(Map.of("error", "Token xác thực không hợp lệ hoặc đã hết hạn."));
+    }
+
     public record LoginRequest(String username, String password) {
     }
-}
+
+    public record RegisterRequest(String username, String password, String fullname, String email) {
+    }}

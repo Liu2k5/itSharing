@@ -1,5 +1,6 @@
 package com.exe.itsharing.dto.user;
 
+import java.time.LocalDateTime;
 import java.util.List;
 
 import com.exe.itsharing.dto.resource.ResourceDto;
@@ -27,6 +28,7 @@ public class UserDto {
     private Boolean enabled;
     private Long budget;
     private Long keptBudget;
+    private LocalDateTime createdAt;
     private List<Role> roles;
     private List<Permission> permissions;
 }

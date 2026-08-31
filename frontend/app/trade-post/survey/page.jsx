@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect } from 'react';
 import AppShell, { useAppShell } from '../../AppShell';
-import { tradePostsApi, evidenceApi } from '../../../src/api';
+import { tradePostsApi } from '../../../src/api';
 import TradePostFormOptions from '../TradePostFormOptions';
 import TradePostContactButton from '../TradePostContactButton';
 import TradePostActions from '../TradePostActions';
@@ -30,7 +30,15 @@ function SurveyView({ currentUser, addNotification, loadingUser }) {
 
   const [surveyRequests, setSurveyRequests] = useState([]);
   const [surveyOffers, setSurveyOffers] = useState([]);
-  const [completedSurveyIds, setCompletedSurveyIds] = useState([]);
+  const [completedSurveyIds] = useState(() => {
+    if (typeof window === 'undefined') return [];
+    try {
+      const saved = window.localStorage.getItem('completed_surveys');
+      return saved ? JSON.parse(saved) : [];
+    } catch {
+      return [];
+    }
+  });
 
   const handleFetchSurveyRequests = async () => {
     tradePostsApi.getSurveyRequests()
@@ -45,17 +53,6 @@ function SurveyView({ currentUser, addNotification, loadingUser }) {
   };
 
   useEffect(() => {
-    if (typeof window !== 'undefined') {
-      const saved = window.localStorage.getItem('completed_surveys');
-      if (saved) {
-        try {
-          setCompletedSurveyIds(JSON.parse(saved));
-        } catch {
-          setCompletedSurveyIds([]);
-        }
-      }
-    }
-
     handleFetchSurveyRequests();
     handleFetchOffers();
   }, []);
@@ -256,88 +253,104 @@ function SurveyView({ currentUser, addNotification, loadingUser }) {
       {showRequestForm && activeSubTab === 'requests' && (
         <div className="glass-panel" style={{ padding: '24px', marginBottom: '30px', animation: 'slideUp 0.3s ease' }}>
           <h2 style={{ fontSize: '1.3rem', marginBottom: '20px' }}>Yêu cầu cộng đồng điền khảo sát (Chi trả điểm)</h2>
-          <form onSubmit={handleCreateRequest}>
-            <div style={{ display: 'flex', gap: '16px', marginBottom: '16px' }}>
-              <div style={{ flex: 1 }}>
-                <label>Tiêu đề khảo sát</label>
-                <input 
-                  type="text" 
-                  placeholder="Ví dụ: Khảo sát thói quen nghe nhạc của sinh viên" 
-                  value={title} 
-                  onChange={(e) => setTitle(e.target.value)} 
-                  required 
-                />
+          <form onSubmit={handleCreateRequest} style={{ display: 'grid', gap: '18px' }}>
+            <div style={{
+              background: 'rgba(255,255,255,0.02)',
+              border: '1px solid var(--border-subtle)',
+              borderRadius: '16px',
+              padding: '18px'
+            }}>
+              <div style={{ fontSize: '0.72rem', fontWeight: 700, letterSpacing: '0.08em', textTransform: 'uppercase', color: 'var(--text-muted)', marginBottom: '14px' }}>
+                Thông tin khảo sát
+              </div>
+              <div style={{ display: 'grid', gap: '16px' }}>
+                <div>
+                  <label style={{ display: 'block', marginBottom: '8px', fontWeight: 600 }}>Tiêu đề khảo sát</label>
+                  <input 
+                    type="text" 
+                    placeholder="Ví dụ: Khảo sát thói quen nghe nhạc của sinh viên" 
+                    value={title} 
+                    onChange={(e) => setTitle(e.target.value)} 
+                    required 
+                  />
+                </div>
+                <div>
+                  <label style={{ display: 'block', marginBottom: '8px', fontWeight: 600 }}>Mô tả chi tiết</label>
+                  <textarea 
+                    rows="3"
+                    placeholder="Mô tả mục tiêu khảo sát, đối tượng cần khảo sát, thông tin chi tiết..."
+                    value={content}
+                    onChange={(e) => setContent(e.target.value)}
+                    required
+                  />
+                </div>
+                <div>
+                  <label style={{ display: 'block', marginBottom: '8px', fontWeight: 600 }}>Link khảo sát</label>
+                  <textarea 
+                    rows="3"
+                    placeholder="Nhập link khảo sát (ví dụ: Google Form, Typeform, SurveyMonkey...)"
+                    value={url}
+                    onChange={(e) => setUrl(e.target.value)}
+                    required
+                  />
+                </div>
+                <div>
+                  <label style={{ display: 'block', marginBottom: '8px', fontWeight: 600 }}>Link kết quả khảo sát</label>
+                  <textarea 
+                    rows="3"
+                    placeholder="Nhập link kết quả khảo sát (ví dụ: Google Form, Typeform, SurveyMonkey...)"
+                    value={resultUrl}
+                    onChange={(e) => setResultUrl(e.target.value)}
+                    required
+                  />
+                </div>
               </div>
             </div>
 
-            <div style={{ marginBottom: '16px' }}>
-              <label>Mô tả chi tiết</label>
-              <textarea 
-                rows="3"
-                placeholder="Mô tả mục tiêu khảo sát, đối tượng cần khảo sát, thông tin chi tiết..."
-                value={content}
-                onChange={(e) => setContent(e.target.value)}
-                required
-              />
-            </div>
-
-            <div style={{ marginBottom: '16px' }}>
-              <label>Link khảo sát</label>
-              <textarea 
-                rows="3"
-                placeholder="Nhập link khảo sát (ví dụ: Google Form, Typeform, SurveyMonkey...)"
-                value={url}
-                onChange={(e) => setUrl(e.target.value)}
-                required
-              />
-            </div>
-
-            <div style={{ marginBottom: '16px' }}>
-              <label>Link kết quả khảo sát</label>
-              <textarea 
-                rows="3"
-                placeholder="Nhập link kết quả khảo sát (ví dụ: Google Form, Typeform, SurveyMonkey...)"
-                value={resultUrl}
-                onChange={(e) => setResultUrl(e.target.value)}
-                required
-              />
-            </div>
-
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '16px', marginBottom: '16px' }}>
-              <div>
-                <label>Thời gian ước lượng (phút)</label>
-                <input 
-                  type="number" 
-                  min="1" 
-                  value={time} 
-                  onChange={(e) => setTime(e.target.value)} 
-                  required 
-                />
+            <div style={{
+              background: 'rgba(255,255,255,0.02)',
+              border: '1px solid var(--border-subtle)',
+              borderRadius: '16px',
+              padding: '18px'
+            }}>
+              <div style={{ fontSize: '0.72rem', fontWeight: 700, letterSpacing: '0.08em', textTransform: 'uppercase', color: 'var(--text-muted)', marginBottom: '14px' }}>
+                Chi phí & vòng khảo sát
               </div>
-              <div>
-                <label>Điểm thưởng / mỗi phản hồi (Pts)</label>
-                <input 
-                  type="number" 
-                  min="10" 
-                  step="10"
-                  value={reward} 
-                  onChange={(e) => setReward(e.target.value)} 
-                  required 
-                />
-              </div>
-              <div>
-                <label>Số lượng phản hồi cần</label>
-                <input 
-                  type="number" 
-                  min="5" 
-                  value={responsesNeeded} 
-                  onChange={(e) => setResponsesNeeded(e.target.value)} 
-                  required 
-                />
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))', gap: '16px' }}>
+                <div>
+                  <label style={{ display: 'block', marginBottom: '8px', fontWeight: 600 }}>Thời gian ước lượng (phút)</label>
+                  <input 
+                    type="number" 
+                    min="1" 
+                    value={time} 
+                    onChange={(e) => setTime(e.target.value)} 
+                    required 
+                  />
+                </div>
+                <div>
+                  <label style={{ display: 'block', marginBottom: '8px', fontWeight: 600 }}>Điểm thưởng / mỗi phản hồi (Pts)</label>
+                  <input 
+                    type="number" 
+                    min="10" 
+                    step="10"
+                    value={reward} 
+                    onChange={(e) => setReward(e.target.value)} 
+                    required 
+                  />
+                </div>
+                <div>
+                  <label style={{ display: 'block', marginBottom: '8px', fontWeight: 600 }}>Số lượng phản hồi cần</label>
+                  <input 
+                    type="number" 
+                    min="5" 
+                    value={responsesNeeded} 
+                    onChange={(e) => setResponsesNeeded(e.target.value)} 
+                    required 
+                  />
+                </div>
               </div>
             </div>
 
-            {/* Skills & Project */}
             <TradePostFormOptions
               selectedSkillIds={reqSkillIds}
               onSkillChange={setReqSkillIds}
@@ -350,12 +363,13 @@ function SurveyView({ currentUser, addNotification, loadingUser }) {
             <div style={{ 
               background: 'rgba(255,255,255,0.02)', 
               padding: '16px', 
-              borderRadius: '8px', 
-              marginBottom: '20px', 
+              borderRadius: '12px', 
               border: '1px dashed var(--border-light)',
               display: 'flex',
               justifyContent: 'space-between',
-              alignItems: 'center'
+              alignItems: 'center',
+              gap: '12px',
+              flexWrap: 'wrap'
             }}>
               <div>
                 <span style={{ color: 'var(--text-secondary)' }}>Tổng chi phí ký quỹ:</span>{' '}
@@ -378,44 +392,62 @@ function SurveyView({ currentUser, addNotification, loadingUser }) {
       {showOfferForm && activeSubTab === 'Offers' && (
         <div className="glass-panel" style={{ padding: '24px', marginBottom: '30px', animation: 'slideUp 0.3s ease' }}>
           <h2 style={{ fontSize: '1.3rem', marginBottom: '20px' }}>Đăng tin cung cấp dịch vụ / panel khảo sát (Nhận điểm)</h2>
-          <form onSubmit={handleCreateOffer}>
-            <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr', gap: '16px', marginBottom: '16px' }}>
-              <div>
-                <label>Tên dịch vụ / Panel khảo sát</label>
-                <input 
-                  type="text" 
-                  placeholder="Ví dụ: Nhận điền khảo sát target ngành Y tế, CNTT..." 
-                  value={provTitle} 
-                  onChange={(e) => setProvTitle(e.target.value)} 
-                  required 
-                />
+          <form onSubmit={handleCreateOffer} style={{ display: 'grid', gap: '18px' }}>
+            <div style={{
+              background: 'rgba(255,255,255,0.02)',
+              border: '1px solid var(--border-subtle)',
+              borderRadius: '16px',
+              padding: '18px'
+            }}>
+              <div style={{ fontSize: '0.72rem', fontWeight: 700, letterSpacing: '0.08em', textTransform: 'uppercase', color: 'var(--text-muted)', marginBottom: '14px' }}>
+                Dịch vụ khảo sát
               </div>
-              <div>
-                <label>Số điểm yêu cầu (Pts)</label>
+              <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 2fr) minmax(180px, 1fr)', gap: '16px' }}>
+                <div>
+                  <label style={{ display: 'block', marginBottom: '8px', fontWeight: 600 }}>Tên dịch vụ / Panel khảo sát</label>
+                  <input 
+                    type="text" 
+                    placeholder="Ví dụ: Nhận điền khảo sát target ngành Y tế, CNTT..." 
+                    value={provTitle} 
+                    onChange={(e) => setProvTitle(e.target.value)} 
+                    required 
+                  />
+                </div>
+                <div>
+                  <label style={{ display: 'block', marginBottom: '8px', fontWeight: 600 }}>Số điểm yêu cầu (Pts)</label>
+                  <input 
+                    type="number" 
+                    min="50" 
+                    step="50"
+                    value={provCost} 
+                    onChange={(e) => setProvCost(e.target.value)} 
+                    required 
+                  />
+                </div>
+              </div>
+
+              <div style={{ marginTop: '16px', maxWidth: '320px' }}>
+                <label style={{ display: 'block', marginBottom: '8px', fontWeight: 600 }}>Giới hạn lượng phản hồi có thể cung cấp</label>
                 <input 
                   type="number" 
-                  min="50" 
-                  step="50"
-                  value={provCost} 
-                  onChange={(e) => setProvCost(e.target.value)} 
+                  min="10" 
+                  value={provLimit} 
+                  onChange={(e) => setProvLimit(e.target.value)} 
                   required 
                 />
               </div>
             </div>
 
-            <div style={{ marginBottom: '16px' }}>
-              <label>Giới hạn lượng phản hồi có thể cung cấp</label>
-              <input 
-                type="number" 
-                min="10" 
-                value={provLimit} 
-                onChange={(e) => setProvLimit(e.target.value)} 
-                required 
-              />
-            </div>
-
-            <div style={{ marginBottom: '20px' }}>
-              <label>Mô tả chi tiết năng lực & tệp đối tượng có sẵn</label>
+            <div style={{
+              background: 'rgba(255,255,255,0.02)',
+              border: '1px solid var(--border-subtle)',
+              borderRadius: '16px',
+              padding: '18px'
+            }}>
+              <div style={{ fontSize: '0.72rem', fontWeight: 700, letterSpacing: '0.08em', textTransform: 'uppercase', color: 'var(--text-muted)', marginBottom: '14px' }}>
+                Mô tả năng lực
+              </div>
+              <label style={{ display: 'block', marginBottom: '8px', fontWeight: 600 }}>Mô tả chi tiết năng lực & tệp đối tượng có sẵn</label>
               <textarea 
                 rows="4" 
                 placeholder="Mô tả kỹ network khảo sát bạn sở hữu, cách thức phân phối link và cam kết độ tin cậy của phản hồi..."
@@ -425,7 +457,6 @@ function SurveyView({ currentUser, addNotification, loadingUser }) {
               />
             </div>
 
-            {/* Skills & Project */}
             <TradePostFormOptions
               selectedSkillIds={offerSkillIds}
               onSkillChange={setOfferSkillIds}

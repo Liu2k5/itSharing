@@ -1,7 +1,10 @@
 package com.exe.itsharing.entity.user;
 
 import java.io.Serializable;
+import java.time.LocalDateTime;
 import java.util.List;
+
+import org.hibernate.annotations.CreationTimestamp;
 
 import com.exe.itsharing.entity.resource.Resource;
 import com.exe.itsharing.enums.entity.Role;
@@ -49,6 +52,15 @@ public class User implements Serializable {
     private Long budget;
 
     private Long keptBudget;
+
+    @Column(length = 255)
+    private String verificationToken;
+
+    private LocalDateTime verificationTokenExpiresAt;
+
+    @CreationTimestamp
+    @Column(nullable = false, updatable = false)
+    private LocalDateTime createdAt;
 
     @Enumerated(EnumType.STRING)
     private List<Role> role;

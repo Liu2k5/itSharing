@@ -211,9 +211,9 @@ export default function Login() {
               fontWeight: 600,
               cursor: "pointer",
             }}
-            onClick={() => router.push("/")}
+            onClick={() => router.push("/register")}
           >
-            Quay về trang chủ
+            Đăng ký ngay
           </span>
         </div>
       </div>

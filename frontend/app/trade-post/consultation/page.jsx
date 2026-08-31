@@ -240,33 +240,51 @@ function ConsultationView({ currentUser, addNotification, loadingUser }) {
       {showRequestForm && activeSubTab === 'requests' && (
         <div className="glass-panel" style={{ padding: '24px', marginBottom: '30px', animation: 'slideUp 0.3s ease' }}>
           <h2 style={{ fontSize: '1.3rem', marginBottom: '20px' }}>Đăng yêu cầu cần chuyên gia tư vấn (Chi trả điểm)</h2>
-          <form onSubmit={handlePostRequest}>
-            <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr', gap: '16px', marginBottom: '16px' }}>
-              <div>
-                <label>Chủ đề cần tư vấn</label>
-                <input 
-                  type="text" 
-                  placeholder="Ví dụ: Thiết kế hệ thống chat real-time, tư vấn định hướng công việc..." 
-                  value={title} 
-                  onChange={(e) => setTitle(e.target.value)} 
-                  required 
-                />
+          <form onSubmit={handlePostRequest} style={{ display: 'grid', gap: '18px' }}>
+            <div style={{
+              background: 'rgba(255,255,255,0.02)',
+              border: '1px solid var(--border-subtle)',
+              borderRadius: '16px',
+              padding: '18px'
+            }}>
+              <div style={{ fontSize: '0.72rem', fontWeight: 700, letterSpacing: '0.08em', textTransform: 'uppercase', color: 'var(--text-muted)', marginBottom: '14px' }}>
+                Thông tin cần tư vấn
               </div>
-              <div>
-                <label>Điểm thưởng giải ngân (Pts)</label>
-                <input 
-                  type="number" 
-                  min="100" 
-                  step="50"
-                  value={reward} 
-                  onChange={(e) => setReward(e.target.value)} 
-                  required 
-                />
+              <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 2fr) minmax(180px, 1fr)', gap: '16px' }}>
+                <div>
+                  <label style={{ display: 'block', marginBottom: '8px', fontWeight: 600 }}>Chủ đề cần tư vấn</label>
+                  <input 
+                    type="text" 
+                    placeholder="Ví dụ: Thiết kế hệ thống chat real-time, tư vấn định hướng công việc..." 
+                    value={title} 
+                    onChange={(e) => setTitle(e.target.value)} 
+                    required 
+                  />
+                </div>
+                <div>
+                  <label style={{ display: 'block', marginBottom: '8px', fontWeight: 600 }}>Điểm thưởng giải ngân (Pts)</label>
+                  <input 
+                    type="number" 
+                    min="100" 
+                    step="50"
+                    value={reward} 
+                    onChange={(e) => setReward(e.target.value)} 
+                    required 
+                  />
+                </div>
               </div>
             </div>
 
-            <div style={{ marginBottom: '20px' }}>
-              <label>Chi tiết câu hỏi hoặc bối cảnh cần tư vấn</label>
+            <div style={{
+              background: 'rgba(255,255,255,0.02)',
+              border: '1px solid var(--border-subtle)',
+              borderRadius: '16px',
+              padding: '18px'
+            }}>
+              <div style={{ fontSize: '0.72rem', fontWeight: 700, letterSpacing: '0.08em', textTransform: 'uppercase', color: 'var(--text-muted)', marginBottom: '14px' }}>
+                Bối cảnh và yêu cầu
+              </div>
+              <label style={{ display: 'block', marginBottom: '8px', fontWeight: 600 }}>Chi tiết câu hỏi hoặc bối cảnh cần tư vấn</label>
               <textarea 
                 rows="4" 
                 placeholder="Mô tả kỹ các vấn đề bạn đang gặp phải, stack công nghệ hiện tại và mong muốn chuyên gia tư vấn giải pháp gì..."
@@ -297,33 +315,51 @@ function ConsultationView({ currentUser, addNotification, loadingUser }) {
       {showOfferForm && activeSubTab === 'Offers' && (
         <div className="glass-panel" style={{ padding: '24px', marginBottom: '30px', animation: 'slideUp 0.3s ease' }}>
           <h2 style={{ fontSize: '1.3rem', marginBottom: '20px' }}>Đăng tin cung cấp dịch vụ tư vấn chuyên nghiệp (Nhận điểm)</h2>
-          <form onSubmit={handlePostOffer}>
-            <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr', gap: '16px', marginBottom: '16px' }}>
-              <div>
-                <label>Lĩnh vực / Chuyên môn tư vấn</label>
-                <input 
-                  type="text" 
-                  placeholder="Ví dụ: Tư vấn thiết kế Microservices, Review Code Frontend..." 
-                  value={provRole} 
-                  onChange={(e) => setProvRole(e.target.value)} 
-                  required 
-                />
+          <form onSubmit={handlePostOffer} style={{ display: 'grid', gap: '18px' }}>
+            <div style={{
+              background: 'rgba(255,255,255,0.02)',
+              border: '1px solid var(--border-subtle)',
+              borderRadius: '16px',
+              padding: '18px'
+            }}>
+              <div style={{ fontSize: '0.72rem', fontWeight: 700, letterSpacing: '0.08em', textTransform: 'uppercase', color: 'var(--text-muted)', marginBottom: '14px' }}>
+                Chuyên môn tư vấn
               </div>
-              <div>
-                <label>Mức phí tư vấn (Pts / buổi 60p)</label>
-                <input 
-                  type="number" 
-                  min="100" 
-                  step="50"
-                  value={provCost} 
-                  onChange={(e) => setProvCost(e.target.value)} 
-                  required 
-                />
+              <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 2fr) minmax(180px, 1fr)', gap: '16px' }}>
+                <div>
+                  <label style={{ display: 'block', marginBottom: '8px', fontWeight: 600 }}>Lĩnh vực / Chuyên môn tư vấn</label>
+                  <input 
+                    type="text" 
+                    placeholder="Ví dụ: Tư vấn thiết kế Microservices, Review Code Frontend..." 
+                    value={provRole} 
+                    onChange={(e) => setProvRole(e.target.value)} 
+                    required 
+                  />
+                </div>
+                <div>
+                  <label style={{ display: 'block', marginBottom: '8px', fontWeight: 600 }}>Mức phí tư vấn (Pts / buổi 60p)</label>
+                  <input 
+                    type="number" 
+                    min="100" 
+                    step="50"
+                    value={provCost} 
+                    onChange={(e) => setProvCost(e.target.value)} 
+                    required 
+                  />
+                </div>
               </div>
             </div>
 
-            <div style={{ marginBottom: '20px' }}>
-              <label>Giới thiệu hồ sơ & Kinh nghiệm làm việc thực tế</label>
+            <div style={{
+              background: 'rgba(255,255,255,0.02)',
+              border: '1px solid var(--border-subtle)',
+              borderRadius: '16px',
+              padding: '18px'
+            }}>
+              <div style={{ fontSize: '0.72rem', fontWeight: 700, letterSpacing: '0.08em', textTransform: 'uppercase', color: 'var(--text-muted)', marginBottom: '14px' }}>
+                Giới thiệu hồ sơ
+              </div>
+              <label style={{ display: 'block', marginBottom: '8px', fontWeight: 600 }}>Giới thiệu hồ sơ & Kinh nghiệm làm việc thực tế</label>
               <textarea 
                 rows="4" 
                 placeholder="Mô tả kinh nghiệm thực chiến của bạn, các hệ thống lớn bạn từng làm để người thuê tin tưởng..."

@@ -17,6 +17,16 @@ const authApi = {
       });
   },
 
+  /** POST /api/auth/register — Đăng ký user mới */
+  register(username, password, fullname, email) {
+    return apiClient.post('/auth/register', { username, password, fullname, email });
+  },
+
+  /** GET /api/auth/verify-email — Kích hoạt tài khoản bằng token xác thực */
+  verifyEmail(token) {
+    return apiClient.get('/auth/verify-email', { params: { token } });
+  },
+
   /** POST /api/logout — Đăng xuất: xóa JWT token cục bộ */
   logout() {
     if (typeof window !== 'undefined') {

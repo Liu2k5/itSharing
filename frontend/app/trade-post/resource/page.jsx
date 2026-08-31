@@ -275,51 +275,72 @@ function ResourceView({ currentUser, addNotification, loadingUser }) {
       {showRequestForm && activeSubTab === 'requests' && (
         <div className="glass-panel" style={{ padding: '24px', marginBottom: '30px', animation: 'slideUp 0.3s ease' }}>
           <h2 style={{ fontSize: '1.3rem', marginBottom: '20px' }}>Yêu cầu tài nguyên cần mua / cấu trúc dữ liệu mới (Trả điểm)</h2>
-          <form onSubmit={handleCreateRequest}>
-            <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr', gap: '16px', marginBottom: '16px' }}>
-              <div>
-                <label>Tiêu đề Yêu cầu</label>
-                <input 
-                  type="text" 
-                  placeholder="Ví dụ: Xin template dashboard Admin đẹp chạy React..." 
-                  value={reqTitle} 
-                  onChange={(e) => setReqTitle(e.target.value)} 
-                  required 
-                />
+          <form onSubmit={handleCreateRequest} style={{ display: 'grid', gap: '18px' }}>
+            <div style={{
+              background: 'rgba(255,255,255,0.02)',
+              border: '1px solid var(--border-subtle)',
+              borderRadius: '16px',
+              padding: '18px'
+            }}>
+              <div style={{ fontSize: '0.72rem', fontWeight: 700, letterSpacing: '0.08em', textTransform: 'uppercase', color: 'var(--text-muted)', marginBottom: '14px' }}>
+                Yêu cầu tài nguyên
               </div>
-              <div>
-                <label>Điểm thưởng giải ngân (Pts)</label>
-                <input 
-                  type="number" 
-                  min="50" 
-                  step="50"
-                  value={reqReward} 
-                  onChange={(e) => setReqReward(e.target.value)} 
-                  required 
-                />
+              <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 2fr) minmax(180px, 1fr)', gap: '16px' }}>
+                <div>
+                  <label style={{ display: 'block', marginBottom: '8px', fontWeight: 600 }}>Tiêu đề Yêu cầu</label>
+                  <input 
+                    type="text" 
+                    placeholder="Ví dụ: Xin template dashboard Admin đẹp chạy React..." 
+                    value={reqTitle} 
+                    onChange={(e) => setReqTitle(e.target.value)} 
+                    required 
+                  />
+                </div>
+                <div>
+                  <label style={{ display: 'block', marginBottom: '8px', fontWeight: 600 }}>Điểm thưởng giải ngân (Pts)</label>
+                  <input 
+                    type="number" 
+                    min="50" 
+                    step="50"
+                    value={reqReward} 
+                    onChange={(e) => setReqReward(e.target.value)} 
+                    required 
+                  />
+                </div>
               </div>
             </div>
 
-            <div style={{ marginBottom: '16px' }}>
-              <label>Các trường thông tin / Yêu cầu chi tiết đối tượng</label>
-              <input 
-                type="text" 
-                placeholder="Ví dụ: Giao diện Clean Code, Responsive tốt, có Dark Mode..." 
-                value={reqTarget} 
-                onChange={(e) => setReqTarget(e.target.value)} 
-                required 
-              />
-            </div>
-
-            <div style={{ marginBottom: '20px' }}>
-              <label>Mô tả chi tiết mục đích và định dạng mong muốn</label>
-              <textarea 
-                rows="4" 
-                placeholder="Nêu rõ lý do cần dữ liệu này, định dạng mong muốn (JSON/CSV/ZIP) và cách thức đánh giá tính hợp lệ..."
-                value={reqDescription}
-                onChange={(e) => setReqDescription(e.target.value)}
-                required
-              />
+            <div style={{
+              background: 'rgba(255,255,255,0.02)',
+              border: '1px solid var(--border-subtle)',
+              borderRadius: '16px',
+              padding: '18px'
+            }}>
+              <div style={{ fontSize: '0.72rem', fontWeight: 700, letterSpacing: '0.08em', textTransform: 'uppercase', color: 'var(--text-muted)', marginBottom: '14px' }}>
+                Chi tiết cần tìm
+              </div>
+              <div style={{ display: 'grid', gap: '16px' }}>
+                <div>
+                  <label style={{ display: 'block', marginBottom: '8px', fontWeight: 600 }}>Các trường thông tin / Yêu cầu chi tiết đối tượng</label>
+                  <input 
+                    type="text" 
+                    placeholder="Ví dụ: Giao diện Clean Code, Responsive tốt, có Dark Mode..." 
+                    value={reqTarget} 
+                    onChange={(e) => setReqTarget(e.target.value)} 
+                    required 
+                  />
+                </div>
+                <div>
+                  <label style={{ display: 'block', marginBottom: '8px', fontWeight: 600 }}>Mô tả chi tiết mục đích và định dạng mong muốn</label>
+                  <textarea 
+                    rows="4" 
+                    placeholder="Nêu rõ lý do cần dữ liệu này, định dạng mong muốn (JSON/CSV/ZIP) và cách thức đánh giá tính hợp lệ..."
+                    value={reqDescription}
+                    onChange={(e) => setReqDescription(e.target.value)}
+                    required
+                  />
+                </div>
+              </div>
             </div>
 
             <TradePostFormOptions
@@ -334,12 +355,13 @@ function ResourceView({ currentUser, addNotification, loadingUser }) {
             <div style={{ 
               background: 'rgba(255,255,255,0.02)', 
               padding: '16px', 
-              borderRadius: '8px', 
-              marginBottom: '20px', 
+              borderRadius: '12px', 
               border: '1px dashed var(--border-light)',
               display: 'flex',
               justifyContent: 'space-between',
-              alignItems: 'center'
+              alignItems: 'center',
+              gap: '12px',
+              flexWrap: 'wrap'
             }}>
               <div>
                 <span style={{ color: 'var(--text-secondary)' }}>Điểm ký quỹ tạm thời:</span>{' '}
@@ -362,59 +384,85 @@ function ResourceView({ currentUser, addNotification, loadingUser }) {
       {showUploadForm && activeSubTab === 'Offers' && (
         <div className="glass-panel" style={{ padding: '24px', marginBottom: '30px', animation: 'slideUp 0.3s ease' }}>
           <h2 style={{ fontSize: '1.3rem', marginBottom: '20px' }}>Đăng tin chia sẻ tài nguyên có sẵn (Thu điểm)</h2>
-          <form onSubmit={handleUploadResource}>
-            {/* Hàng 1: Tiêu đề + Số điểm tải xuống */}
-            <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr', gap: '16px', marginBottom: '16px' }}>
-              <div>
-                <label>Tiêu đề Tài nguyên</label>
-                <input 
-                  type="text" 
-                  placeholder="Ví dụ: Landing Page Tailwind CSS đẹp, Dataset CSV 2000 dev..." 
-                  value={title} 
-                  onChange={(e) => setTitle(e.target.value)} 
-                  required 
-                />
+          <form onSubmit={handleUploadResource} style={{ display: 'grid', gap: '18px' }}>
+            <div style={{
+              background: 'rgba(255,255,255,0.02)',
+              border: '1px solid var(--border-subtle)',
+              borderRadius: '16px',
+              padding: '18px'
+            }}>
+              <div style={{ fontSize: '0.72rem', fontWeight: 700, letterSpacing: '0.08em', textTransform: 'uppercase', color: 'var(--text-muted)', marginBottom: '14px' }}>
+                Tài nguyên & giá
               </div>
-              <div>
-                <label>Số điểm tải xuống (Pts)</label>
-                <input 
-                  type="number" 
-                  min="0" 
-                  step="50"
-                  value={pointsCost} 
-                  onChange={(e) => setPointsCost(e.target.value)} 
-                  required 
-                />
-              </div>
-            </div>
-
-            {/* Hàng 2: Tệp + Định dạng + Giới hạn số lượt tải */}
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px', marginBottom: '16px' }}>
-              <div>
-                <label>Tệp tài nguyên *</label>
-                <input type="file" onChange={e => setSelectedFile(e.target.files[0])}
-                  style={{ width: '100%', padding: '8px', borderRadius: '10px', border: '1px solid var(--border-subtle)', background: 'rgba(255,255,255,0.03)', color: 'var(--text-primary)', fontSize: '0.85rem' }} 
-                  required />
-                {selectedFile && (
-                  <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)', marginTop: '4px' }}>
-                    📦 {formatFileSize(selectedFile.size)}
-                  </div>
-                )}
-              </div>
-              <div>
-                <label>Giới hạn số lượt tải</label>
-                <input 
-                  type="number" 
-                  min="1" 
-                  value={maxDownloads} 
-                  onChange={(e) => setMaxDownloads(e.target.value)} 
-                  required 
-                />
+              <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 2fr) minmax(180px, 1fr)', gap: '16px' }}>
+                <div>
+                  <label style={{ display: 'block', marginBottom: '8px', fontWeight: 600 }}>Tiêu đề Tài nguyên</label>
+                  <input 
+                    type="text" 
+                    placeholder="Ví dụ: Landing Page Tailwind CSS đẹp, Dataset CSV 2000 dev..." 
+                    value={title} 
+                    onChange={(e) => setTitle(e.target.value)} 
+                    required 
+                  />
+                </div>
+                <div>
+                  <label style={{ display: 'block', marginBottom: '8px', fontWeight: 600 }}>Số điểm tải xuống (Pts)</label>
+                  <input 
+                    type="number" 
+                    min="0" 
+                    step="50"
+                    value={pointsCost} 
+                    onChange={(e) => setPointsCost(e.target.value)} 
+                    required 
+                  />
+                </div>
               </div>
             </div>
 
-            <div style={{ marginBottom: '20px' }}>
-              <label>Mô tả chi tiết nội dung tài nguyên</label>
+            <div style={{
+              background: 'rgba(255,255,255,0.02)',
+              border: '1px solid var(--border-subtle)',
+              borderRadius: '16px',
+              padding: '18px'
+            }}>
+              <div style={{ fontSize: '0.72rem', fontWeight: 700, letterSpacing: '0.08em', textTransform: 'uppercase', color: 'var(--text-muted)', marginBottom: '14px' }}>
+                File & giới hạn
+              </div>
+              <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 2fr) minmax(180px, 1fr)', gap: '16px' }}>
+                <div>
+                  <label style={{ display: 'block', marginBottom: '8px', fontWeight: 600 }}>Tệp tài nguyên *</label>
+                  <input type="file" onChange={e => setSelectedFile(e.target.files[0])}
+                    style={{ width: '100%', padding: '8px', borderRadius: '10px', border: '1px solid var(--border-subtle)', background: 'rgba(255,255,255,0.03)', color: 'var(--text-primary)', fontSize: '0.85rem' }} 
+                    required />
+                  {selectedFile && (
+                    <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)', marginTop: '6px' }}>
+                      📦 {formatFileSize(selectedFile.size)}
+                    </div>
+                  )}
+                </div>
+                <div>
+                  <label style={{ display: 'block', marginBottom: '8px', fontWeight: 600 }}>Giới hạn số lượt tải</label>
+                  <input 
+                    type="number" 
+                    min="1" 
+                    value={maxDownloads} 
+                    onChange={(e) => setMaxDownloads(e.target.value)} 
+                    required 
+                  />
+                </div>
+              </div>
+            </div>
+
+            <div style={{
+              background: 'rgba(255,255,255,0.02)',
+              border: '1px solid var(--border-subtle)',
+              borderRadius: '16px',
+              padding: '18px'
+            }}>
+              <div style={{ fontSize: '0.72rem', fontWeight: 700, letterSpacing: '0.08em', textTransform: 'uppercase', color: 'var(--text-muted)', marginBottom: '14px' }}>
+                Mô tả chi tiết
+              </div>
+              <label style={{ display: 'block', marginBottom: '8px', fontWeight: 600 }}>Mô tả chi tiết nội dung tài nguyên</label>
               <textarea 
                 rows="4" 
                 placeholder="Mô tả cấu trúc dữ liệu, các trường thông tin có trong tệp, nguồn gốc hoặc mục đích sử dụng thích hợp..."
@@ -424,7 +472,6 @@ function ResourceView({ currentUser, addNotification, loadingUser }) {
               />
             </div>
 
-            {/* Chọn kĩ năng liên quan + Dự án */}
             <TradePostFormOptions
               selectedSkillIds={offerSkillIds}
               onSkillChange={setOfferSkillIds}
