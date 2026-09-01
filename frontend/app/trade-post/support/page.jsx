@@ -4,7 +4,6 @@ import React, { useState, useEffect } from 'react';
 import AppShell, { useAppShell } from '../../AppShell';
 import { tradePostsApi } from '../../../src/api';
 import TradePostFormOptions from '../TradePostFormOptions';
-import TradePostContactButton from '../TradePostContactButton';
 import TradePostActions from '../TradePostActions';
 import RelatedProject from '../RelatedProject';
 
@@ -142,64 +141,6 @@ function SupportView({ currentUser, addNotification, loadingUser }) {
     })
     .catch(err => {
       alert("Lỗi khi đăng tin cung cấp: " + (err.response?.data?.message || err.message));
-    });
-  };
-
-  const handleApplyRequest = (req) => {
-    const confirmApply = window.confirm(`Bạn muốn nhận giải quyết yêu cầu hỗ trợ "${req.title}"?`);
-    if (!confirmApply) return;
-
-    tradePostsApi.apply(req.id, {
-      supporterUsername: currentUser.username,
-      postId: req.id,
-      message: "Ứng tuyển hỗ trợ kỹ thuật"
-    })
-    .then(() => {
-      addNotification({
-        title: "Đã ứng tuyển hỗ trợ",
-        text: `Bạn ứng tuyển giúp đỡ yêu cầu "${req.title}" thành công.`,
-        time: "Vừa xong",
-        read: false
-      });
-      handleFetchRequests();
-      alert("Ứng tuyển thành công! Tác giả yêu cầu sẽ liên hệ trao đổi chi tiết qua inbox.");
-    })
-    .catch(err => {
-      alert("Lỗi khi ứng tuyển: " + (err.response?.data?.message || err.message));
-    });
-  };
-
-  const handleHireProvider = (prov) => {
-    if (prov.username === currentUser.username) {
-      alert("Bạn không thể tự thuê chính mình!");
-      return;
-    }
-
-    const confirmHire = window.confirm(`Bạn muốn thuê @${prov.username} hỗ trợ kỹ thuật với chi phí đề xuất ${prov.price} Pts?`);
-    if (!confirmHire) return;
-
-    if (currentUser.bucket < prov.price) {
-      alert(`Số dư điểm không đủ! Bạn cần ${prov.price} điểm để thuê nhưng chỉ có ${currentUser.bucket} điểm.`);
-      return;
-    }
-
-    tradePostsApi.apply(prov.id, {
-      supporterUsername: currentUser.username,
-      postId: prov.id,
-      message: "Thuê hỗ trợ kỹ thuật"
-    })
-    .then(() => {
-      addNotification({
-        title: "Gửi lời mời hỗ trợ kỹ thuật",
-        text: `Bạn đã thuê ${prov.username} hỗ trợ kỹ thuật. Tạm giữ: -${prov.price} Pts.`,
-        time: "Vừa xong",
-        read: false
-      });
-      handleFetchOffers();
-      alert(`Đã gửi yêu cầu thuê ${prov.username} hỗ trợ thành công! Hệ thống tạm giữ ${prov.price} Pts ký quỹ.`);
-    })
-    .catch(err => {
-      alert("Lỗi khi thuê: " + (err.response?.data?.message || err.message));
     });
   };
 
@@ -437,8 +378,6 @@ function SupportView({ currentUser, addNotification, loadingUser }) {
       {activeSubTab === 'requests' ? (
         <div className="trade-post-grid">
           {supportRequests.map((req) => {
-            const isOwner = req.username === currentUser.username;
-            const hasApplied = req.applicationCount > 0;
             const reqDeadline = req.deadline ? new Date(req.deadline).toLocaleDateString('vi-VN') : null;
             const reqSkills = req.skillName || [];
 
@@ -497,19 +436,7 @@ function SupportView({ currentUser, addNotification, loadingUser }) {
 
                   {/* Action buttons row */}
                   {currentUser && (
-                    <>
-                      <div style={{ display: 'flex', gap: '8px' }}>
-                        {isOwner ? (
-                          <button className="btn btn-outline btn-sm" style={{ flex: 1 }} disabled>Quản lý</button>
-                        ) : hasApplied ? (
-                          <button className="btn btn-outline btn-sm" style={{ flex: 1 }} disabled>Đã ứng tuyển</button>
-                        ) : (
-                          <button className="btn btn-primary btn-sm" style={{ flex: 1 }} onClick={() => handleApplyRequest(req)}>Ứng tuyển hỗ trợ</button>
-                        )}
-                        <TradePostContactButton tradePost={req} currentUser={currentUser} onActionDone={handleFetchRequests} />
-                      </div>
-                      <TradePostActions tradePost={req} currentUser={currentUser} onActionDone={handleFetchRequests} />
-                    </>
+                    <TradePostActions tradePost={req} currentUser={currentUser} onActionDone={handleFetchRequests} />
                   )}
                 </div>
               </div>
@@ -575,15 +502,7 @@ function SupportView({ currentUser, addNotification, loadingUser }) {
 
                   {/* Action buttons row */}
                   {currentUser && (
-                    <>
-                      <div style={{ display: 'flex', gap: '8px' }}>
-                        <button className="btn btn-secondary btn-sm" style={{ flex: 1 }} onClick={() => handleHireProvider(dev)}>
-                          Thuê hỗ trợ ({dev.price} Pts)
-                        </button>
-                        <TradePostContactButton tradePost={dev} currentUser={currentUser} onActionDone={handleFetchOffers} />
-                      </div>
-                      <TradePostActions tradePost={dev} currentUser={currentUser} onActionDone={handleFetchOffers} />
-                    </>
+                    <TradePostActions tradePost={dev} currentUser={currentUser} onActionDone={handleFetchOffers} />
                   )}
                 </div>
               </div>

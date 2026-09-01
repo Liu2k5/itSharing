@@ -107,8 +107,63 @@ public class AuthController {
                 .body(Map.of("error", "Token xác thực không hợp lệ hoặc đã hết hạn."));
     }
 
+    @PostMapping("/forgot-password")
+    public ResponseEntity<?> forgotPassword(@RequestBody ForgotPasswordRequest request) {
+        try {
+            if (request.email() == null || request.email().isBlank()) {
+                return ResponseEntity.badRequest()
+                        .body(Map.of("error", "Email không được để trống"));
+            }
+
+            userService.forgotPassword(request.email());
+            return ResponseEntity.ok(Map.of(
+                    "message", "Nếu email đã được đăng ký, chúng tôi đã gửi hướng dẫn đặt lại mật khẩu."));
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.badRequest()
+                    .body(Map.of("error", e.getMessage()));
+        } catch (Exception e) {
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+                    .body(Map.of("error", "Lỗi khi gửi email đặt lại mật khẩu: " + e.getMessage()));
+        }
+    }
+
+    @PostMapping("/reset-password")
+    public ResponseEntity<?> resetPassword(@RequestBody ResetPasswordRequest request) {
+        try {
+            if (request.token() == null || request.token().isBlank()) {
+                return ResponseEntity.badRequest()
+                        .body(Map.of("error", "Token không được để trống"));
+            }
+            if (request.password() == null || request.password().length() < 8) {
+                return ResponseEntity.badRequest()
+                        .body(Map.of("error", "Mật khẩu mới phải có ít nhất 8 ký tự"));
+            }
+
+            boolean reset = userService.resetPassword(request.token(), request.password());
+            if (!reset) {
+                return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                        .body(Map.of("error", "Token đặt lại mật khẩu không hợp lệ hoặc đã hết hạn."));
+            }
+
+            return ResponseEntity.ok(Map.of("message", "Đặt lại mật khẩu thành công. Bạn có thể đăng nhập lại."));
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.badRequest()
+                    .body(Map.of("error", e.getMessage()));
+        } catch (Exception e) {
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+                    .body(Map.of("error", "Lỗi khi đặt lại mật khẩu: " + e.getMessage()));
+        }
+    }
+
     public record LoginRequest(String username, String password) {
     }
 
     public record RegisterRequest(String username, String password, String fullname, String email) {
-    }}
+    }
+
+    public record ForgotPasswordRequest(String email) {
+    }
+
+    public record ResetPasswordRequest(String token, String password) {
+    }
+}

@@ -4,7 +4,6 @@ import React, { useState, useEffect } from 'react';
 import AppShell, { useAppShell } from '../../AppShell';
 import { tradePostsApi } from '../../../src/api';
 import TradePostFormOptions from '../TradePostFormOptions';
-import TradePostContactButton from '../TradePostContactButton';
 import TradePostActions from '../TradePostActions';
 import RelatedProject from '../RelatedProject';
 
@@ -161,49 +160,6 @@ function SurveyView({ currentUser, addNotification, loadingUser }) {
     })
     .catch(err => {
       alert("Lỗi khi đăng tin cung cấp: " + (err.response?.data?.message || err.message));
-    });
-  };
-
-  const handleStartSurvey = (survey) => {
-    window.open(survey.url, '_blank');
-  };
-
-  const handleSeeResult = (survey) => {
-    window.open(survey.resultUrl, '_blank');
-  };
-
-
-  const handleHireProvider = (prov) => {
-    if (prov.username === currentUser.username) {
-      alert("Bạn không thể thuê dịch vụ của chính mình!");
-      return;
-    }
-
-    const confirmHire = window.confirm(`Bạn muốn thuê dịch vụ "${prov.title}" của @${prov.username} với giá ${prov.price} Pts?`);
-    if (!confirmHire) return;
-
-    if (currentUser.bucket < prov.price) {
-      alert(`Số dư điểm không đủ! Bạn cần ${prov.price} điểm để thuê nhưng chỉ có ${currentUser.bucket} điểm.`);
-      return;
-    }
-
-    tradePostsApi.apply(prov.id, prov.tradeId ?? 0, {
-      supporterUsername: currentUser.username,
-      postId: prov.id,
-      message: "Thuê dịch vụ khảo sát"
-    })
-    .then(() => {
-      addNotification({
-        title: "Đã thuê dịch vụ khảo sát",
-        text: `Bạn đã gửi lời đề nghị thuê dịch vụ của @${prov.username} với chi phí ${prov.price} Pts.`,
-        time: "Vừa xong",
-        read: false
-      });
-      handleFetchOffers();
-      alert("Thuê thành công! Nhà cung cấp sẽ liên hệ với bạn để thu thập thông tin khảo sát.");
-    })
-    .catch(err => {
-      alert("Lỗi khi thuê dịch vụ: " + (err.response?.data?.message || err.message));
     });
   };
 
@@ -539,7 +495,6 @@ function SurveyView({ currentUser, addNotification, loadingUser }) {
             {filteredRequests.map((survey) => {
               const isOwner = survey.username === currentUser.username;
               const isFilled = completedSurveyIds.includes(survey.id);
-              const isCompleted = survey.applicationCount >= survey.applicationLimit;
               const progressPercent = Math.min(100, Math.round(((survey.applicationCount || 0) / (survey.applicationLimit || 1)) * 100));
               const parsedTime = survey.minutes || 5;
 
@@ -600,27 +555,7 @@ function SurveyView({ currentUser, addNotification, loadingUser }) {
 
                     {/* Action buttons row */}
                     {currentUser && (
-                      <>
-                        <div style={{ display: 'flex', gap: '8px' }}>
-                          {isOwner ? (
-                            <button className="btn btn-outline btn-sm" style={{ flex: 1 }} onClick={() => handleSeeResult(survey)}>
-                              Xem kết quả
-                            </button>
-                          ) : isFilled ? (
-                            <button className="btn btn-outline btn-sm" style={{ flex: 1 }} disabled>
-                              Đã hoàn thành
-                            </button>
-                          ) : isCompleted ? (
-                            <button className="btn btn-outline btn-sm" style={{ flex: 1 }} disabled>
-                              Đã đủ
-                            </button>
-                          ) : (
-                            <button className="btn btn-primary btn-sm" style={{ flex: 1 }} onClick={() => handleStartSurvey(survey)}>Làm khảo sát</button>
-                          )}
-                          <TradePostContactButton tradePost={survey} currentUser={currentUser} onActionDone={handleFetchSurveyRequests} />
-                        </div>
-                        <TradePostActions tradePost={survey} currentUser={currentUser} onActionDone={handleFetchSurveyRequests} />
-                      </>
+                      <TradePostActions tradePost={survey} currentUser={currentUser} onActionDone={handleFetchSurveyRequests} />
                     )}
                   </div>
                 </div>
@@ -631,7 +566,6 @@ function SurveyView({ currentUser, addNotification, loadingUser }) {
       ) : (
         <div className="trade-post-grid">
           {surveyOffers.map((prov) => {
-            const isOwner = prov.username === currentUser.username;
             return (
               <div key={prov.id} className="glass-panel" style={{ padding: '24px', display: 'flex', flexDirection: 'column', minHeight: '280px' }}>
                 {/* 1. Badges */}
@@ -683,15 +617,7 @@ function SurveyView({ currentUser, addNotification, loadingUser }) {
 
                   {/* Action buttons row */}
                   {currentUser && (
-                    <>
-                      <div style={{ display: 'flex', gap: '8px' }}>
-                        <button className="btn btn-secondary btn-sm" style={{ flex: 1 }} onClick={() => handleHireProvider(prov)}>
-                          {isOwner ? 'Quản lý' : 'Thuê dịch vụ'}
-                        </button>
-                        <TradePostContactButton tradePost={prov} currentUser={currentUser} onActionDone={handleFetchOffers} />
-                      </div>
-                      <TradePostActions tradePost={prov} currentUser={currentUser} onActionDone={handleFetchOffers} />
-                    </>
+                    <TradePostActions tradePost={prov} currentUser={currentUser} onActionDone={handleFetchOffers} />
                   )}
                 </div>
               </div>

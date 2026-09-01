@@ -307,6 +307,53 @@ public class UserService implements UserDetailsService, DtoMapping<User, UserDto
     }
 
     @Transactional
+    public void forgotPassword(String email) {
+        if (email == null || email.isBlank()) {
+            throw new IllegalArgumentException("Email không được để trống");
+        }
+
+        User user = userRepository.findByEmail(email)
+                .orElse(null);
+        if (user == null) {
+            return;
+        }
+
+        String resetToken = UUID.randomUUID().toString();
+        user.setVerificationToken(resetToken);
+        user.setVerificationTokenExpiresAt(LocalDateTime.now().plusHours(1));
+        userRepository.save(user);
+
+        emailService.sendPasswordResetEmail(user.getEmail(), user.getUsername(), resetToken);
+    }
+
+    @Transactional
+    public boolean resetPassword(String token, String newPassword) {
+        if (newPassword == null || newPassword.length() < 8) {
+            throw new IllegalArgumentException("Mật khẩu mới phải có ít nhất 8 ký tự");
+        }
+
+        User user = userRepository.findByVerificationToken(token)
+                .orElse(null);
+        if (user == null) {
+            return false;
+        }
+
+        if (user.getVerificationTokenExpiresAt() == null
+                || user.getVerificationTokenExpiresAt().isBefore(LocalDateTime.now())) {
+            user.setVerificationToken(null);
+            user.setVerificationTokenExpiresAt(null);
+            userRepository.save(user);
+            return false;
+        }
+
+        user.setPassword(passwordEncoder.encode(newPassword));
+        user.setVerificationToken(null);
+        user.setVerificationTokenExpiresAt(null);
+        userRepository.save(user);
+        return true;
+    }
+
+    @Transactional
     public User update(String username, UserDto userDto) {
         User user = validationUtils.checkExists(
                 username, userRepository, "User not found: " + username);

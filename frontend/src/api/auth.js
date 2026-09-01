@@ -27,6 +27,16 @@ const authApi = {
     return apiClient.get('/auth/verify-email', { params: { token } });
   },
 
+  /** POST /api/auth/forgot-password — Gửi email khôi phục mật khẩu */
+  forgotPassword(email) {
+    return apiClient.post('/auth/forgot-password', { email });
+  },
+
+  /** POST /api/auth/reset-password — Đặt lại mật khẩu bằng token */
+  resetPassword(token, password) {
+    return apiClient.post('/auth/reset-password', { token, password });
+  },
+
   /** POST /api/logout — Đăng xuất: xóa JWT token cục bộ */
   logout() {
     if (typeof window !== 'undefined') {

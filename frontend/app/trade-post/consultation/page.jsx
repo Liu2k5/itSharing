@@ -4,7 +4,6 @@ import React, { useState, useEffect } from 'react';
 import AppShell, { useAppShell } from '../../AppShell';
 import { tradePostsApi } from '../../../src/api';
 import TradePostFormOptions from '../TradePostFormOptions';
-import TradePostContactButton from '../TradePostContactButton';
 import TradePostActions from '../TradePostActions';
 import RelatedProject from '../RelatedProject';
 
@@ -139,64 +138,6 @@ function ConsultationView({ currentUser, addNotification, loadingUser }) {
     })
     .catch(err => {
       alert("Lỗi khi đăng tin cung cấp: " + (err.response?.data?.message || err.message));
-    });
-  };
-
-  const handleApplyRequest = (req) => {
-    const confirmApply = window.confirm(`Bạn muốn ứng cử cung cấp tư vấn cho yêu cầu "${req.title}"?`);
-    if (!confirmApply) return;
-
-    tradePostsApi.apply(req.id, {
-      supporterUsername: currentUser.username,
-      postId: req.id,
-      message: "Ứng tuyển cung cấp tư vấn chuyên môn"
-    })
-    .then(() => {
-      addNotification({
-        title: "Đã ứng cử tư vấn",
-        text: `Bạn đã ứng cử giải quyết yêu cầu tư vấn "${req.title}".`,
-        time: "Vừa xong",
-        read: false
-      });
-      handleFetchRequests();
-      alert("Ứng cử thành công! Tác giả sẽ xem xét profile và liên hệ với bạn để lên lịch tư vấn.");
-    })
-    .catch(err => {
-      alert("Lỗi khi ứng cử: " + (err.response?.data?.message || err.message));
-    });
-  };
-
-  const handleHireConsultant = (prov) => {
-    if (prov.username === currentUser.username) {
-      alert("Bạn không thể tự thuê chính mình!");
-      return;
-    }
-
-    const confirmHire = window.confirm(`Bạn muốn đặt lịch tư vấn với chuyên gia @${prov.username} với chi phí ${prov.price} Pts?`);
-    if (!confirmHire) return;
-
-    if (currentUser.bucket < prov.price) {
-      alert(`Số dư điểm không đủ! Bạn cần ${prov.price} điểm để đặt lịch nhưng chỉ có ${currentUser.bucket} điểm.`);
-      return;
-    }
-
-    tradePostsApi.apply(prov.id, {
-      supporterUsername: currentUser.username,
-      postId: prov.id,
-      message: "Thuê chuyên gia tư vấn"
-    })
-    .then(() => {
-      addNotification({
-        title: "Đã đặt lịch tư vấn chuyên gia",
-        text: `Bạn đã đặt lịch tư vấn với ${prov.username}. Tạm giữ: -${prov.price} Pts.`,
-        time: "Vừa xong",
-        read: false
-      });
-      handleFetchOffers();
-      alert(`Đặt lịch thành công! Hệ thống tạm khóa ${prov.price} Pts. Chuyên gia sẽ liên hệ lên lịch họp online.`);
-    })
-    .catch(err => {
-      alert("Lỗi khi đặt lịch: " + (err.response?.data?.message || err.message));
     });
   };
 
@@ -426,7 +367,6 @@ function ConsultationView({ currentUser, addNotification, loadingUser }) {
       {activeSubTab === 'requests' ? (
         <div className="trade-post-grid">
           {consultationRequests.map((req) => {
-            const isOwner = req.username === currentUser.username;
             return (
               <div key={req.id} className="glass-panel" style={{ padding: '24px', display: 'flex', flexDirection: 'column', minHeight: '280px' }}>
                 {/* 1. Badges */}
@@ -478,17 +418,7 @@ function ConsultationView({ currentUser, addNotification, loadingUser }) {
 
                   {/* Action buttons row */}
                   {currentUser && (
-                    <>
-                      <div style={{ display: 'flex', gap: '8px' }}>
-                        {isOwner ? (
-                          <button className="btn btn-outline btn-sm" style={{ flex: 1 }} disabled>Quản lý</button>
-                        ) : (
-                          <button className="btn btn-primary btn-sm" style={{ flex: 1 }} onClick={() => handleApplyRequest(req)}>Nhận tư vấn</button>
-                        )}
-                        <TradePostContactButton tradePost={req} currentUser={currentUser} onActionDone={handleFetchRequests} />
-                      </div>
-                      <TradePostActions tradePost={req} currentUser={currentUser} onActionDone={handleFetchRequests} />
-                    </>
+                    <TradePostActions tradePost={req} currentUser={currentUser} onActionDone={handleFetchRequests} />
                   )}
                 </div>
               </div>
@@ -546,15 +476,7 @@ function ConsultationView({ currentUser, addNotification, loadingUser }) {
 
                   {/* Action buttons row */}
                   {currentUser && (
-                    <>
-                      <div style={{ display: 'flex', gap: '8px' }}>
-                        <button className="btn btn-secondary btn-sm" style={{ flex: 1 }} onClick={() => handleHireConsultant(dev)}>
-                          Đặt lịch tư vấn ({dev.price} Pts)
-                        </button>
-                        <TradePostContactButton tradePost={dev} currentUser={currentUser} onActionDone={handleFetchOffers} />
-                      </div>
-                      <TradePostActions tradePost={dev} currentUser={currentUser} onActionDone={handleFetchOffers} />
-                    </>
+                    <TradePostActions tradePost={dev} currentUser={currentUser} onActionDone={handleFetchOffers} />
                   )}
                 </div>
               </div>

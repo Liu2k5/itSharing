@@ -47,4 +47,32 @@ public class EmailService {
             throw new IllegalStateException("Không thể gửi email xác thực tài khoản", e);
         }
     }
+
+    public void sendPasswordResetEmail(String toEmail, String username, String token) {
+        if (toEmail == null || toEmail.isBlank()) {
+            throw new IllegalArgumentException("Email không được để trống");
+        }
+
+        String resetLink = frontendBaseUrl + "/reset-password?token=" + token;
+        String subject = "Đặt lại mật khẩu ITSharing";
+        String text = "Xin chào " + username + ",\n\n"
+                + "Bạn vừa yêu cầu đặt lại mật khẩu cho tài khoản ITSharing.\n"
+                + "Nhấn vào liên kết dưới đây để đặt lại mật khẩu:\n"
+                + resetLink + "\n\n"
+                + "Liên kết này có hiệu lực trong 1 giờ.\n\n"
+                + "Nếu bạn không yêu cầu việc này, vui lòng bỏ qua email này.";
+
+        try {
+            SimpleMailMessage message = new SimpleMailMessage();
+            message.setTo(toEmail);
+            message.setSubject(subject);
+            message.setText(text);
+            message.setFrom(fromEmail);
+            mailSender.send(message);
+            log.info("Đã gửi email đặt lại mật khẩu cho {}", toEmail);
+        } catch (MailException e) {
+            log.error("Gửi email đặt lại mật khẩu thất bại cho {}: {}", toEmail, e.getMessage(), e);
+            throw new IllegalStateException("Không thể gửi email đặt lại mật khẩu", e);
+        }
+    }
 }

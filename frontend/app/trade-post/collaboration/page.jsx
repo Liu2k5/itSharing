@@ -4,7 +4,6 @@ import React, { useState, useEffect } from 'react';
 import AppShell, { useAppShell } from '../../AppShell';
 import { tradePostsApi } from '../../../src/api';
 import TradePostFormOptions from '../TradePostFormOptions';
-import TradePostContactButton from '../TradePostContactButton';
 import TradePostActions from '../TradePostActions';
 import RelatedProject from '../RelatedProject';
 
@@ -139,64 +138,6 @@ function CollaborationView({ currentUser, addNotification, loadingUser }) {
     })
     .catch(err => {
       alert("Lỗi khi đăng hồ sơ cộng tác: " + (err.response?.data?.message || err.message));
-    });
-  };
-
-  const handleApplyRequest = (req) => {
-    const confirmApply = window.confirm(`Bạn muốn nộp đơn xin cộng tác vào dự án "${req.title}"?`);
-    if (!confirmApply) return;
-
-    tradePostsApi.apply(req.id, {
-      supporterUsername: currentUser.username,
-      postId: req.id,
-      message: "Nộp đơn xin cộng tác vào dự án"
-    })
-    .then(() => {
-      addNotification({
-        title: "Đã nộp đơn cộng tác",
-        text: `Bạn đã ứng tuyển tham gia dự án "${req.title}".`,
-        time: "Vừa xong",
-        read: false
-      });
-      handleFetchRequests();
-      alert("Ứng tuyển thành công! Tác giả dự án sẽ liên hệ lại với bạn.");
-    })
-    .catch(err => {
-      alert("Lỗi khi nộp đơn cộng tác: " + (err.response?.data?.message || err.message));
-    });
-  };
-
-  const handleHireProvider = (prov) => {
-    if (prov.username === currentUser.username) {
-      alert("Bạn không thể tự gửi yêu cầu cho chính mình!");
-      return;
-    }
-
-    const confirmHire = window.confirm(`Bạn muốn gửi lời mời cộng tác tới @${prov.username}? Bạn sẽ ký quỹ cam kết ${prov.price} Pts.`);
-    if (!confirmHire) return;
-
-    if (currentUser.bucket < prov.price) {
-      alert(`Số dư điểm không đủ! Bạn cần cam kết ký quỹ ${prov.price} điểm nhưng chỉ có ${currentUser.bucket} điểm.`);
-      return;
-    }
-
-    tradePostsApi.apply(prov.id, {
-      supporterUsername: currentUser.username,
-      postId: prov.id,
-      message: "Gửi lời mời cộng tác"
-    })
-    .then(() => {
-      addNotification({
-        title: "Gửi lời mời cộng tác",
-        text: `Bạn đã đề xuất cộng tác với @${prov.username}. Ký quỹ: -${prov.price} Pts.`,
-        time: "Vừa xong",
-        read: false
-      });
-      handleFetchOffers();
-      alert(`Gửi lời đề nghị cộng tác thành công! Hệ thống tạm giữ ${prov.price} Pts cam kết.`);
-    })
-    .catch(err => {
-      alert("Lỗi khi đề xuất cộng tác: " + (err.response?.data?.message || err.message));
     });
   };
 
@@ -426,9 +367,6 @@ function CollaborationView({ currentUser, addNotification, loadingUser }) {
       {activeSubTab === 'requests' ? (
         <div className="trade-post-grid">
           {collaborationRequests.map((req) => {
-            const isOwner = req.username === currentUser.username;
-            const hasApplied = req.applicationCount > 0;
-
             return (
               <div key={req.id} className="glass-panel" style={{ padding: '24px', display: 'flex', flexDirection: 'column', minHeight: '280px' }}>
                 {/* 1. Badges */}
@@ -480,19 +418,7 @@ function CollaborationView({ currentUser, addNotification, loadingUser }) {
 
                   {/* Action buttons row */}
                   {currentUser && (
-                    <>
-                      <div style={{ display: 'flex', gap: '8px' }}>
-                        {isOwner ? (
-                          <button className="btn btn-outline btn-sm" style={{ flex: 1 }} disabled>Quản lý</button>
-                        ) : hasApplied ? (
-                          <button className="btn btn-outline btn-sm" style={{ flex: 1 }} disabled>Đã nộp đơn</button>
-                        ) : (
-                          <button className="btn btn-primary btn-sm" style={{ flex: 1 }} onClick={() => handleApplyRequest(req)}>Đăng ký Collab</button>
-                        )}
-                        <TradePostContactButton tradePost={req} currentUser={currentUser} onActionDone={handleFetchRequests} />
-                      </div>
-                      <TradePostActions tradePost={req} currentUser={currentUser} onActionDone={handleFetchRequests} />
-                    </>
+                    <TradePostActions tradePost={req} currentUser={currentUser} onActionDone={handleFetchRequests} />
                   )}
                 </div>
               </div>
@@ -557,15 +483,7 @@ function CollaborationView({ currentUser, addNotification, loadingUser }) {
 
                   {/* Action buttons row */}
                   {currentUser && (
-                    <>
-                      <div style={{ display: 'flex', gap: '8px' }}>
-                        <button className="btn btn-secondary btn-sm" style={{ flex: 1 }} onClick={() => handleHireProvider(dev)}>
-                          Hợp tác ({dev.price} Pts)
-                        </button>
-                        <TradePostContactButton tradePost={dev} currentUser={currentUser} onActionDone={handleFetchOffers} />
-                      </div>
-                      <TradePostActions tradePost={dev} currentUser={currentUser} onActionDone={handleFetchOffers} />
-                    </>
+                    <TradePostActions tradePost={dev} currentUser={currentUser} onActionDone={handleFetchOffers} />
                   )}
                 </div>
               </div>
