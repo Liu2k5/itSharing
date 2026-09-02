@@ -4,7 +4,7 @@ import React, { useState, useEffect } from 'react';
 import { useParams } from 'next/navigation';
 import AppShell, { useAppShell } from '../../AppShell';
 import { userProfileApi } from '../../../src/api';
-import { avatarSrc, bannerUrl, PLACEHOLDER_BANNER } from '../../../src/imageUrls';
+import { avatarSrc, bannerSrc, PLACEHOLDER_AVATAR, PLACEHOLDER_BANNER } from '../../../src/imageUrls';
 
 export default function MemberProfilePage() {
   return (
@@ -69,20 +69,20 @@ function MemberProfileView({ username, currentUser, loadingUser }) {
           {/* Profile Header */}
           <div className="glass-panel" 
           style={{ padding: '32px', textAlign: 'center', marginBottom: '24px',
-              backgroundImage: `url(${bannerUrl(profile.username) || PLACEHOLDER_BANNER})`,
+              backgroundImage: `url(${bannerSrc(profile.username, !!profile.banner?.id)})`,
               backgroundSize: 'cover',
               backgroundPosition: 'center',
            }}
           >
             <img
-              src={avatarSrc(profile.username)}
+              src={avatarSrc(profile.username, !!profile.avatar?.id)}
               alt={profile.fullname}
               style={{
                 width: '120px', height: '120px', borderRadius: '50%', objectFit: 'cover',
                 border: '3px solid var(--primary)', boxShadow: '0 0 30px var(--primary-glow)',
                 marginBottom: '16px',
               }}
-              onError={e => { e.target.src = 'https://via.placeholder.com/120'; }}
+              onError={e => { e.target.src = PLACEHOLDER_AVATAR; }}
             />
             <h1 style={{ margin: '0', fontSize: '1.6rem' }}>{profile.fullname}</h1>
             <p style={{ color: 'var(--text-secondary)', fontSize: '1rem', margin: '4px 0 0 0' }}>@{profile.username}</p>

@@ -111,20 +111,17 @@ public class TaskService implements DtoMapping<Task, TaskDto> {
     @Transactional
     public void send(Long tradePostId, Long tradeId, TaskDto taskDto, Principal principal) {
         validationUtils.checkPrincipal(principal);
-        validationUtils.checkExists(tradePostId, tradePostRepository, "TradePost not found: " + tradePostId);
-        validationUtils.checkNotNull(tradeId, "Trade ID không được null");
-        validationUtils.checkExists(tradeId, tradeRepository, "Trade not found: " + tradeId);
+        validationUtils.checkExists(tradePostId, tradePostRepository, "Không tìm thấy bài đăng: " + tradePostId);
+        if (tradeId != null) {
+            validationUtils.checkExists(tradeId, tradeRepository, "Không tìm thấy giao dịch: " + tradeId);
+        }
         validationUtils.checkNotNull(taskDto, "Công việc không được null");
         validationUtils.checkNotNull(taskDto.getDeadline(), "Deadline không được null");
-        // truong hop trade chua co, kiem tra xem co vuot qua gioi han ung tuyen hay khong
-        if (tradeId == null && !validationUtils.hasMoreInteractions(tradePostId)) {
-            throw new IllegalArgumentException("Trade post has reached its application limit.");
-        }
 
         TradeBusinessAction sendTaskAction = TradeBusinessAction.SEND_TASK;
         List<TradeBusinessAction> allowedActions = tradeService.getPermittedActions(tradePostId, tradeId, principal);
         if (!allowedActions.contains(sendTaskAction)) {
-            throw new IllegalStateException("User is not allowed to send task for this trade post");
+            throw new IllegalStateException("Bạn không có quyền gửi công việc cho bài đăng này");
         }
 
         try {
@@ -147,7 +144,7 @@ public class TaskService implements DtoMapping<Task, TaskDto> {
                 principal
             );
         } catch (Exception e) {
-            throw new RuntimeException("Loi khi tao task: " + e.getMessage());
+            throw new RuntimeException("Lỗi khi tạo công việc: " + e.getMessage());
         };
     }
 
@@ -155,11 +152,15 @@ public class TaskService implements DtoMapping<Task, TaskDto> {
     public void approve(Long taskId, Long tradeId, boolean yesOrNo, String rejectedReason, Principal principal) {
         validationUtils.checkPrincipal(principal);
         Task task = validationUtils.checkExists(taskId, taskRepository, "Khong tim thay task voi id: " + taskId);
-        validationUtils.checkExists(tradeId, tradeRepository, "Trade not found: " + tradeId);
+        Trade trade = validationUtils.checkExists(tradeId, tradeRepository, "Không tìm thấy giao dịch: " + tradeId);
+        validationUtils.checkNotNull(task.getTrade(), "Không tìm thấy giao dịch for task: " + taskId);
+        if (!task.getTrade().getId().equals(trade.getId())) {
+            throw new IllegalArgumentException("Giao dịch không thuộc công việc này");
+        }
 
         TradeBusinessAction approveAction = TradeBusinessAction.APPROVE_TASK;
         TradeBusinessAction rejectAction = TradeBusinessAction.REJECT_TASK;
-        TradePost tradePost =  validationUtils.checkNotNull(task.getTrade().getTradePost(), "Trade post not found"); ;
+        TradePost tradePost =  validationUtils.checkNotNull(task.getTrade().getTradePost(), "Không tìm thấy bài đăng"); ;
         List<TradeBusinessAction> allowedActions = tradeService.getPermittedActions(tradePost.getId(), tradeId, principal);
         if (!allowedActions.contains(yesOrNo ? approveAction : rejectAction)) {
             throw new RuntimeException("Bạn không có quyền thực hiện hành động này");
@@ -173,7 +174,7 @@ public class TaskService implements DtoMapping<Task, TaskDto> {
             } else {
                 if (task.getResource() != null) {
                     Resource resource = task.getResource();
-                    String bucket = resource.getBucket().name();
+                    String bucket = resource.getBucket().getName();
                     String key = resource.getKey();
                     try {
                         fileStorageService.delete(bucket, key);
@@ -194,18 +195,20 @@ public class TaskService implements DtoMapping<Task, TaskDto> {
                 principal
             );
         } catch (Exception e) {
-            throw new RuntimeException("Loi khi chap nhan/ tu choi task: " + e.getMessage());
+            throw new RuntimeException("Lỗi khi chấp nhận hoặc từ chối công việc: " + e.getMessage());
         };
     }
 
     public List<Task> findByTradePostId(Long tradePostId, Principal principal) {
         validationUtils.checkPrincipal(principal);
+        validationUtils.checkExists(tradePostId, tradePostRepository, "Không tìm thấy bài đăng: " + tradePostId);
         return taskRepository.findByTrade_TradePost_Id(tradePostId);
     }
 
     @Transactional
     public List<TaskDto> findTaskDtosByTradePostId(Long tradePostId, Principal principal) {
         validationUtils.checkPrincipal(principal);
+        validationUtils.checkExists(tradePostId, tradePostRepository, "Không tìm thấy bài đăng: " + tradePostId);
         return taskRepository.findByTrade_TradePost_Id(tradePostId).stream()
                 .map(this::toDto)
                 .toList();
@@ -253,10 +256,12 @@ public class TaskService implements DtoMapping<Task, TaskDto> {
     @Transactional
     public void update(Long taskId, TaskDto taskDto, Principal principal) {
         validationUtils.checkPrincipal(principal);
+        validationUtils.checkNotNull(taskDto, "Task DTO không được null");
         Task task = validationUtils.checkExists(taskId, taskRepository, "Khong tim thay task voi id: " + taskId);
         
-        if (!validationUtils.isTradePostOwner(task.getTrade().getTradePost(), principal)) {
-            throw new IllegalStateException("Unauthorized: User is not the owner of the task");
+        Trade taskTrade = validationUtils.checkNotNull(task.getTrade(), "Không tìm thấy giao dịch for task: " + taskId);
+        if (!validationUtils.isTradePostOwner(taskTrade.getTradePost(), principal)) {
+            throw new IllegalStateException("Không có quyền thực hiện thao tác này: Bạn không phải chủ sở hữu công việc");
         }
 
         try {
@@ -265,7 +270,7 @@ public class TaskService implements DtoMapping<Task, TaskDto> {
             task.setApproved(null);
             taskRepository.save(task);
         } catch (Exception e) {
-            throw new RuntimeException("Loi khi cap nhat task: " + e.getMessage());
+            throw new RuntimeException("Lỗi khi cập nhật công việc: " + e.getMessage());
         };
     }
 

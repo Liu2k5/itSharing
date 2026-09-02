@@ -219,7 +219,7 @@ function ConversationView({ currentUser, loadingUser, initialConvId }) {
         setNewName('');
         fetchConversations();
       })
-      .catch(err => alert('Lỗi đổi tên: ' + (err.response?.data?.message || err.message)));
+      .catch(err => window.__appPopup('Lỗi đổi tên: ' + (err.response?.data?.message || err.message)));
   };
 
   const handleDeleteConversation = () => {
@@ -230,7 +230,7 @@ function ConversationView({ currentUser, loadingUser, initialConvId }) {
         setShowSettings(false);
         fetchConversations();
       })
-      .catch(err => alert('Lỗi xóa: ' + (err.response?.data?.message || err.message)));
+      .catch(err => window.__appPopup('Lỗi xóa: ' + (err.response?.data?.message || err.message)));
   };
 
   const handleLeaveConversation = () => {
@@ -241,7 +241,7 @@ function ConversationView({ currentUser, loadingUser, initialConvId }) {
         setShowSettings(false);
         fetchConversations();
       })
-      .catch(err => alert('Lỗi rời nhóm: ' + (err.response?.data?.message || err.message)));
+      .catch(err => window.__appPopup('Lỗi rời nhóm: ' + (err.response?.data?.message || err.message)));
   };
 
   const handleAddParticipant = () => {
@@ -251,14 +251,14 @@ function ConversationView({ currentUser, loadingUser, initialConvId }) {
         setAddMemberInput('');
         fetchConversations();
       })
-      .catch(err => alert('Lỗi thêm thành viên: ' + (err.response?.data?.message || err.message)));
+      .catch(err => window.__appPopup('Lỗi thêm thành viên: ' + (err.response?.data?.message || err.message)));
   };
 
   const handleRemoveParticipant = (username) => {
     if (!activeConvId || !confirm(`Xóa ${username} khỏi nhóm?`)) return;
     conversationsApi.removeParticipant(activeConvId, username)
       .then(() => fetchConversations())
-      .catch(err => alert('Lỗi xóa thành viên: ' + (err.response?.data?.message || err.message)));
+      .catch(err => window.__appPopup('Lỗi xóa thành viên: ' + (err.response?.data?.message || err.message)));
   };
 
   const handleTransferOwner = () => {
@@ -268,7 +268,7 @@ function ConversationView({ currentUser, loadingUser, initialConvId }) {
         setTransferOwnerInput('');
         fetchConversations();
       })
-      .catch(err => alert('Lỗi chuyển quyền: ' + (err.response?.data?.message || err.message)));
+      .catch(err => window.__appPopup('Lỗi chuyển quyền: ' + (err.response?.data?.message || err.message)));
   };
 
   // ─── Gửi tin nhắn (qua WebSocket, fallback REST) ──
@@ -296,7 +296,7 @@ function ConversationView({ currentUser, loadingUser, initialConvId }) {
           loadMessages(activeConvId, 0, true);
           fetchConversations();
         })
-        .catch(err => alert('Lỗi khi gửi tin nhắn: ' + (err.response?.data?.message || err.message)));
+        .catch(err => window.__appPopup('Lỗi khi gửi tin nhắn: ' + (err.response?.data?.message || err.message)));
     }
   };
 
@@ -327,7 +327,7 @@ function ConversationView({ currentUser, loadingUser, initialConvId }) {
         fetchConversations();
         setActiveConvId(res.data.id);
       })
-      .catch(err => alert('Lỗi khi tạo hội thoại: ' + (err.response?.data?.message || err.message)));
+      .catch(err => window.__appPopup('Lỗi khi tạo hội thoại: ' + (err.response?.data?.message || err.message)));
   };
 
   if (loadingUser) {

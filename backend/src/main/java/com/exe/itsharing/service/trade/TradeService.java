@@ -142,7 +142,7 @@ public class TradeService implements DtoMapping<Trade, TradeDto> {
     @Transactional
     public Trade createIfYetAndReturn(Long tradePostId, Principal principal) {
         TradePost tradePost = validationUtils.checkExists(
-                tradePostId, tradePostRepository, "TradePost not found: " + tradePostId);
+                tradePostId, tradePostRepository, "Không tìm thấy bài đăng: " + tradePostId);
 
         String postUser = tradePost.getUser().getUsername();
         String principalUsername = principal.getName();
@@ -157,9 +157,9 @@ public class TradeService implements DtoMapping<Trade, TradeDto> {
         }
         
         User fromUser = validationUtils.checkExists(
-                fromUsername, userRepository, "User not found: " + fromUsername);
+                fromUsername, userRepository, "Không tìm thấy người dùng: " + fromUsername);
         User toUser = validationUtils.checkExists(
-                toUsername, userRepository, "User not found: " + toUsername);
+                toUsername, userRepository, "Không tìm thấy người dùng: " + toUsername);
         TradeBusinessStep businessStep = TradeBusinessStep.NEW;
         Trade trade = Trade.builder()
                 .tradePost(tradePost)
@@ -189,7 +189,7 @@ public class TradeService implements DtoMapping<Trade, TradeDto> {
         log.error("got tradeId: {}", tradeId);
         Trade trade = validationUtils.checkNotNull(
                 tradeRepository.findById(tradeId).orElse(null),
-                "Trade not found: " + tradeId + ". need to call createIfYetReturn first.");
+                "Không tìm thấy giao dịch: " + tradeId + ". need to call createIfYetReturn first.");
 
         TradeBusinessStep nextStep = tradeBusinessService.getNextBusinessStep(tradePostId, trade.getId(), action, principal);
         
@@ -227,7 +227,7 @@ public class TradeService implements DtoMapping<Trade, TradeDto> {
     public List<TradeBusinessAction> getPermittedActions(Long tradePostId, Long tradeId, Principal principal) {
         validationUtils.checkPrincipal(principal);
         TradePost tradePost = validationUtils.checkExists(
-                tradePostId, tradePostRepository, "TradePost not found: " + tradePostId);
+                tradePostId, tradePostRepository, "Không tìm thấy bài đăng: " + tradePostId);
         List<TradeBusinessAction> actions = new ArrayList<>(
             tradeBusinessService.getAvailableActions(tradePostId, tradeId, principal)
         );
@@ -265,7 +265,7 @@ public class TradeService implements DtoMapping<Trade, TradeDto> {
     public List<Trade> getByTradePostId(Long tradePostId, Principal principal) {
         validationUtils.checkPrincipal(principal);
         String currentUsername = principal.getName();
-        TradePost post = validationUtils.checkExists(tradePostId, tradePostRepository, "TradePost not found: " + tradePostId);
+        TradePost post = validationUtils.checkExists(tradePostId, tradePostRepository, "Không tìm thấy bài đăng: " + tradePostId);
         String postOwnerUsername = post.getUser().getUsername();
         boolean isOwner = postOwnerUsername.equals(currentUsername);
 

@@ -117,8 +117,8 @@ public class ProjectService implements DtoMapping<Project, ProjectDto> {    priv
     @Transactional
     public Project create(ProjectDto dto, Principal principal) {
         validationUtils.checkPrincipal(principal);
-        validationUtils.checkNotNull(dto, "Project DTO must not be null");
-        validationUtils.checkUrl(dto.getWebsite(), "Invalid website URL");
+        validationUtils.checkNotNull(dto, "Dữ liệu dự án không được để trống");
+        validationUtils.checkUrl(dto.getWebsite(), "Đường dẫn website không hợp lệ");
         Project project = toEntity(dto);
         project.setId(null);
         project.setCreatedAt(LocalDate.now());
@@ -136,12 +136,12 @@ public class ProjectService implements DtoMapping<Project, ProjectDto> {    priv
 
     @Transactional
     public Project update(Long id, ProjectDto dto, Principal principal) {
-        validationUtils.checkNotNull(id, "Project ID must not be null");
-        validationUtils.checkNotNull(dto, "Project DTO must not be null");
-        validationUtils.checkUrl(dto.getWebsite(), "Invalid website URL");
+        validationUtils.checkNotNull(id, "ID dự án không được để trống");
+        validationUtils.checkNotNull(dto, "Dữ liệu dự án không được để trống");
+        validationUtils.checkUrl(dto.getWebsite(), "Đường dẫn website không hợp lệ");
         validationUtils.checkPrincipal(principal);
-        validationUtils.checkExists(id, projectRepository, "Project not found: " + id);
-        validationUtils.checkProjectOwner(findById(id), principal, "User is not the owner of the project");
+        validationUtils.checkExists(id, projectRepository, "Không tìm thấy dự án: " + id);
+        validationUtils.checkProjectOwner(findById(id), principal, "Bạn không phải chủ sở hữu của dự án");
         Project project = toEntity(dto);
         project.setId(id);
         return projectRepository.save(project);
@@ -149,15 +149,15 @@ public class ProjectService implements DtoMapping<Project, ProjectDto> {    priv
 
     @Transactional
     public void delete(Long id, Principal principal) {
-        Project project = validationUtils.checkExists(id, projectRepository, "Project not found: " + id);
-        validationUtils.checkProjectOwner(project, principal, "User is not the owner of the project");
+        Project project = validationUtils.checkExists(id, projectRepository, "Không tìm thấy dự án: " + id);
+        validationUtils.checkProjectOwner(project, principal, "Bạn không phải chủ sở hữu của dự án");
         validationUtils.checkPrincipal(principal);
 
         try {
             projectMemberRepository.deleteAll(projectMemberRepository.findByProject_Id(id));
             projectRepository.delete(project);
         } catch (Exception e) {
-            throw new RuntimeException("Failed to delete project: " + e.getMessage(), e);
+            throw new RuntimeException("Lỗi khi xóa dự án: " + e.getMessage(), e);
         }
     }
 
@@ -181,12 +181,12 @@ public class ProjectService implements DtoMapping<Project, ProjectDto> {    priv
     /** Thêm thành viên vào dự án (chỉ owner) */
     @Transactional
     public void addMember(Long projectId, String username, Principal principal) {
-        Project project = validationUtils.checkExists(projectId, projectRepository, "Project not found: " + projectId);
-        validationUtils.checkProjectOwner(project, principal, "Only the owner can add members");
-        User user = validationUtils.checkNotNull(userService.findById(username), "User not found: " + username);
+        Project project = validationUtils.checkExists(projectId, projectRepository, "Không tìm thấy dự án: " + projectId);
+        validationUtils.checkProjectOwner(project, principal, "Chỉ chủ dự án mới được thêm thành viên");
+        User user = validationUtils.checkNotNull(userService.findById(username), "Không tìm thấy người dùng: " + username);
         
         if (projectMemberRepository.findByProject_IdAndUser_Username(projectId, username).isPresent()) {
-            throw new RuntimeException("User is already a member of this project");
+            throw new RuntimeException("Người dùng đã là thành viên của dự án này");
         }
         
         projectMemberRepository.save(ProjectMember.builder()
@@ -200,16 +200,16 @@ public class ProjectService implements DtoMapping<Project, ProjectDto> {    priv
     /** Xóa thành viên khỏi dự án (chỉ owner, không xóa được chính mình) */
     @Transactional
     public void removeMember(Long projectId, String username, Principal principal) {
-        Project project = validationUtils.checkExists(projectId, projectRepository, "Project not found: " + projectId);
-        validationUtils.checkProjectOwner(project, principal, "Only the owner can remove members");
+        Project project = validationUtils.checkExists(projectId, projectRepository, "Không tìm thấy dự án: " + projectId);
+        validationUtils.checkProjectOwner(project, principal, "Chỉ chủ dự án mới được xóa thành viên");
         
         if (principal.getName().equals(username)) {
-            throw new RuntimeException("Owner cannot remove themselves. Delete the project instead.");
+            throw new RuntimeException("Chủ dự án không thể tự xóa mình. Hãy xóa dự án nếu cần");
         }
         
         ProjectMember member = projectMemberRepository
                 .findByProject_IdAndUser_Username(projectId, username)
-                .orElseThrow(() -> new RuntimeException("User is not a member of this project"));
+                .orElseThrow(() -> new RuntimeException("Người dùng không phải thành viên của dự án này"));
         
         projectMemberRepository.delete(member);
     }

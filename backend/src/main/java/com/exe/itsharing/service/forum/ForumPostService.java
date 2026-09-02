@@ -122,13 +122,13 @@ public class ForumPostService implements DtoMapping<ForumPost, ForumPostDto> {
         ForumPost post = forumPostRepository.findById(id).orElse(null);
         if (post == null) return;
         if (!post.getAuthor().getUsername().equals(principal.getName())) {
-            throw new RuntimeException("Unauthorized");
+            throw new RuntimeException("Không có quyền thực hiện thao tác này");
         }
         // Delete associated resources from S3
         if (post.getResources() != null) {
             for (Resource res : post.getResources()) {
                 try {
-                    fileStorageService.delete(res.getBucket().name().toLowerCase(), res.getKey());
+                    fileStorageService.delete(res.getBucket().getName().toLowerCase(), res.getKey());
                 } catch (Exception ignored) { }
             }
         }
@@ -138,7 +138,7 @@ public class ForumPostService implements DtoMapping<ForumPost, ForumPostDto> {
     @Transactional
     public ResourceDto uploadResource(Long postId, String originalName, String mimeType, long size,
             java.io.InputStream inputStream, StorageBucket bucket) {
-        ForumPost post = validationUtils.checkExists(postId, forumPostRepository, "Post not found");
+        ForumPost post = validationUtils.checkExists(postId, forumPostRepository, "Bài đăng không tồn tại");
 
         Resource res = Resource.builder()
                 .name(originalName)
@@ -153,7 +153,7 @@ public class ForumPostService implements DtoMapping<ForumPost, ForumPostDto> {
         res.setKey(String.valueOf(res.getId()));
         resourceService.save(res);
 
-        fileStorageService.upload(bucket.name().toLowerCase(), res.getKey(), inputStream);
+        fileStorageService.upload(bucket.getName().toLowerCase(), res.getKey(), inputStream);
 
         // Associate with post
         List<Resource> resources = post.getResources();
@@ -169,7 +169,7 @@ public class ForumPostService implements DtoMapping<ForumPost, ForumPostDto> {
 
     @Transactional
     public List<ResourceDto> getResources(Long postId) {
-        ForumPost post = validationUtils.checkExists(postId, forumPostRepository, "Post not found");
+        ForumPost post = validationUtils.checkExists(postId, forumPostRepository, "Bài đăng không tồn tại");
         if (post.getResources() == null) return List.of();
         return post.getResources().stream()
                 .map(resourceService::toDto).toList();
@@ -235,7 +235,7 @@ public class ForumPostService implements DtoMapping<ForumPost, ForumPostDto> {
     @Transactional
     public CommentDto addComment(Long postId, String content, Principal principal) {
         validationUtils.checkPrincipal(principal);
-        ForumPost post = validationUtils.checkExists(postId, forumPostRepository, "Post not found");
+        ForumPost post = validationUtils.checkExists(postId, forumPostRepository, "Bài đăng không tồn tại");
         User user = userService.findById(principal.getName());
         Comment comment = Comment.builder()
                 .post(post).user(user).content(content)
@@ -247,7 +247,7 @@ public class ForumPostService implements DtoMapping<ForumPost, ForumPostDto> {
     @Transactional
     public ResourceDto uploadCommentResource(Long commentId, String originalName, String mimeType, long size,
             java.io.InputStream inputStream, StorageBucket bucket) {
-        Comment comment = validationUtils.checkExists(commentId, commentRepository, "Comment not found");
+        Comment comment = validationUtils.checkExists(commentId, commentRepository, "Không tìm thấy bình luận");
 
         Resource res = Resource.builder()
                 .name(originalName)
@@ -262,7 +262,7 @@ public class ForumPostService implements DtoMapping<ForumPost, ForumPostDto> {
         res.setKey(String.valueOf(res.getId()));
         resourceService.save(res);
 
-        fileStorageService.upload(bucket.name().toLowerCase(), res.getKey(), inputStream);
+        fileStorageService.upload(bucket.getName().toLowerCase(), res.getKey(), inputStream);
 
         // Associate with comment
         List<Resource> resources = comment.getResources();
@@ -278,7 +278,7 @@ public class ForumPostService implements DtoMapping<ForumPost, ForumPostDto> {
 
     @Transactional
     public List<ResourceDto> getCommentResources(Long commentId) {
-        Comment comment = validationUtils.checkExists(commentId, commentRepository, "Comment not found");
+        Comment comment = validationUtils.checkExists(commentId, commentRepository, "Không tìm thấy bình luận");
         if (comment.getResources() == null) return List.of();
         return comment.getResources().stream()
                 .map(resourceService::toDto).toList();
@@ -290,13 +290,13 @@ public class ForumPostService implements DtoMapping<ForumPost, ForumPostDto> {
         Comment comment = commentRepository.findById(commentId).orElse(null);
         if (comment == null) return;
         if (!comment.getUser().getUsername().equals(principal.getName())) {
-            throw new RuntimeException("Unauthorized");
+            throw new RuntimeException("Không có quyền thực hiện thao tác này");
         }
         // Delete associated resources from S3
         if (comment.getResources() != null) {
             for (Resource res : comment.getResources()) {
                 try {
-                    fileStorageService.delete(res.getBucket().name().toLowerCase(), res.getKey());
+                    fileStorageService.delete(res.getBucket().getName().toLowerCase(), res.getKey());
                 } catch (Exception ignored) { }
             }
         }

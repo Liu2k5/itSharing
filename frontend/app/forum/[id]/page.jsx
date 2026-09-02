@@ -46,7 +46,7 @@ function ForumDetailContent() {
       await fetch(`/api/forum/${id}`, { method: 'DELETE' });
       router.push('/forum');
     } catch (err) {
-      alert('Lỗi: ' + err.message);
+      window.__appPopup('Lỗi: ' + err.message);
     }
   };
 
@@ -77,7 +77,7 @@ function ForumDetailContent() {
       const res2 = await fetch(`/api/forum/${id}/comments`);
       setComments(await res2.json());
     } catch (err) {
-      alert('Lỗi: ' + err.message);
+      window.__appPopup('Lỗi: ' + err.message);
     } finally {
       setCommentUploading(false);
     }
@@ -90,7 +90,7 @@ function ForumDetailContent() {
       const res = await fetch(`/api/forum/${id}/comments`);
       setComments(await res.json());
     } catch (err) {
-      alert('Lỗi: ' + err.message);
+      window.__appPopup('Lỗi: ' + err.message);
     }
   };
 

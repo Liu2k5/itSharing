@@ -86,14 +86,22 @@ function CategorySkillView({ currentUser, loadingUser }) {
       ? categorySkillsApi.updateCategory(editCategoryId, { name: categoryName })
       : categorySkillsApi.createCategory({ name: categoryName });
     promise
-      .then(() => { fetchCategories(); resetCategoryForm(); })
-      .catch(err => alert('Lỗi: ' + (err.response?.data?.message || err.message)));
+      .then(() => {
+        fetchCategories();
+        resetCategoryForm();
+        window.__appPopup(editCategoryId ? 'Cập nhật danh mục thành công.' : 'Tạo danh mục thành công.', 'success');
+      })
+      .catch(err => window.__appPopup('Lỗi: ' + (err.response?.data?.message || err.message)));
   };
 
   const handleDeleteCategory = (id) => {
     categorySkillsApi.deleteCategory(id)
-      .then(() => { setDeleteCategoryId(null); fetchCategories(); })
-      .catch(err => alert('Lỗi: ' + (err.response?.data?.message || err.message)));
+      .then(() => {
+        setDeleteCategoryId(null);
+        fetchCategories();
+        window.__appPopup('Xóa danh mục thành công.', 'success');
+      })
+      .catch(err => window.__appPopup('Lỗi: ' + (err.response?.data?.message || err.message)));
   };
 
   // ─── Skill handlers ─────────────────────────────
@@ -119,14 +127,22 @@ function CategorySkillView({ currentUser, loadingUser }) {
       ? categorySkillsApi.updateSkill(editSkillId, data)
       : categorySkillsApi.createSkill(data);
     promise
-      .then(() => { fetchSkills(); resetSkillForm(); })
-      .catch(err => alert('Lỗi: ' + (err.response?.data?.message || err.message)));
+      .then(() => {
+        fetchSkills();
+        resetSkillForm();
+        window.__appPopup(editSkillId ? 'Cập nhật kỹ năng thành công.' : 'Tạo kỹ năng thành công.', 'success');
+      })
+      .catch(err => window.__appPopup('Lỗi: ' + (err.response?.data?.message || err.message)));
   };
 
   const handleDeleteSkill = (id) => {
     categorySkillsApi.deleteSkill(id)
-      .then(() => { setDeleteSkillId(null); fetchSkills(); })
-      .catch(err => alert('Lỗi: ' + (err.response?.data?.message || err.message)));
+      .then(() => {
+        setDeleteSkillId(null);
+        fetchSkills();
+        window.__appPopup('Xóa kỹ năng thành công.', 'success');
+      })
+      .catch(err => window.__appPopup('Lỗi: ' + (err.response?.data?.message || err.message)));
   };
 
   const toggleCategoryId = (id) => {

@@ -174,7 +174,7 @@ public class UserSkillService implements DtoMapping<UserSkill, UserSkillDto> {
                 .skillId(dto.getSkillId())
                 .build();
         UserSkill userSkill = validationUtils.checkExists(
-                id, userSkillRepository, "User skill not found");
+                id, userSkillRepository, "Không tìm thấy kỹ năng của người dùng");
         return userSkillRepository.save(userSkill);
     }
 
@@ -185,7 +185,7 @@ public class UserSkillService implements DtoMapping<UserSkill, UserSkillDto> {
                 .skillId(skillId)
                 .build();
         if (!userSkillRepository.existsById(id)) {
-            throw new RuntimeException("User skill not found");
+            throw new RuntimeException("Không tìm thấy kỹ năng của người dùng");
         }
         userSkillRepository.deleteById(id);
     }

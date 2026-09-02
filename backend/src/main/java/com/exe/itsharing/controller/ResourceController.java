@@ -2,6 +2,7 @@ package com.exe.itsharing.controller;
 
 import java.io.IOException;
 import java.time.LocalDateTime;
+import java.security.Principal;
 import java.util.List;
 
 import org.springframework.core.io.InputStreamResource;
@@ -52,7 +53,13 @@ public class ResourceController {
     @PostMapping("/upload/{bucketString}")
     public ResourceDto upload(
             @PathVariable String bucketString,
-            @RequestParam("file") MultipartFile file) throws IOException {
+            @RequestParam("file") MultipartFile file,
+            Principal principal) throws IOException {
+        validationUtils.checkPrincipal(principal);
+        validationUtils.checkNotNull(file, "Tệp không được để trống");
+        if (file.isEmpty()) {
+            throw new IllegalArgumentException("Tệp không được rỗng");
+        }
 
         String originalName = file.getOriginalFilename();
         String mimeType = file.getContentType();
@@ -74,7 +81,7 @@ public class ResourceController {
         res.setBucket(bucket);
         res.setKey(String.valueOf(res.getId()));
         resourceService.save(res);
-        fileStorageService.upload(bucket.name().toLowerCase(), res.getKey(), file.getInputStream());
+        fileStorageService.upload(bucket.getName().toLowerCase(), res.getKey(), file.getInputStream());
 
         return resourceService.toDto(res);
     }
@@ -86,7 +93,7 @@ public class ResourceController {
             return ResponseEntity.notFound().build();
         }
 
-        String bucket = resource.getBucket().name().toLowerCase();
+        String bucket = resource.getBucket().getName().toLowerCase();
         String key = resource.getKey();
         
         ResponseInputStream<GetObjectResponse> s3Stream = fileStorageService.download(bucket, key);
@@ -101,10 +108,11 @@ public class ResourceController {
     }
 
     @DeleteMapping("/{id}")
-    public void delete(@PathVariable Long id) {
+    public void delete(@PathVariable Long id, Principal principal) {
+        validationUtils.checkPrincipal(principal);
         com.exe.itsharing.entity.resource.Resource resource = resourceService.findById(id);
         if (resource != null) {
-            String bucket = resource.getBucket().name().toLowerCase();
+            String bucket = resource.getBucket().getName().toLowerCase();
             String key = resource.getKey();
             fileStorageService.delete(bucket, key);
             resourceService.delete(id);

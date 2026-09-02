@@ -70,7 +70,7 @@ public class BudgetHistoryService implements DtoMapping<BudgetHistory, BudgetHis
     public BudgetHistory record(String username, Long amount, String reason) {
         User user = userRepository.findById(username).orElse(null);
         if (user == null) {
-            throw new IllegalArgumentException("User not found: " + username);
+            throw new IllegalArgumentException("Không tìm thấy người dùng: " + username);
         }
         BudgetHistory history = BudgetHistory.builder()
                 .user(user)

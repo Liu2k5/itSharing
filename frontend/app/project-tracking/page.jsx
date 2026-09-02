@@ -149,7 +149,7 @@ function TrackingView() {
       closeTaskForm();
       refreshTracking();
     } catch (err) {
-      alert('Lỗi: ' + (err.response?.data?.message || err.message));
+      window.__appPopup('Lỗi: ' + (err.response?.data?.message || err.message));
     } finally {
       setTaskSaving(false);
     }
@@ -161,7 +161,7 @@ function TrackingView() {
       await projectTasksApi.remove(task.id);
       refreshTracking();
     } catch (err) {
-      alert('Lỗi: ' + (err.response?.data?.message || err.message));
+      window.__appPopup('Lỗi: ' + (err.response?.data?.message || err.message));
     }
   };
 
@@ -413,7 +413,7 @@ function TrackingView() {
                                     </div>
                                   </div>
                                   <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexShrink: 0 }}>
-                                    {task.tradePostId && (
+                                    {task.tradePostIds?.length > 0 && (
                                       <span style={{
                                         fontSize: '0.7rem', color: 'var(--primary)',
                                         background: 'rgba(99,102,241,0.12)', border: '1px solid rgba(99,102,241,0.3)',

@@ -70,14 +70,22 @@ function ProjectView({ currentUser, loadingUser }) {
       ? projectsApi.update(editId, form)
       : projectsApi.create(form);
     promise
-      .then(() => { fetchProjects(); resetForm(); })
-      .catch(err => alert('Lỗi: ' + (err.response?.data?.message || err.message)));
+      .then(() => {
+        fetchProjects();
+        resetForm();
+        window.__appPopup(editId ? 'Cập nhật dự án thành công.' : 'Tạo dự án thành công.', 'success');
+      })
+      .catch(err => window.__appPopup('Lỗi: ' + (err.response?.data?.message || err.message)));
   };
 
   const handleDelete = (id) => {
     projectsApi.delete(id)
-      .then(() => { setDeleteId(null); fetchProjects(); })
-      .catch(err => alert('Lỗi: ' + (err.response?.data?.message || err.message)));
+      .then(() => {
+        setDeleteId(null);
+        fetchProjects();
+        window.__appPopup('Xóa dự án thành công.', 'success');
+      })
+      .catch(err => window.__appPopup('Lỗi: ' + (err.response?.data?.message || err.message)));
   };
 
   const toggleMembers = (projectId) => {
@@ -99,7 +107,8 @@ function ProjectView({ currentUser, loadingUser }) {
         return projectsApi.getMembers(projectId);
       })
       .then(res => setExpandedMembers(prev => ({ ...prev, [projectId]: res.data })))
-      .catch(err => alert('Lỗi: ' + (err.response?.data?.message || err.message)));
+      .then(() => window.__appPopup('Thêm thành viên thành công.', 'success'))
+      .catch(err => window.__appPopup('Lỗi: ' + (err.response?.data?.message || err.message)));
   };
 
   const handleRemoveMember = (projectId, username) => {
@@ -107,7 +116,8 @@ function ProjectView({ currentUser, loadingUser }) {
     projectsApi.removeMember(projectId, username)
       .then(() => projectsApi.getMembers(projectId))
       .then(res => setExpandedMembers(prev => ({ ...prev, [projectId]: res.data })))
-      .catch(err => alert('Lỗi: ' + (err.response?.data?.message || err.message)));
+      .then(() => window.__appPopup('Xóa thành viên thành công.', 'success'))
+      .catch(err => window.__appPopup('Lỗi: ' + (err.response?.data?.message || err.message)));
   };
 
   if (loadingUser) {

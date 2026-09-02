@@ -53,7 +53,7 @@ function BudgetView() {
         <div style={{ display: 'flex', gap: '24px', marginTop: '16px', flexWrap: 'wrap' }}>
           <div style={{ fontSize: '0.9rem' }}>
             <span style={{ color: 'var(--text-muted)' }}>Số dư hiện tại: </span>
-            <strong style={{ color: 'var(--primary)' }}>{currentUser?.bucket ?? 0} Pts</strong>
+            <strong style={{ color: 'var(--primary)' }}>{currentUser?.budget ?? 0} Pts</strong>
           </div>
           <div style={{ fontSize: '0.9rem' }}>
             <span style={{ color: 'var(--text-muted)' }}>Tổng nhận: </span>

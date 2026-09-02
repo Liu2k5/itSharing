@@ -3,6 +3,7 @@ package com.exe.itsharing.service.project;
 import java.security.Principal;
 import java.util.Date;
 import java.util.List;
+import java.util.stream.Collectors;
 
 import org.springframework.stereotype.Service;
 
@@ -21,6 +22,7 @@ import com.exe.itsharing.repository.project.ProjectRepository;
 import com.exe.itsharing.repository.project.ProjectTaskRepository;
 import com.exe.itsharing.repository.trade.TradePostRepository;
 import com.exe.itsharing.repository.user.UserRepository;
+import com.exe.itsharing.util.ValidationUtils;
 
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
@@ -35,6 +37,7 @@ public class ProjectTaskService implements DtoMapping<ProjectTask, ProjectTaskDt
     private final UserRepository userRepository;
     private final ProjectMemberRepository projectMemberRepository;
     private final TradePostRepository tradePostRepository;
+    private final ValidationUtils validationUtils;
 
     @Override
     @Transactional
@@ -81,6 +84,8 @@ public class ProjectTaskService implements DtoMapping<ProjectTask, ProjectTaskDt
     }
 
     public List<ProjectTask> findByProjectId(Long projectId) {
+        validationUtils.checkNotNull(projectId, "projectId không được null");
+        validationUtils.checkExists(projectId, projectRepository, "Không tìm thấy dự án: " + projectId);
         return projectTaskRepository.findByProject_Id(projectId);
     }
 
@@ -117,10 +122,8 @@ public class ProjectTaskService implements DtoMapping<ProjectTask, ProjectTaskDt
             return;
         }
         // assignee = người tạo TradePost (chính là user hiện tại)
-        User user = userRepository.findById(username).orElse(null);
-        if (user != null) {
-            task.setAssignee(user);
-        }
+        User user = validationUtils.checkExists(username, userRepository, "Không tìm thấy người dùng: " + username);
+        task.setAssignee(user);
         task.setStatus(ProjectTaskStatus.PROCESSING);
         if (task.getStartDate() == null) {
             task.setStartDate(new Date());
@@ -134,6 +137,7 @@ public class ProjectTaskService implements DtoMapping<ProjectTask, ProjectTaskDt
      */
     @Transactional
     public List<ProjectTrackingDto> getTracking(Principal principal) {
+        validationUtils.checkPrincipal(principal);
         String username = principal.getName();
         return projectMemberRepository.findByUser_Username(username).stream()
                 .map(ProjectMember::getProject)
@@ -145,10 +149,8 @@ public class ProjectTaskService implements DtoMapping<ProjectTask, ProjectTaskDt
     /** Trả về tiến độ của MỘT dự án theo projectId (user phải là thành viên/chủ sở hữu). */
     @Transactional
     public ProjectTrackingDto getTrackingByProject(Long projectId, Principal principal) {
-        Project project = projectRepository.findById(projectId).orElse(null);
-        if (project == null) {
-            throw new IllegalArgumentException("Project not found: " + projectId);
-        }
+        validationUtils.checkPrincipal(principal);
+        Project project = validationUtils.checkExists(projectId, projectRepository, "Không tìm thấy dự án: " + projectId);
         projectMemberRepository.findByProject_IdAndUser_Username(projectId, principal.getName())
                 .orElseThrow(() -> new IllegalArgumentException("Bạn không phải thành viên của dự án này"));
         return buildTrackingDto(project, principal.getName());
@@ -170,11 +172,13 @@ public class ProjectTaskService implements DtoMapping<ProjectTask, ProjectTaskDt
 
     private ProjectTaskDto toDtoWithTradePost(ProjectTask task) {
         ProjectTaskDto dto = toDto(task);
-        TradePost post = tradePostRepository.findByProjectTask_Id(task.getId()).orElse(null);
-        if (post != null) {
-            dto.setTradePostId(post.getId());
-            dto.setTradePostTitle(post.getTitle());
-        }
+        List<TradePost> posts = tradePostRepository.findByProjectTask_IdOrderByIdDesc(task.getId());
+        dto.setTradePostIds(posts.stream()
+                .map(TradePost::getId)
+                .toList());
+        dto.setTradePostTitles(posts.stream()
+                .map(TradePost::getTitle)
+                .collect(Collectors.toList()));
         return dto;
     }
 
@@ -182,6 +186,14 @@ public class ProjectTaskService implements DtoMapping<ProjectTask, ProjectTaskDt
     public ProjectTaskDto getTaskDto(Long id) {
         ProjectTask task = findById(id);
         return task == null ? null : toDtoWithTradePost(task);
+    }
+
+    @Transactional
+    public ProjectTaskDto getTaskDto(Long id, Principal principal) {
+        validationUtils.checkPrincipal(principal);
+        ProjectTask task = validationUtils.checkExists(id, projectTaskRepository, "Không tìm thấy công việc: " + id);
+        validationUtils.checkProjectMember(task.getProject(), principal, "Bạn không phải thành viên của dự án này");
+        return toDtoWithTradePost(task);
     }
 
     /**
@@ -208,10 +220,20 @@ public class ProjectTaskService implements DtoMapping<ProjectTask, ProjectTaskDt
     /** Cập nhật trạng thái task, chỉ cho phép chuyển sang trạng thái hợp lệ theo getNextStatuses. */
     @Transactional
     public ProjectTaskDto updateStatus(Long taskId, ProjectTaskStatus newStatus, Principal principal) {
+        validationUtils.checkNotNull(taskId, "taskId");
+        validationUtils.checkNotNull(newStatus, "newStatus");
+        validationUtils.checkPrincipal(principal);
+
         ProjectTask task = projectTaskRepository.findById(taskId).orElse(null);
         if (task == null) {
-            throw new IllegalArgumentException("ProjectTask not found: " + taskId);
+            throw new IllegalArgumentException("Không tìm thấy công việc: " + taskId);
         }
+
+        validationUtils.checkNotNull(task.getAssignee(), "Task chưa được giao cho người dùng nào");
+        if (!task.getAssignee().getUsername().equals(principal.getName())) {
+            throw new IllegalArgumentException("Chỉ người được giao công việc mới được cập nhật trạng thái");
+        }
+
         ProjectTaskStatus current = task.getStatus();
         List<ProjectTaskStatus> allowed = getNextStatuses(current);
         if (!allowed.contains(newStatus)) {
@@ -251,7 +273,7 @@ public class ProjectTaskService implements DtoMapping<ProjectTask, ProjectTaskDt
         }
         Project project = projectRepository.findById(dto.getProjectId()).orElse(null);
         if (project == null) {
-            throw new IllegalArgumentException("Project not found: " + dto.getProjectId());
+            throw new IllegalArgumentException("Không tìm thấy dự án: " + dto.getProjectId());
         }
         if (!isProjectOwner(project, principal.getName())) {
             throw new IllegalArgumentException("Chỉ chủ dự án mới được thêm công việc");
@@ -271,9 +293,11 @@ public class ProjectTaskService implements DtoMapping<ProjectTask, ProjectTaskDt
     /** Cập nhật công việc (chỉ chủ dự án). */
     @Transactional
     public ProjectTaskDto update(Long taskId, ProjectTaskDto dto, Principal principal) {
+        validationUtils.checkNotNull(taskId, "taskId không được null");
+        validationUtils.checkNotNull(dto, "ProjectTask DTO không được null");
         ProjectTask task = projectTaskRepository.findById(taskId).orElse(null);
         if (task == null) {
-            throw new IllegalArgumentException("ProjectTask not found: " + taskId);
+            throw new IllegalArgumentException("ProjectKhông tìm thấy công việc: " + taskId);
         }
         if (!isProjectOwner(task.getProject(), principal.getName())) {
             throw new IllegalArgumentException("Chỉ chủ dự án mới được cập nhật công việc");
@@ -294,7 +318,7 @@ public class ProjectTaskService implements DtoMapping<ProjectTask, ProjectTaskDt
     public void delete(Long taskId, Principal principal) {
         ProjectTask task = projectTaskRepository.findById(taskId).orElse(null);
         if (task == null) {
-            throw new IllegalArgumentException("ProjectTask not found: " + taskId);
+            throw new IllegalArgumentException("ProjectKhông tìm thấy công việc: " + taskId);
         }
         if (!isProjectOwner(task.getProject(), principal.getName())) {
             throw new IllegalArgumentException("Chỉ chủ dự án mới được xóa công việc");

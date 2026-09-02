@@ -59,9 +59,9 @@ function TaskDetailView() {
       setTask(res.data);
       const nsRes = await projectTasksApi.getNextStatuses(id);
       setNextStatuses(nsRes.data || []);
-      alert('Đã chuyển trạng thái sang: ' + newStatus);
+      window.__appPopup('Đã chuyển trạng thái sang: ' + newStatus, 'success');
     } catch (err) {
-      alert('Lỗi: ' + (err.response?.data?.message || err.message));
+      window.__appPopup('Lỗi: ' + (err.response?.data?.message || err.message));
     } finally {
       setSaving(null);
     }
@@ -127,16 +127,22 @@ function TaskDetailView() {
           </div>
         )}
 
-        {/* Bài đăng liên kết */}
-        {task.tradePostId && (
+        {/* Các bài đăng liên kết */}
+        {task.tradePostIds?.length > 0 && (
           <div style={{ marginBottom: '20px' }}>
-            <Link href={`/trade-post/detail?id=${task.tradePostId}`} className="btn btn-sm" style={{
-              textDecoration: 'none',
-              background: 'rgba(99,102,241,0.15)', color: 'var(--primary)',
-              border: '1px solid rgba(99,102,241,0.35)',
-            }}>
-              🔗 Xem bài đăng liên kết{task.tradePostTitle ? `: ${task.tradePostTitle}` : ''}
-            </Link>
+            {task.tradePostIds.map((tradePostId, index) => (
+              <>
+                <Link key={tradePostId} href={`/trade-post/detail?id=${tradePostId}`} className="btn btn-sm" style={{
+                  textDecoration: 'none',
+                  background: 'rgba(99,102,241,0.15)', color: 'var(--primary)',
+                  border: '1px solid rgba(99,102,241,0.35)',
+                  marginRight: '8px', marginBottom: '8px',
+                }}>
+                  🔗 {task.tradePostTitles?.[index] ? `${task.tradePostTitles[index]}` : ''}
+                </Link>
+                <br/>
+              </>
+            ))}
           </div>
         )}
 
@@ -151,7 +157,7 @@ function TaskDetailView() {
             </div>
           ) : (
             <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
-              {nextStatuses.map(ns => {
+              {task.assigneeUsername === currentUser.username && nextStatuses.map(ns => {
                 const cfg = TASK_STATUS[ns] || { label: ns, color: '#888' };
                 return (
                   <button

@@ -56,7 +56,7 @@ public class NotificationController {
             return response;
         } catch (RuntimeException e) {
             response.put("success", false);
-            response.put("error", "Error marking notification as read: " + e.getMessage());
+            response.put("error", "Lỗi khi đánh dấu thông báo đã đọc: " + e.getMessage());
             return response;
         }
     }
@@ -70,7 +70,7 @@ public class NotificationController {
             return response;
         } catch (RuntimeException e) {
             response.put("success", false);
-            response.put("error", "Error marking all notifications as read: " + e.getMessage());
+            response.put("error", "Lỗi khi đánh dấu tất cả thông báo đã đọc: " + e.getMessage());
             return response;
         }
     }

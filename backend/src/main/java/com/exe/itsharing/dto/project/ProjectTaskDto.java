@@ -1,6 +1,7 @@
 package com.exe.itsharing.dto.project;
 
 import java.util.Date;
+import java.util.List;
 
 import com.exe.itsharing.enums.entity.ProjectTaskStatus;
 import com.exe.itsharing.enums.entity.Stage;
@@ -32,7 +33,7 @@ public class ProjectTaskDto {
     private String statusString;
     private String stageString;
 
-    // Bài đăng (TradePost) đang theo dõi task này (nếu có)
-    private Long tradePostId;
-    private String tradePostTitle;
+    // Các bài đăng (TradePost) đang theo dõi task này (nếu có)
+    private List<Long> tradePostIds;
+    private List<String> tradePostTitles;
 }

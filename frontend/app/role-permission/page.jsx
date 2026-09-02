@@ -54,14 +54,18 @@ function RolePermissionView({ currentUser, loadingUser }) {
         fetchData();
         setSelectedRole('');
         setSelectedPermission('');
+        window.__appPopup('Thêm quyền thành công.', 'success');
       })
-      .catch(err => alert('Lỗi khi thêm permission: ' + (err.response?.data?.message || err.message)));
+      .catch(err => window.__appPopup('Lỗi khi thêm permission: ' + (err.response?.data?.message || err.message)));
   };
 
   const handleRemovePermission = (role, permission) => {
     rolePermissionsApi.remove(role, permission)
-      .then(() => fetchData())
-      .catch(err => alert('Lỗi khi xóa permission: ' + (err.response?.data?.message || err.message)));
+      .then(() => {
+        fetchData();
+        window.__appPopup('Xóa quyền thành công.', 'success');
+      })
+      .catch(err => window.__appPopup('Lỗi khi xóa permission: ' + (err.response?.data?.message || err.message)));
   };
 
   if (loadingUser) {

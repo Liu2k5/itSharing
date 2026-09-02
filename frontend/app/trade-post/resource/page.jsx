@@ -78,7 +78,7 @@ function ResourceView({ currentUser, addNotification, loadingUser }) {
   const handleUploadResource = async (e) => {
     e.preventDefault();
     if (!selectedFile) {
-      alert('Vui lòng chọn tệp tài nguyên để tải lên.');
+      window.__appPopup('Vui lòng chọn tệp tài nguyên để tải lên.');
       return;
     }
     setUploading(true);
@@ -121,7 +121,7 @@ function ResourceView({ currentUser, addNotification, loadingUser }) {
       setOfferProjectTaskId(null);
       setShowUploadForm(false);
     } catch (err) {
-      alert("Lỗi khi đăng tài nguyên: " + (err.response?.data?.message || err.message));
+      window.__appPopup("Lỗi khi đăng tài nguyên: " + (err.response?.data?.message || err.message));
     } finally {
       setUploading(false);
     }
@@ -131,8 +131,8 @@ function ResourceView({ currentUser, addNotification, loadingUser }) {
     e.preventDefault();
     const cost = parseInt(reqReward);
 
-    if (currentUser.bucket < cost) {
-      alert(`Số dư điểm không đủ! Bạn cần ${cost} điểm để đặt phần thưởng nhưng chỉ có ${currentUser.bucket} điểm.`);
+    if (currentUser.budget < cost) {
+      window.__appPopup(`Số dư điểm không đủ! Bạn cần ${cost} điểm để đặt phần thưởng nhưng chỉ có ${currentUser.budget} điểm.`);
       return;
     }
 
@@ -166,15 +166,15 @@ function ResourceView({ currentUser, addNotification, loadingUser }) {
       setShowRequestForm(false);
     })
     .catch(err => {
-      alert("Lỗi khi tạo yêu cầu tài nguyên: " + (err.response?.data?.message || err.message));
+      window.__appPopup("Lỗi khi tạo yêu cầu tài nguyên: " + (err.response?.data?.message || err.message));
     });
   };
 
   const handleDownloadResource = async (res) => {
     const isOwner = res.username === currentUser.username;
 
-    if (!isOwner && currentUser.bucket < res.price) {
-      alert(`Không đủ điểm! Tải tài nguyên này cần ${res.price} điểm nhưng bạn chỉ có ${currentUser.bucket} điểm.`);
+    if (!isOwner && currentUser.budget < res.price) {
+      window.__appPopup(`Không đủ điểm! Tải tài nguyên này cần ${res.price} điểm nhưng bạn chỉ có ${currentUser.budget} điểm.`);
       return;
     }
 
@@ -200,7 +200,7 @@ function ResourceView({ currentUser, addNotification, loadingUser }) {
         document.body.removeChild(a);
         URL.revokeObjectURL(url);
       } catch (err) {
-        alert('Lỗi khi tải tệp: ' + (err.response?.data?.message || err.message));
+        window.__appPopup('Lỗi khi tải tệp: ' + (err.response?.data?.message || err.message));
       }
 
       if (!isOwner) {
@@ -213,7 +213,7 @@ function ResourceView({ currentUser, addNotification, loadingUser }) {
       }
       handleFetchOffers();
     } catch (err) {
-      alert("Lỗi khi tải tài nguyên: " + (err.response?.data?.message || err.message));
+      window.__appPopup("Lỗi khi tải tài nguyên: " + (err.response?.data?.message || err.message));
     };
   };
 
@@ -228,10 +228,10 @@ function ResourceView({ currentUser, addNotification, loadingUser }) {
     })
     .then(() => {
       handleFetchRequests();
-      alert("Gửi tài nguyên thành công! Tác giả yêu cầu sẽ liên hệ lại với bạn sau khi kiểm tra.");
+      window.__appPopup("Gửi tài nguyên thành công! Tác giả yêu cầu sẽ liên hệ lại với bạn sau khi kiểm tra.", 'success');
     })
     .catch(err => {
-      alert("Lỗi khi nộp tài nguyên: " + (err.response?.data?.message || err.message));
+      window.__appPopup("Lỗi khi nộp tài nguyên: " + (err.response?.data?.message || err.message));
     });
   };
 
@@ -368,7 +368,7 @@ function ResourceView({ currentUser, addNotification, loadingUser }) {
                 <strong style={{ fontSize: '1.2rem', color: 'var(--secondary)' }}>{reqReward} Pts</strong>
               </div>
               <div style={{ fontSize: '0.85rem', color: 'var(--text-muted)' }}>
-                Số dư hiện tại của bạn: <span style={{ color: 'var(--text-primary)' }}>{currentUser.bucket} Pts</span>
+                Số dư hiện tại của bạn: <span style={{ color: 'var(--text-primary)' }}>{currentUser.budget} Pts</span>
               </div>
             </div>
 
@@ -584,17 +584,7 @@ function ResourceView({ currentUser, addNotification, loadingUser }) {
 
                   {/* Action buttons row */}
                   {currentUser && (
-                    <>
-                      <div style={{ display: 'flex', gap: '8px' }}>
-                        {isOwner ? (
-                          <button className="btn btn-outline btn-sm" style={{ flex: 1 }} disabled>Quản lý</button>
-                        ) : (
-                          <button className="btn btn-secondary btn-sm" style={{ flex: 1 }} onClick={() => handleApplyRequest(req)}>Cung cấp dữ liệu</button>
-                        )}
-                        <TradePostContactButton tradePost={req} currentUser={currentUser} onActionDone={handleFetchRequests} />
-                      </div>
-                      <TradePostActions tradePost={req} currentUser={currentUser} onActionDone={handleFetchRequests} />
-                    </>
+                    <TradePostActions tradePost={req} currentUser={currentUser} onActionDone={handleFetchRequests} />
                   )}
                 </div>
               </div>

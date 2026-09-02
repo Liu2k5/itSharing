@@ -54,11 +54,17 @@ public final class ValidationUtils {
 
     /** Kiểm tra entity tồn tại qua repository */
     public <T, ID> T checkExists(ID id, JpaRepository<T, ID> repository, String message) {
+        if (id == null) {
+            throw new RuntimeException(message);
+        }
         return repository.findById(id).orElseThrow(() -> new RuntimeException(message));
     }
 
     /** Kiểm tra entity không trùng khi tạo mới */
     public <T, ID> void checkNotDuplicate(ID id, JpaRepository<T, ID> repository, String message) {
+        if (id == null) {
+            throw new RuntimeException(message);
+        }
         if (repository.existsById(id)) {
             throw new RuntimeException(message);
         }
@@ -67,7 +73,9 @@ public final class ValidationUtils {
     public boolean isTradePostOwner(TradePost tradePost, Principal principal) {
         checkNotNull(tradePost, "TradePost not found");
         checkPrincipal(principal);
-        return tradePost.getUser().getUsername().equals(principal.getName());
+        return tradePost.getUser() != null
+            && tradePost.getUser().getUsername() != null
+            && tradePost.getUser().getUsername().equals(principal.getName());
     }
 
     /** Kiểm tra quyền sở hữu */
@@ -84,9 +92,16 @@ public final class ValidationUtils {
         checkPrincipal(principal);
         ProjectMember projectMember = projectMemberRepository.findByProject_IdAndUser_Username(project.getId(), principal.getName())
                 .orElseThrow(() -> new RuntimeException(message));
-        if (!projectMember.getIsOwner()) {
+        if (!Boolean.TRUE.equals(projectMember.getIsOwner())) {
             throw new RuntimeException(message);
         }
+    }
+
+    public void checkProjectMember(Project project, Principal principal, String message) {
+        checkNotNull(project, "Project not found");
+        checkPrincipal(principal);
+        projectMemberRepository.findByProject_IdAndUser_Username(project.getId(), principal.getName())
+                .orElseThrow(() -> new RuntimeException(message));
     }
 
     public boolean isAdminOrModerator(String username) {
@@ -96,12 +111,17 @@ public final class ValidationUtils {
     }
 
     public boolean hasMoreInteractions(Long tradePostId) {
+        checkNotNull(tradePostId, "TradePost ID must not be null");
         TradePost tradePost = tradePostRepository.findById(tradePostId).orElseThrow(() -> new RuntimeException("TradePost not found: " + tradePostId));
         checkNotNull(tradePost, "TradePost not found");
+        if (tradePost.getApplicationLimit() == null || tradePost.getApplicationLimit() < 0) {
+            throw new RuntimeException("TradePost application limit is invalid");
+        }
         return countValidTrades(tradePostId) < tradePost.getApplicationLimit();
     }
 
     public int countValidTrades(Long tradePostId) {
+        checkNotNull(tradePostId, "TradePost ID must not be null");
         TradePost tradePost = tradePostRepository.findById(tradePostId).orElseThrow(() -> new RuntimeException("TradePost not found: " + tradePostId));
         checkNotNull(tradePost, "TradePost not found");
         List<Trade> validTrades = tradeRepository.findByTradePost_Id(tradePostId).stream()
@@ -113,6 +133,12 @@ public final class ValidationUtils {
     public void checkUrl(String website, String errorMessage) {
         if (website == null || !website.matches("^(https?://)?([\\da-z\\.-]+)\\.([a-z\\.]{2,6})([\\w \\.-]*)*[/]?.*$")) {
             throw new RuntimeException(errorMessage);
+        }
+    }
+
+    public void checkPositive(Number value, String message) {
+        if (value == null || value.doubleValue() <= 0) {
+            throw new RuntimeException(message);
         }
     }
 }

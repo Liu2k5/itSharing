@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
+import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import AppShell, { useAppShell } from '../../AppShell';
 import { tradePostsApi, tradesApi, applicationsApi, evidenceApi, tasksApi, resourcesApi } from '../../../src/api';
@@ -104,6 +105,18 @@ function DetailView() {
         {/* Project info */}
         <RelatedProject tradePost={tradePost} expandable />
 
+        {tradePost.projectTaskId && currentUser.username === tradePost.username && (
+          <div style={{ marginTop: '12px' }}>
+            <Link
+              href={`/project-task/${tradePost.projectTaskId}`}
+              className="btn btn-outline btn-sm"
+              style={{ textDecoration: 'none' }}
+            >
+              Xem chi tiết ProjectTask
+            </Link>
+          </div>
+        )}
+
         {/* Progress bar */}
         <div style={{ marginTop: '16px' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.85rem', color: 'var(--text-muted)', marginBottom: '4px' }}>
@@ -185,7 +198,7 @@ function ParticipantCard({ participant, tradePostId, tradePostUsername, currentU
       await applicationsApi.approve(`${participant.username}_${tradePostId}`, participant.tradeId, true);
       onRefresh();
     } catch (err) {
-      alert('Lỗi: ' + (err.response?.data?.message || err.message));
+      window.__appPopup('Lỗi: ' + (err.response?.data?.message || err.message));
     } finally {
       setActionLoading(null);
     }
@@ -200,7 +213,7 @@ function ParticipantCard({ participant, tradePostId, tradePostUsername, currentU
       await applicationsApi.approve(`${participant.username}_${tradePostId}`, participant.tradeId, false, rejectedReason.trim());
       onRefresh();
     } catch (err) {
-      alert('Lỗi: ' + (err.response?.data?.message || err.message));
+      window.__appPopup('Lỗi: ' + (err.response?.data?.message || err.message));
     } finally {
       setActionLoading(null);
     }
@@ -213,7 +226,7 @@ function ParticipantCard({ participant, tradePostId, tradePostUsername, currentU
       await tasksApi.approve(taskId, participant.tradeId, true);
       onRefresh();
     } catch (err) {
-      alert('Lỗi: ' + (err.response?.data?.message || err.message));
+      window.__appPopup('Lỗi: ' + (err.response?.data?.message || err.message));
     } finally {
       setActionLoading(null);
     }
@@ -232,7 +245,7 @@ function ParticipantCard({ participant, tradePostId, tradePostUsername, currentU
       document.body.removeChild(a);
       URL.revokeObjectURL(url);
     } catch (err) {
-      alert('Lỗi khi tải tệp: ' + (err.response?.data?.message || err.message));
+      window.__appPopup('Lỗi khi tải tệp: ' + (err.response?.data?.message || err.message));
     }
   };
 
@@ -243,7 +256,7 @@ function ParticipantCard({ participant, tradePostId, tradePostUsername, currentU
       await evidenceApi.approve(evidenceId, participant.tradeId, true);
       onRefresh();
     } catch (err) {
-      alert('Lỗi: ' + (err.response?.data?.message || err.message));
+      window.__appPopup('Lỗi: ' + (err.response?.data?.message || err.message));
     } finally {
       setActionLoading(null);
     }

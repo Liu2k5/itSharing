@@ -59,7 +59,7 @@ public class ReviewService implements DtoMapping<Review, ReviewDto> {
 
     @Transactional
     public ReviewDto create(Long postId, ReviewDto reviewDto, Principal principal) {
-        validationUtils.checkPrincipal(principal, "User must be authenticated to create a review.");
+        validationUtils.checkPrincipal(principal, "Người dùng phải đăng nhập để tạo đánh giá.");
         validationUtils.checkNotNull(reviewDto, "Review data mustnt be null.");
         Review review = toEntity(reviewDto);
         reviewRepository.save(review);

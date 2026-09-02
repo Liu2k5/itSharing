@@ -39,7 +39,7 @@ export default function TradePostContactButton({ tradePost, currentUser, onActio
       // Mở ngay cuộc trò chuyện vừa tạo
       window.open(`/conversation?id=${newConversationId}`, '_blank');
     } catch (err) {
-      alert('Lỗi khi tạo cuộc trò chuyện: ' + (err.response?.data?.message || err.message));
+      window.__appPopup('Lỗi khi tạo cuộc trò chuyện: ' + (err.response?.data?.message || err.message));
     } finally {
       setLoading(false);
     }
@@ -52,7 +52,7 @@ export default function TradePostContactButton({ tradePost, currentUser, onActio
       await tradePostsApi.disconnectConversation(tradePost.id);
       if (onActionDone) onActionDone(null);
     } catch (err) {
-      alert('Lỗi khi gỡ liên kết: ' + (err.response?.data?.message || err.message));
+      window.__appPopup('Lỗi khi gỡ liên kết: ' + (err.response?.data?.message || err.message));
     } finally {
       setLoading(false);
     }

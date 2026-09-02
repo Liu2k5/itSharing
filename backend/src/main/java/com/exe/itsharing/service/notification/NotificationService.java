@@ -159,7 +159,7 @@ public class NotificationService implements DtoMapping<Notification, Notificatio
     public Notification create(String username, String content, String url, String relatedId) {
         User user = userService.findById(username);
         if (user == null) {
-            throw new IllegalArgumentException("User not found: " + username);
+            throw new IllegalArgumentException("Không tìm thấy người dùng: " + username);
         }
         NotificationUrl notifUrl = NotificationUrl.HOME;
         if (url != null) {
@@ -182,19 +182,19 @@ public class NotificationService implements DtoMapping<Notification, Notificatio
     }
 
     private void checkUser(Principal principal) {
-        validationUtils.checkPrincipal(principal, "User not authenticated");
+        validationUtils.checkPrincipal(principal, "Người dùng chưa đăng nhập");
         if (userService.existsByUsername(principal.getName()) == null) {
-            throw new RuntimeException("User not found");
+            throw new RuntimeException("Không tìm thấy người dùng");
         }
     }
 
     @Transactional
     public void markAsRead(Principal principal, Long id) throws RuntimeException {
-        validationUtils.checkPrincipal(principal, "User not authenticated");
+        validationUtils.checkPrincipal(principal, "Người dùng chưa đăng nhập");
         Notification notification = validationUtils.checkExists(
                 id,
                 notificationRepository,
-                "Notification not found"
+                "Không tìm thấy thông báo"
         );
         notification.setIsRead(true);
         notificationRepository.save(notification);

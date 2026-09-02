@@ -92,7 +92,7 @@ function Introduction() {
                     <FeatureRow
                         icon="📋"
                         title="Khảo sát"
-                        desc="Tạo và tham gia các khảo sát nghiên cứu. Người tạo khảo sát thu thập dữ liệu phục vụ đồ án, luận văn; người tham gia nhận điểm thưởng (bucket) cho mỗi khảo sát hoàn thành."
+                        desc="Tạo và tham gia các khảo sát nghiên cứu. Người tạo khảo sát thu thập dữ liệu phục vụ đồ án, luận văn; người tham gia nhận điểm thưởng (budget) cho mỗi khảo sát hoàn thành."
                         color="#06b6d4"
                     />
                     <FeatureRow
@@ -145,7 +145,7 @@ function Introduction() {
                 <div style={{ maxWidth: '1000px', margin: '0 auto' }}>
                     <div style={{ textAlign: 'center', marginBottom: '40px' }}>
                         <h2 style={{ fontSize: '2.5rem', fontWeight: '700' }}>🔄 Các loại bài đăng trao đổi dịch vụ</h2>
-                        <p style={{ color: 'var(--text-secondary)', marginTop: '10px' }}>Hệ thống trao đổi dịch vụ vận hành theo quy trình rõ ràng với điểm thưởng (bucket).</p>
+                        <p style={{ color: 'var(--text-secondary)', marginTop: '10px' }}>Hệ thống trao đổi dịch vụ vận hành theo quy trình rõ ràng với điểm thưởng (budget).</p>
                     </div>
 
                     <div className="glass-panel" style={{ padding: '30px' }}>
@@ -186,7 +186,7 @@ function Introduction() {
                                 <div style={{ fontSize: '0.95rem', color: 'var(--text-secondary)', lineHeight: '1.7' }}>
                                     Đăng bài → Người khác gửi ứng tuyển → Chủ bài duyệt và tạo giao dịch → Thực hiện công việc theo các bước
                                     (nộp nhiệm vụ / bằng chứng) → Chủ bài nghiệm thu → Hoàn tất và thanh toán điểm thưởng.
-                                    <br />Một khoản điểm giữ (keep bucket) được tạm khóa khi bắt đầu giao dịch nhằm đảm bảo quyền lợi hai bên và được giải phóng khi giao dịch hoàn tất.
+                                    <br />Một khoản điểm giữ (keep budget) được tạm khóa khi bắt đầu giao dịch nhằm đảm bảo quyền lợi hai bên và được giải phóng khi giao dịch hoàn tất.
                                 </div>
                             </div>
                         </div>

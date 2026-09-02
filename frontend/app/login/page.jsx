@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import Link from "next/link";
 import { authApi } from "../../src/api";
 
 export default function Login() {
@@ -180,6 +181,12 @@ export default function Login() {
                 e.target.style.boxShadow = "none";
               }}
             />
+          </div>
+
+          <div style={{ textAlign: "right", marginTop: "-16px", marginBottom: "24px" }}>
+            <Link href="/forgot-password" style={{ color: "var(--primary)", fontSize: "0.85rem", fontWeight: 600 }}>
+              Quên mật khẩu?
+            </Link>
           </div>
 
           <button

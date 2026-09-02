@@ -3,7 +3,7 @@
 import React, { useState, useEffect } from 'react';
 import AppShell, { useAppShell } from '../AppShell';
 import { userProfileApi, categorySkillsApi, resourcesApi } from '../../src/api';
-import { avatarUrl, bannerUrl } from '../../src/imageUrls';
+import { avatarSrc, bannerSrc, PLACEHOLDER_AVATAR, PLACEHOLDER_BANNER } from '../../src/imageUrls';
 
 export default function SettingsPage() {
   return (
@@ -88,7 +88,7 @@ function SettingsView({ currentUser, loadingUser }) {
 function ProfileSection({ currentUser }) {
   const [form, setForm] = useState({
     fullname: '',
-    citizenId: '',
+    email: '',
     avatar: null,   // ResourceDto hiện tại
     banner: null,   // ResourceDto hiện tại
   });
@@ -103,7 +103,7 @@ function ProfileSection({ currentUser }) {
     if (currentUser) {
       setForm({
         fullname: currentUser.fullname || '',
-        citizenId: currentUser.citizenId || '',
+        email: currentUser.email || '',
         avatar: currentUser.avatar || null,
         banner: currentUser.banner || null,
       });
@@ -138,7 +138,7 @@ function ProfileSection({ currentUser }) {
     try {
       const payload = {
         fullname: form.fullname,
-        citizenId: form.citizenId,
+        email: form.email,
       };
       // Upload ảnh mới nếu người dùng đã chọn tệp
       if (avatarFile) {
@@ -179,10 +179,10 @@ function ProfileSection({ currentUser }) {
         {/* Avatar upload */}
         <div style={{ display: 'flex', alignItems: 'center', gap: '20px' }}>
           <img
-            src={avatarPreview || avatarUrl(currentUser?.username) || 'https://via.placeholder.com/80'}
+            src={avatarPreview || avatarSrc(currentUser?.username, !!currentUser?.avatar?.id)}
             alt="Avatar"
             style={{ width: '72px', height: '72px', borderRadius: '50%', objectFit: 'cover', border: '2px solid var(--border-subtle)' }}
-            onError={e => { e.target.src = 'https://via.placeholder.com/80'; }}
+            onError={e => { e.target.src = PLACEHOLDER_AVATAR; }}
           />
           <div style={{ flex: 1 }}>
             <label style={{ display: 'block', fontSize: '0.85rem', color: 'var(--text-secondary)', marginBottom: '6px' }}>Ảnh đại diện</label>
@@ -210,10 +210,10 @@ function ProfileSection({ currentUser }) {
             display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '0.7rem', color: 'var(--text-muted)',
           }}>
             <img
-              src={bannerPreview || bannerUrl(currentUser?.username)}
+              src={bannerPreview || bannerSrc(currentUser?.username, !!currentUser?.banner?.id)}
               alt="Banner"
               style={{ width: '100%', height: '100%', objectFit: 'cover' }}
-              onError={e => { e.target.style.display = 'none'; }}
+              onError={e => { e.target.src = PLACEHOLDER_BANNER; }}
             />
           </div>
           <div style={{ flex: 1 }}>
@@ -256,7 +256,7 @@ function ProfileSection({ currentUser }) {
             <label style={{ display: 'block', fontSize: '0.85rem', color: 'var(--text-secondary)', marginBottom: '6px' }}>Email</label>
             <input
               disabled
-              style={{ width: '100%', padding: '10px 14px', borderRadius: '10px', border: '1px solid var(--border-subtle)', background: 'rgba(255,255,255,0.03)', color: 'var(--text-primary)', fontSize: '0.9rem' }}
+              style={{ width: '100%', padding: '10px 14px', borderRadius: '10px', border: '1px solid var(--border-subtle)', background: 'rgba(255,255,255,0.03)', color: 'var(--text-muted)', fontSize: '0.9rem' }}
               value={form.email}
                 // onChange={e => setForm({ ...form, email: e.target.value })}
                 // placeholder="Nhập email"
@@ -267,7 +267,7 @@ function ProfileSection({ currentUser }) {
             <input
               disabled
               style={{ width: '100%', padding: '10px 14px', borderRadius: '10px', border: '1px solid var(--border-subtle)', background: 'rgba(255,255,255,0.03)', color: 'var(--text-muted)', fontSize: '0.9rem', opacity: 0.6 }}
-              value={currentUser?.bucket?.toLocaleString() + ' Pts' || ''}
+              value={currentUser?.budget?.toLocaleString() + ' Pts' || ''}
             />
           </div>
         </div>

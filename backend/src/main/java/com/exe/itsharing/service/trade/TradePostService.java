@@ -401,25 +401,25 @@ public class TradePostService implements DtoMapping<TradePost, TradePostDto> {
     @Transactional
     public TradePostDto create(TradePostDto tradePostDto, Principal principal) {
         validationUtils.checkPrincipal(principal);
-        validationUtils.checkNotNull(tradePostDto, "TradePost DTO must not be null");
-        validationUtils.checkNotNull(tradePostDto.getPostType(), "TradePost postType must not be null");
-        validationUtils.checkNotNull(tradePostDto.getTradeType(), "TradePost tradeType must not be null");
+        validationUtils.checkNotNull(tradePostDto, "Dữ liệu bài đăng không được để trống");
+        validationUtils.checkNotNull(tradePostDto.getPostType(), "Loại bài đăng không được để trống");
+        validationUtils.checkNotNull(tradePostDto.getTradeType(), "Loại giao dịch không được để trống");
         if (tradePostDto.getUrl() != null || tradePostDto.getResultUrl() != null) {
-            validationUtils.checkUrl(tradePostDto.getUrl(), "Invalid URL");
-            validationUtils.checkUrl(tradePostDto.getResultUrl(), "Invalid URL");
+            validationUtils.checkUrl(tradePostDto.getUrl(), "Đường dẫn URL không hợp lệ");
+            validationUtils.checkUrl(tradePostDto.getResultUrl(), "Đường dẫn URL không hợp lệ");
         }
 
         if (tradePostDto.getPrice() == null) {
-            throw new IllegalArgumentException("Chi phi khong duoc de trong");
+            throw new IllegalArgumentException("Chi phí không được để trống");
         }
         if (tradePostDto.getPrice() <= 0) {
-            throw new IllegalArgumentException("Chi phi la so nguyen duong");
+            throw new IllegalArgumentException("Chi phí phải là số nguyên dương");
         }
         if (tradePostDto.getApplicationLimit() == null) {
-            throw new IllegalArgumentException("Gioi han tham gia khong duoc de trong");
+            throw new IllegalArgumentException("Giới hạn tham gia không được để trống");
         }
         if (tradePostDto.getApplicationLimit() <= 0) {
-            throw new IllegalArgumentException("Gioi han tham gia la so nguyen duong");
+            throw new IllegalArgumentException("Giới hạn tham gia phải là số nguyên dương");
         }
         User user = userService.findById(principal.getName());
         Long budget = user.getBudget();
@@ -427,7 +427,7 @@ public class TradePostService implements DtoMapping<TradePost, TradePostDto> {
         Long requiredBudget = tradePostDto.getPrice() * tradePostDto.getApplicationLimit();
 
         if ((budget - keptBudget) < requiredBudget) {
-            throw new IllegalArgumentException("Ngan sach con lai khong du, kha dung: " + (budget - keptBudget) + ", yeu cau: " + requiredBudget);
+            throw new IllegalArgumentException("Kinh phí còn lại không đủ, kha dung: " + (budget - keptBudget) + ", yeu cau: " + requiredBudget);
         }
 
         try {
@@ -442,7 +442,7 @@ public class TradePostService implements DtoMapping<TradePost, TradePostDto> {
             // Gắn ProjectTask: assignee = người tạo TradePost, status = PROCESSING
             projectTaskService.assignToCreator(tradePostDto.getProjectTaskId(), principal.getName());
         } catch (Exception e) {
-            throw new RuntimeException("Loi khi tao bai dang: " + e.getMessage());
+            throw new RuntimeException("Lỗi khi tạo bài đăng: " + e.getMessage());
         }
         return tradePostDto;
     }
@@ -494,7 +494,7 @@ public class TradePostService implements DtoMapping<TradePost, TradePostDto> {
     public TradePostDetailDto getDetail(Long tradePostId, Principal principal) {
         validationUtils.checkPrincipal(principal);
         String currentUsername = principal.getName();
-        TradePost post = validationUtils.checkExists(tradePostId, tradePostRepository, "TradePost not found: " + tradePostId);
+        TradePost post = validationUtils.checkExists(tradePostId, tradePostRepository, "Không tìm thấy bài đăng: " + tradePostId);
         TradePostDto postDto = toDto(post);
         String postOwnerUsername = post.getUser().getUsername();
         boolean isOwner = postOwnerUsername.equals(currentUsername);
@@ -586,11 +586,12 @@ public class TradePostService implements DtoMapping<TradePost, TradePostDto> {
     }
 
     @Transactional
-    public Conversation connectConversation(Long tradePostId, Long conversationId) {
+    public Conversation connectConversation(Long tradePostId, Long conversationId, Principal principal) {
         TradePost tradePost = validationUtils.checkExists(
-                tradePostId, tradePostRepository, "TradePost not found: " + tradePostId);
+                tradePostId, tradePostRepository, "Không tìm thấy bài đăng: " + tradePostId);
+        validationUtils.checkTradePostOwner(tradePost, principal, "Chỉ chủ bài đăng mới được liên kết cuộc trò chuyện");
         Conversation conversation = validationUtils.checkExists(
-                conversationId, conversationRepository, "Conversation not found: " + conversationId);
+                conversationId, conversationRepository, "Không tìm thấy cuộc trò chuyện: " + conversationId);
         List<ConversationParticipant> conversationParticipants = conversationParticipantRepository.findByConversation_Id(conversation.getId());
         List<User> participants = conversationParticipants.stream()
                 .map(ConversationParticipant::getUser)
@@ -608,9 +609,14 @@ public class TradePostService implements DtoMapping<TradePost, TradePostDto> {
     }
 
     @Transactional
-    public void disconnectConversation(Long tradePostId) {
+    public void disconnectConversation(Long tradePostId, Principal principal) {
+        validationUtils.checkPrincipal(principal);
         TradePost tradePost = validationUtils.checkExists(
-                tradePostId, tradePostRepository, "TradePost not found: " + tradePostId);
+                tradePostId, tradePostRepository, "Không tìm thấy bài đăng: " + tradePostId);
+        if (!validationUtils.isTradePostOwner(tradePost, principal)
+                && !validationUtils.isAdminOrModerator(principal.getName())) {
+            throw new IllegalStateException("Bạn không có quyền gỡ liên kết cuộc trò chuyện của bài đăng");
+        }
         tradePost.setConversation(null);
         tradePostRepository.save(tradePost);
     }
@@ -619,11 +625,11 @@ public class TradePostService implements DtoMapping<TradePost, TradePostDto> {
     public Resource downloadAttachment(Long tradePostId, Principal principal) {
         validationUtils.checkPrincipal(principal);
         TradePost tradePost = validationUtils.checkExists(
-                tradePostId, tradePostRepository, "TradePost not found: " + tradePostId);
+                tradePostId, tradePostRepository, "Không tìm thấy bài đăng: " + tradePostId);
         if (tradePost.getPostType() != TradePostType.OFFER || tradePost.getType() != TradeType.RESOURCE) {
-            throw new IllegalStateException("TradePost #" + tradePostId + " is not an OFFER of type RESOURCE. Cannot download attachment.");
+            throw new IllegalStateException("Bài đăng #" + tradePostId + " không phải là tài nguyên được cung cấp nên không thể tải tệp.");
         }
-        validationUtils.checkNotNull(tradePost.getResource(), "TradePost #" + tradePostId + " has no attachment to download.");
+        validationUtils.checkNotNull(tradePost.getResource(), "Bài đăng #" + tradePostId + " không có tệp đính kèm để tải.");
 
         String postUser = tradePost.getUser().getUsername();
         String principalUsername = principal.getName();
@@ -635,7 +641,7 @@ public class TradePostService implements DtoMapping<TradePost, TradePostDto> {
             !toUsername.equals(principal.getName()) &&
             !validationUtils.isAdminOrModerator(principal.getName())
         ) {
-            throw new RuntimeException("User " + principal.getName() + " is not authorized to download attachment for TradePost #" + tradePostId);
+            throw new RuntimeException("Người dùng không có quyền tải tệp đính kèm của bài đăng #" + tradePostId);
         }
         
         try {
@@ -648,7 +654,7 @@ public class TradePostService implements DtoMapping<TradePost, TradePostDto> {
                 // neu trade chua co -> tao moi trade (kèm ký quỹ cho OFFER)
                 if (trade == null) {
                     if (!validationUtils.hasMoreInteractions(tradePostId)) {
-                        throw new RuntimeException("TradePost #" + tradePostId + " has reached its application limit (" + tradePost.getApplicationLimit() + "). Cannot download attachment.");
+                        throw new RuntimeException("Bài đăng #" + tradePostId + " đã đạt giới hạn tương tác (" + tradePost.getApplicationLimit() + "), không thể tải tệp.");
                     }
 
                     trade = tradeService.createIfYetAndReturn(tradePostId, principal);
@@ -670,7 +676,7 @@ public class TradePostService implements DtoMapping<TradePost, TradePostDto> {
             return tradePost.getResource();
             
         } catch (Exception e) {
-            throw new RuntimeException("Error during attachment download for TradePost #" + tradePostId + ": " + e.getMessage(), e);
+            throw new RuntimeException("Lỗi khi tải tệp đính kèm của bài đăng #" + tradePostId + ": " + e.getMessage(), e);
         }
     }
 
@@ -678,10 +684,10 @@ public class TradePostService implements DtoMapping<TradePost, TradePostDto> {
     public void closeTradePost(Long tradePostId, Principal principal) {
         validationUtils.checkPrincipal(principal);
         TradePost tradePost = validationUtils.checkExists(
-                tradePostId, tradePostRepository, "TradePost not found: " + tradePostId);
+                tradePostId, tradePostRepository, "Không tìm thấy bài đăng: " + tradePostId);
         if (!validationUtils.isTradePostOwner(tradePost, principal) &&
             !validationUtils.isAdminOrModerator(principal.getName())) {
-            throw new IllegalStateException("User " + principal.getName() + " is not authorized to close TradePost #" + tradePostId);
+            throw new IllegalStateException("Người dùng không có quyền đóng bài đăng #" + tradePostId);
         }
         try {
             // hoàn lại kí quỹ cho bài đăng REQUEST chưa giao dịch
@@ -689,7 +695,7 @@ public class TradePostService implements DtoMapping<TradePost, TradePostDto> {
             tradePost.setClosed(true);
             tradePostRepository.save(tradePost);
         } catch (Exception e) {
-            throw new RuntimeException("Error closing TradePost #" + tradePostId + ": " + e.getMessage(), e);
+            throw new RuntimeException("Lỗi khi đóng bài đăng #" + tradePostId + ": " + e.getMessage(), e);
         }
     }
 

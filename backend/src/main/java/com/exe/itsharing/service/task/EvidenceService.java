@@ -86,10 +86,14 @@ public class EvidenceService implements DtoMapping<Evidence, EvidenceDto> {
     @Transactional
     public void send(Long tradePostId, Long tradeId, EvidenceDto evidenceDto, Principal principal) {
         validationUtils.checkPrincipal(principal);
+        validationUtils.checkExists(tradePostId, tradePostRepository, "Không tìm thấy bài đăng: " + tradePostId);
+        if (tradeId != null) {
+            validationUtils.checkExists(tradeId, tradeRepository, "Không tìm thấy giao dịch: " + tradeId);
+        }
         validationUtils.checkNotNull(evidenceDto, "EvidenceDto không được null");
         // truong hop trade chua co, kiem tra xem co vuot qua gioi han ung tuyen hay khong
         if (tradeId == null && !validationUtils.hasMoreInteractions(tradePostId)) {
-            throw new IllegalArgumentException("Trade post has reached its application limit.");
+            throw new IllegalArgumentException("Bài đăng đã đạt giới hạn lượt tương tác.");
         }
 
         TradeBusinessAction sendEvidenceAction = TradeBusinessAction.SEND_EVIDENCE;
@@ -119,18 +123,24 @@ public class EvidenceService implements DtoMapping<Evidence, EvidenceDto> {
             );
             
         } catch (Exception e) {
-            throw new RuntimeException("Loi khi luu Evidence: " + e.getMessage(), e);
+            throw new RuntimeException("Lỗi khi lưu bằng chứng: " + e.getMessage(), e);
         }
     }
 
     @Transactional
     public void approve(Long evidenceId, Long tradeId, boolean yesOrNo, String rejectedReason, Principal principal) {
         validationUtils.checkPrincipal(principal);
-        Evidence evidence = validationUtils.checkExists(evidenceId, evidenceRepository, "Evidence not found: " + evidenceId);
+        Evidence evidence = validationUtils.checkExists(evidenceId, evidenceRepository, "Không tìm thấy bằng chứng: " + evidenceId);
+        Trade trade = validationUtils.checkNotNull(evidence.getTrade(), "Không tìm thấy giao dịch for evidence: " + evidenceId);
+        validationUtils.checkNotNull(tradeId, "Trade ID không được null");
+        validationUtils.checkExists(tradeId, tradeRepository, "Không tìm thấy giao dịch: " + tradeId);
+        if (!trade.getId().equals(tradeId)) {
+            throw new IllegalArgumentException("Giao dịch không thuộc bằng chứng này");
+        }
 
         TradeBusinessAction approveAction = TradeBusinessAction.APPROVE_EVIDENCE;
         TradeBusinessAction rejectAction = TradeBusinessAction.REJECT_EVIDENCE;
-        TradePost tradePost = evidence.getTrade().getTradePost();
+        TradePost tradePost = validationUtils.checkNotNull(trade.getTradePost(), "Không tìm thấy bài đăng");
         List<TradeBusinessAction> allowedActions = tradeService.getPermittedActions(tradePost.getId(), tradeId, principal);
         if (!allowedActions.contains(yesOrNo ? approveAction : rejectAction)) {
             throw new RuntimeException("Bạn không có quyền thực hiện hành động này");
@@ -155,12 +165,13 @@ public class EvidenceService implements DtoMapping<Evidence, EvidenceDto> {
                 principal
             );
         } catch (Exception e) {
-            throw new RuntimeException("Loi khi chap nhan/ tu choi Evidence: " + e.getMessage());
+            throw new RuntimeException("Lỗi khi chấp nhận hoặc từ chối bằng chứng: " + e.getMessage());
         }
     }
 
     public Evidence findByTradeId(Long tradeId, Principal principal) {
         validationUtils.checkPrincipal(principal);
+        validationUtils.checkExists(tradeId, tradeRepository, "Không tìm thấy giao dịch: " + tradeId);
         return evidenceRepository.findByTrade_Id(tradeId).orElse(null);
     }
 

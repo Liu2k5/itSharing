@@ -30,6 +30,7 @@ import com.exe.itsharing.service.FileStorageService;
 import com.exe.itsharing.service.resource.ResourceService;
 import com.exe.itsharing.service.skill.UserSkillService;
 import com.exe.itsharing.service.user.UserService;
+import com.exe.itsharing.util.ValidationUtils;
 
 import lombok.RequiredArgsConstructor;
 import software.amazon.awssdk.core.ResponseInputStream;
@@ -44,31 +45,32 @@ public class UserController {
     private final ReputationScoreRepository reputationScoreRepository;
     private final ResourceService resourceService;
     private final FileStorageService fileStorageService;
+    private final ValidationUtils validationUtils;
 
     // ─── Profile ───────────────────────────────────────────────
     @GetMapping("/profile")
     public UserDto getProfile(Principal principal) {
-        if (principal == null) return null;
+        validationUtils.checkPrincipal(principal);
         return userService.toDto(userService.findById(principal.getName()));
     }
 
     @PutMapping("/profile")
     public UserDto updateProfile(@RequestBody UserDto userDto, Principal principal) {
-        if (principal == null) return null;
+        validationUtils.checkPrincipal(principal);
         return userService.toDto(userService.updateProfile(principal.getName(), userDto));
     }
 
     // ─── Password ──────────────────────────────────────────────
     @PutMapping("/password")
     public void changePassword(@RequestBody PasswordChangeDto dto, Principal principal) {
-        if (principal == null) return;
+        validationUtils.checkPrincipal(principal);
         userService.changePassword(principal.getName(), dto.getOldPassword(), dto.getNewPassword());
     }
 
     // ─── Skills ────────────────────────────────────────────────
     @GetMapping("/skill")
     public List<UserSkillDto> getSkills(Principal principal) {
-        if (principal == null) return List.of();
+        validationUtils.checkPrincipal(principal);
         return userSkillService.findByUsername(principal.getName()).stream()
                 .map(userSkillService::toDto)
                 .toList();
@@ -76,21 +78,21 @@ public class UserController {
 
     @PostMapping("/skill")
     public UserSkillDto add(@RequestBody UserSkillDto dto, Principal principal) {
-        if (principal == null) return null;
+        validationUtils.checkPrincipal(principal);
         dto.setUsername(principal.getName());
         return userSkillService.toDto(userSkillService.add(dto));
     }
 
     @PutMapping("/skill")
     public UserSkillDto update(@RequestBody UserSkillDto dto, Principal principal) {
-        if (principal == null) return null;
+        validationUtils.checkPrincipal(principal);
         dto.setUsername(principal.getName());
         return userSkillService.toDto(userSkillService.update(dto));
     }
 
     @DeleteMapping("/skill/{skillId}")
     public void delete(@PathVariable Long skillId, Principal principal) {
-        if (principal == null) return;
+        validationUtils.checkPrincipal(principal);
         userSkillService.delete(principal.getName(), skillId);
     }
 
@@ -137,7 +139,7 @@ public class UserController {
     }
 
     private ResponseEntity<InputStreamResource> serveResource(Resource res) throws IOException {
-        String bucket = res.getBucket().name().toLowerCase();
+        String bucket = res.getBucket().getName().toLowerCase();
         String key = res.getKey();
         ResponseInputStream<GetObjectResponse> s3Stream = fileStorageService.download(bucket, key);
         InputStreamResource body = new InputStreamResource(s3Stream);

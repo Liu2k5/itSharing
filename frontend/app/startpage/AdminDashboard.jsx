@@ -62,7 +62,7 @@ function AdminDashboard({ setTab }) {
                     <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px' }}>
                         <AdminActionButton icon="user-check" label="Quản lý Users" onClick={() => setTab('admin-users')} />
                         <AdminActionButton icon="shield" label="Phân quyền Role" onClick={() => setTab('admin-roles')} />
-                        <AdminActionButton icon="database" label="Backup Dữ liệu" onClick={() => alert('Đang tạo bản backup...')} />
+                        <AdminActionButton icon="database" label="Backup Dữ liệu" onClick={() => window.__appPopup('Đang tạo bản backup...')} />
                         <AdminActionButton icon="settings" label="Cấu hình Hệ thống" onClick={() => setTab('admin-settings')} />
                     </div>
                 </div>

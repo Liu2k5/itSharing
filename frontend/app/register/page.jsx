@@ -68,116 +68,42 @@ export default function RegisterPage() {
     }
   };
 
+  const inputStyle = {
+    width: '100%', padding: '12px 16px', borderRadius: 'var(--radius-sm)',
+    border: '1px solid var(--border-subtle)', background: 'rgba(255,255,255,0.03)',
+    color: 'var(--text-primary)', fontSize: '0.95rem', outline: 'none',
+  };
+  const labelStyle = {
+    display: 'block', fontSize: '0.85rem', fontWeight: 600,
+    color: 'var(--text-secondary)', marginBottom: '8px',
+  };
+
   return (
-    <div className="flex items-center justify-center min-h-screen bg-gray-100">
-      <div className="bg-white p-8 rounded-lg shadow-md w-96">
-        <h1 className="text-2xl font-bold mb-6 text-center text-gray-800">Đăng Ký Tài Khoản</h1>
+    <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '20px' }}>
+      <div className="glass-panel fade-in" style={{ width: '100%', maxWidth: '520px', padding: '40px 36px' }}>
+        <div style={{ textAlign: 'center', marginBottom: '30px' }}>
+          <div style={{ width: '48px', height: '48px', borderRadius: '50%', background: 'var(--primary)', boxShadow: '0 0 20px var(--primary)', margin: '0 auto 16px' }} />
+          <h1 style={{ fontSize: '1.6rem', fontWeight: 800 }}>Tham gia <span className="gradient-text">ITSharing</span></h1>
+          <p style={{ color: 'var(--text-secondary)', fontSize: '0.9rem', marginTop: '6px' }}>Tạo tài khoản để kết nối và chia sẻ</p>
+        </div>
 
-        {error && (
-          <div className="mb-4 p-3 bg-red-100 text-red-700 rounded border border-red-300">
-            {error}
-          </div>
-        )}
+        {error && <div style={{ background: 'rgba(244,63,94,0.12)', border: '1px solid rgba(244,63,94,0.3)', borderRadius: 'var(--radius-sm)', padding: '12px 16px', marginBottom: '20px', color: '#fca5a5', fontSize: '0.85rem', textAlign: 'center' }}>{error}</div>}
+        {successMessage && <div style={{ background: 'var(--success-glow)', border: '1px solid rgba(34,197,94,0.35)', borderRadius: 'var(--radius-sm)', padding: '12px 16px', marginBottom: '20px', color: '#86efac', fontSize: '0.85rem', textAlign: 'center' }}>{successMessage}</div>}
 
-        {successMessage && (
-          <div className="mb-4 p-3 bg-green-100 text-green-700 rounded border border-green-300">
-            {successMessage}
-          </div>
-        )}
-
-        {!successMessage && (
-          <form onSubmit={handleRegister} className="space-y-4">
-          <div>
-            <label className="block text-sm font-medium text-gray-700">Tên đăng nhập</label>
-            <input
-              type="text"
-              value={username}
-              onChange={(e) => setUsername(e.target.value)}
-              className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
-              placeholder="username"
-              disabled={loading}
-            />
-          </div>
-
-          <div>
-            <label className="block text-sm font-medium text-gray-700">Họ tên</label>
-            <input
-              type="text"
-              value={fullname}
-              onChange={(e) => setFullname(e.target.value)}
-              className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
-              placeholder="Họ tên đầy đủ"
-              disabled={loading}
-            />
-          </div>
-
-          <div>
-            <label className="block text-sm font-medium text-gray-700">Email</label>
-            <input
-              type="email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
-              placeholder="example@example.com"
-              disabled={loading}
-            />
-          </div>
-
-          <div>
-            <label className="block text-sm font-medium text-gray-700">Mật khẩu</label>
-            <input
-              type="password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
-              placeholder="••••••••"
-              disabled={loading}
-            />
-            <p className="text-xs text-gray-500 mt-1">Tối thiểu 8 ký tự</p>
-          </div>
-
-          <div>
-            <label className="block text-sm font-medium text-gray-700">Xác nhận mật khẩu</label>
-            <input
-              type="password"
-              value={confirmPassword}
-              onChange={(e) => setConfirmPassword(e.target.value)}
-              className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
-              placeholder="••••••••"
-              disabled={loading}
-            />
-          </div>
-
-            <button
-              type="submit"
-              disabled={loading}
-              className="w-full bg-blue-500 text-white py-2 rounded-md hover:bg-blue-600 disabled:opacity-50"
-            >
-              {loading ? 'Đang đăng ký...' : 'Đăng Ký'}
-            </button>
+        {!successMessage ? (
+          <form onSubmit={handleRegister}>
+            <div style={{ marginBottom: '18px' }}><label style={labelStyle} htmlFor="register-username">Tên đăng nhập</label><input id="register-username" type="text" value={username} onChange={(e) => setUsername(e.target.value)} style={inputStyle} placeholder="Nhập tên đăng nhập..." disabled={loading} /></div>
+            <div style={{ marginBottom: '18px' }}><label style={labelStyle} htmlFor="register-fullname">Họ tên</label><input id="register-fullname" type="text" value={fullname} onChange={(e) => setFullname(e.target.value)} style={inputStyle} placeholder="Nhập họ tên đầy đủ..." disabled={loading} /></div>
+            <div style={{ marginBottom: '18px' }}><label style={labelStyle} htmlFor="register-email">Email</label><input id="register-email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} style={inputStyle} placeholder="example@example.com" disabled={loading} /></div>
+            <div style={{ marginBottom: '18px' }}><label style={labelStyle} htmlFor="register-password">Mật khẩu</label><input id="register-password" type="password" value={password} onChange={(e) => setPassword(e.target.value)} style={inputStyle} placeholder="Nhập mật khẩu..." disabled={loading} /><p style={{ color: 'var(--text-muted)', fontSize: '0.75rem', marginTop: '6px' }}>Tối thiểu 8 ký tự</p></div>
+            <div style={{ marginBottom: '26px' }}><label style={labelStyle} htmlFor="register-confirm-password">Xác nhận mật khẩu</label><input id="register-confirm-password" type="password" value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} style={inputStyle} placeholder="Nhập lại mật khẩu..." disabled={loading} /></div>
+            <button type="submit" disabled={loading} className="btn btn-primary" style={{ width: '100%', padding: '14px', fontSize: '1rem', fontWeight: 700 }}>{loading ? 'Đang đăng ký...' : 'Đăng ký'}</button>
           </form>
+        ) : (
+          <button type="button" onClick={() => router.push('/login')} className="btn btn-primary" style={{ width: '100%', padding: '14px', fontSize: '1rem' }}>Đến trang đăng nhập</button>
         )}
 
-        {successMessage && (
-          <div className="space-y-4">
-            <button
-              type="button"
-              onClick={() => router.push('/login')}
-              className="w-full bg-blue-500 text-white py-2 rounded-md hover:bg-blue-600"
-            >
-              Đến trang đăng nhập
-            </button>
-          </div>
-        )}
-
-        {!successMessage && (
-          <p className="text-center text-sm text-gray-600 mt-6">
-            Đã có tài khoản?{' '}
-            <Link href="/login" className="text-blue-500 hover:underline">
-              Đăng nhập tại đây
-            </Link>
-          </p>
-        )}
+        {!successMessage && <div style={{ textAlign: 'center', marginTop: '24px', color: 'var(--text-muted)', fontSize: '0.85rem' }}>Đã có tài khoản? <Link href="/login" style={{ color: 'var(--primary)', fontWeight: 600 }}>Đăng nhập ngay</Link></div>}
       </div>
     </div>
   );

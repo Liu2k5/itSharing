@@ -27,6 +27,7 @@ import com.exe.itsharing.service.FileStorageService;
 import com.exe.itsharing.service.trade.TradePostService;
 import com.exe.itsharing.service.trade.TradeService;
 import com.exe.itsharing.service.user.UserService;
+import com.exe.itsharing.util.ValidationUtils;
 
 import org.springframework.core.io.ByteArrayResource;
 import org.springframework.core.io.Resource;
@@ -50,6 +51,7 @@ public class TradePostController {
     private final ConversationService conversationService;
     private final UserService userService;
     private final FileStorageService fileStorageService;
+    private final ValidationUtils validationUtils;
 
     @GetMapping("/{postTypeCode}/{typeCode}")
     public List<TradePostDto> getTradePosts(@PathVariable String typeCode, @PathVariable String postTypeCode) {
@@ -80,21 +82,23 @@ public class TradePostController {
     /** POST /api/trade-post/{id}/connect-conversation — Tạo + liên kết cuộc trò chuyện */
     @PostMapping("/{id}/connect-conversation")
     public Map<String, Object> connectConversation(@PathVariable Long id, @RequestBody Map<String, String> body, Principal principal) {
+        validationUtils.checkPrincipal(principal);
+        validationUtils.checkNotNull(body, "Dữ liệu cuộc trò chuyện không được để trống");
         String conversationName = body.get("conversationName");
         TradePostDto post = tradePostService.findDtoById(id);
         User currentUser = userService.findById(principal.getName());
         User postOwner = userService.findById(post.getUsername());
 
         var conversation = conversationService.create(conversationName, List.of(postOwner), currentUser);
-        tradePostService.connectConversation(id, conversation.getId());
+        tradePostService.connectConversation(id, conversation.getId(), principal);
 
         return Map.of("conversationId", conversation.getId());
     }
 
     /** DELETE /api/trade-post/{id}/disconnect-conversation — Gỡ liên kết cuộc trò chuyện */
     @DeleteMapping("/{id}/disconnect-conversation")
-    public void disconnectConversation(@PathVariable Long id) {
-        tradePostService.disconnectConversation(id);
+    public void disconnectConversation(@PathVariable Long id, Principal principal) {
+        tradePostService.disconnectConversation(id, principal);
     }
 
     /** GET /api/trade-post/{id}/detail — Chi tiết bài đăng kèm participants, applications, tasks, evidence */
@@ -109,7 +113,7 @@ public class TradePostController {
         if (resource == null) {
             return ResponseEntity.notFound().build();
         }
-        String bucket = resource.getBucket().name();
+        String bucket = resource.getBucket().getName();
         String key = resource.getKey();
         ResponseInputStream<GetObjectResponse> s3Stream = fileStorageService.download(bucket, key);
         byte[] data = s3Stream.readAllBytes();

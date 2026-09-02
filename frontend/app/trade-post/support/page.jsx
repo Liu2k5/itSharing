@@ -68,8 +68,8 @@ function SupportView({ currentUser, addNotification, loadingUser }) {
     e.preventDefault();
     const cost = parseInt(budget);
 
-    if (currentUser.bucket < cost) {
-      alert(`Số dư điểm không đủ! Bạn cần ${cost} điểm để đặt ngân sách nhưng chỉ có ${currentUser.bucket} điểm.`);
+    if (currentUser.budget < cost) {
+      window.__appPopup(`Số dư điểm không đủ! Bạn cần ${cost} điểm để đặt ngân sách nhưng chỉ có ${currentUser.budget} điểm.`);
       return;
     }
 
@@ -104,7 +104,7 @@ function SupportView({ currentUser, addNotification, loadingUser }) {
       setShowRequestForm(false);
     })
     .catch(err => {
-      alert("Lỗi khi tạo yêu cầu hỗ trợ: " + (err.response?.data?.message || err.message));
+      window.__appPopup("Lỗi khi tạo yêu cầu hỗ trợ: " + (err.response?.data?.message || err.message));
     });
   };
 
@@ -140,7 +140,7 @@ function SupportView({ currentUser, addNotification, loadingUser }) {
       setShowOfferForm(false);
     })
     .catch(err => {
-      alert("Lỗi khi đăng tin cung cấp: " + (err.response?.data?.message || err.message));
+      window.__appPopup("Lỗi khi đăng tin cung cấp: " + (err.response?.data?.message || err.message));
     });
   };
 

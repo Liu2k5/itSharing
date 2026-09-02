@@ -65,7 +65,9 @@ public class ComplaintService implements DtoMapping<Complaint, ComplaintDto> {
     @Transactional
     public void create(ComplaintDto complaintDto, Principal principal) {
         validationUtils.checkPrincipal(principal);
+        validationUtils.checkNotNull(complaintDto, "Dữ liệu khiếu nại không được để trống");
         Complaint complaint = toEntity(complaintDto);
+        validationUtils.checkNotNull(complaint.getTrade(), "Không tìm thấy giao dịch: " + complaintDto.getTradeId());
         complaint.setId(null);
         complaintRepository.save(complaint);
     }
@@ -73,7 +75,10 @@ public class ComplaintService implements DtoMapping<Complaint, ComplaintDto> {
     @Transactional
     public void update(Long complaintId, ComplaintDto complaintDto, Principal principal) {
         validationUtils.checkPrincipal(principal);
+        validationUtils.checkNotNull(complaintDto, "Dữ liệu khiếu nại không được để trống");
+        validationUtils.checkExists(complaintId, complaintRepository, "Complaint not found: " + complaintId);
         Complaint complaint = toEntity(complaintDto);
+        validationUtils.checkNotNull(complaint.getTrade(), "Không tìm thấy giao dịch: " + complaintDto.getTradeId());
         complaint.setId(complaintId);
         complaintRepository.save(complaint);
     }
@@ -81,6 +86,7 @@ public class ComplaintService implements DtoMapping<Complaint, ComplaintDto> {
     @Transactional
     public void delete(Long complaintId, Principal principal) {
         validationUtils.checkPrincipal(principal);
+        validationUtils.checkExists(complaintId, complaintRepository, "Complaint not found: " + complaintId);
         complaintRepository.deleteById(complaintId);
     }
 

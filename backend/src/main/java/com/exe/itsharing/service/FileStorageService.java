@@ -28,7 +28,7 @@ public class FileStorageService {
             s3Client.putObject(builder -> builder.bucket(bucketName.toLowerCase()).key(key).build(),
                     RequestBody.fromInputStream(data, (long) data.available()));
         } catch (Exception e) {
-            throw new RuntimeException("Failed to upload file to S3", e);
+            throw new RuntimeException("Lỗi khi tải tệp lên S3", e);
         }
     }
 

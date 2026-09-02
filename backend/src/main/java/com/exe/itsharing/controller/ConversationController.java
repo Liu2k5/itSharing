@@ -21,6 +21,7 @@ import com.exe.itsharing.entity.user.User;
 import com.exe.itsharing.service.message.ConversationService;
 import com.exe.itsharing.service.message.MessageService;
 import com.exe.itsharing.service.user.UserService;
+import com.exe.itsharing.util.ValidationUtils;
 
 import lombok.RequiredArgsConstructor;
 
@@ -31,6 +32,7 @@ public class ConversationController {
     private final ConversationService conversationService;
     private final UserService userService;
     private final MessageService messageService;
+    private final ValidationUtils validationUtils;
 
     /** GET /api/conversation — Danh sách cuộc hội thoại của tôi */
     @GetMapping
@@ -44,13 +46,17 @@ public class ConversationController {
     public Page<MessageDto> getConversationMessages(
             @PathVariable Long id,
             @RequestParam(defaultValue = "0") int page,
-            @RequestParam(defaultValue = "20") int size) {
+            @RequestParam(defaultValue = "20") int size,
+            Principal principal) {
+        validationUtils.checkPrincipal(principal);
+        requireParticipant(id, principal);
         return messageService.getConversationMessages(id, page, size);
     }
 
     /** POST /api/conversation — Tạo cuộc hội thoại mới */
     @PostMapping
     public ConversationDto createConversation(@RequestBody CreateConversationRequest request, Principal principal) {
+        validationUtils.checkPrincipal(principal);
         User creator = userService.findById(principal.getName());
         List<User> participants = request.usernames().stream()
                 .map(userService::findById)
@@ -62,6 +68,8 @@ public class ConversationController {
     /** POST /api/conversation/{id}/message — Gửi tin nhắn */
     @PostMapping("/{id}/message")
     public ConversationDto sendMessage(@PathVariable Long id, @RequestBody MessageDto messageDto, Principal principal) {
+        validationUtils.checkPrincipal(principal);
+        requireParticipant(id, principal);
         User sender = userService.findById(principal.getName());
         return conversationService.toDto(
                 conversationService.addMessage(id, messageDto.getContent(), sender));
@@ -69,8 +77,14 @@ public class ConversationController {
 
     /** GET /api/conversation/{id}/participants — Danh sách participants */
     @GetMapping("/{id}/participants")
-    public List<String> getParticipants(@PathVariable Long id) {
+    public List<String> getParticipants(@PathVariable Long id, Principal principal) {
+        validationUtils.checkPrincipal(principal);
+        requireParticipant(id, principal);
         return conversationService.getParticipants(id);
+    }
+
+    private void requireParticipant(Long conversationId, Principal principal) {
+        conversationService.checkParticipant(conversationId, principal);
     }
 
     @PutMapping("/{id}/name")

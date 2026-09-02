@@ -24,7 +24,6 @@ function SurveyView({ currentUser, addNotification, loadingUser }) {
   const [activeSubTab, setActiveSubTab] = useState('requests'); // requests, Offers
   const [showRequestForm, setShowRequestForm] = useState(false);
   const [showOfferForm, setShowOfferForm] = useState(false);
-  const [filter, setFilter] = useState('all'); // all, active, filled
   const limitedContentLength = 100; // Limit content preview length
 
   const [surveyRequests, setSurveyRequests] = useState([]);
@@ -81,8 +80,8 @@ function SurveyView({ currentUser, addNotification, loadingUser }) {
     e.preventDefault();
     const cost = reward * responsesNeeded;
 
-    if (currentUser.bucket < cost) {
-      alert(`Số dư điểm không đủ! Bạn cần ${cost} điểm nhưng hiện tại chỉ có ${currentUser.bucket} điểm.`);
+    if (currentUser.budget < cost) {
+      window.__appPopup(`Số dư điểm không đủ! Bạn cần ${cost} điểm nhưng hiện tại chỉ có ${currentUser.budget} điểm.`);
       return;
     }
 
@@ -122,7 +121,7 @@ function SurveyView({ currentUser, addNotification, loadingUser }) {
       setShowRequestForm(false);
     })
     .catch(err => {
-      alert("Lỗi khi tạo yêu cầu khảo sát: " + (err.response?.data?.message || err.message));
+      window.__appPopup("Lỗi khi tạo yêu cầu khảo sát: " + (err.response?.data?.message || err.message));
     });
   };
 
@@ -159,18 +158,9 @@ function SurveyView({ currentUser, addNotification, loadingUser }) {
       setShowOfferForm(false);
     })
     .catch(err => {
-      alert("Lỗi khi đăng tin cung cấp: " + (err.response?.data?.message || err.message));
+      window.__appPopup("Lỗi khi đăng tin cung cấp: " + (err.response?.data?.message || err.message));
     });
   };
-
-  // Filter requests
-  const filteredRequests = surveyRequests.filter(s => {
-    const isCompleted = s.applicationCount >= s.applicationLimit;
-    const isFilled = completedSurveyIds.includes(s.id);
-    if (filter === 'active') return !isFilled && !isCompleted;
-    if (filter === 'filled') return isFilled;
-    return true;
-  });
 
   if (loadingUser) {
     return (
@@ -332,7 +322,7 @@ function SurveyView({ currentUser, addNotification, loadingUser }) {
                 <strong style={{ fontSize: '1.2rem', color: 'var(--primary)' }}>{reward * responsesNeeded} Pts</strong>
               </div>
               <div style={{ fontSize: '0.85rem', color: 'var(--text-muted)' }}>
-                Số dư hiện tại của bạn: <span style={{ color: 'var(--text-primary)' }}>{currentUser.bucket} Pts</span>
+                Số dư hiện tại của bạn: <span style={{ color: 'var(--text-primary)' }}>{currentUser.budget} Pts</span>
               </div>
             </div>
 
@@ -469,30 +459,8 @@ function SurveyView({ currentUser, addNotification, loadingUser }) {
       {/* Sub-tab view render */}
       {activeSubTab === 'requests' ? (
         <div>
-          {/* Tab Filters */}
-          <div style={{ display: 'flex', gap: '8px', marginBottom: '24px' }}>
-            <button 
-              className={`btn btn-sm ${filter === 'all' ? 'btn-primary' : 'btn-outline'}`}
-              onClick={() => setFilter('all')}
-            >
-              Tất cả ({surveyRequests.length})
-            </button>
-            <button 
-              className={`btn btn-sm ${filter === 'active' ? 'btn-primary' : 'btn-outline'}`}
-              onClick={() => setFilter('active')}
-            >
-              Cần thực hiện ({surveyRequests.filter(s => !completedSurveyIds.includes(s.id) && s.applicationCount < s.applicationLimit).length})
-            </button>
-            <button 
-              className={`btn btn-sm ${filter === 'filled' ? 'btn-primary' : 'btn-outline'}`}
-              onClick={() => setFilter('filled')}
-            >
-              Đã điền ({surveyRequests.filter(s => completedSurveyIds.includes(s.id)).length})
-            </button>
-          </div>
-
           <div className="trade-post-grid">
-            {filteredRequests.map((survey) => {
+            {surveyRequests.map((survey) => {
               const isOwner = survey.username === currentUser.username;
               const isFilled = completedSurveyIds.includes(survey.id);
               const progressPercent = Math.min(100, Math.round(((survey.applicationCount || 0) / (survey.applicationLimit || 1)) * 100));

@@ -1,7 +1,6 @@
 package com.exe.itsharing.repository.trade;
 
 import java.util.List;
-import java.util.Optional;
 
 import org.springframework.data.jpa.repository.JpaRepository;
 // import org.springframework.data.jpa.repository.Query;
@@ -22,7 +21,7 @@ public interface TradePostRepository extends JpaRepository<TradePost, Long> {
     // """)
     List<TradePost> findByPostTypeAndType(TradePostType postTypeCode, TradeType typeCode);
 
-    Optional<TradePost> findByProjectTask_Id(Long projectTaskId);
+    List<TradePost> findByProjectTask_IdOrderByIdDesc(Long projectTaskId);
 
     boolean existsByConversation_Id(Long id);
 

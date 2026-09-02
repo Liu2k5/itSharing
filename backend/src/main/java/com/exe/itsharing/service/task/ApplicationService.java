@@ -100,12 +100,12 @@ public class ApplicationService implements DtoMapping<Application, ApplicationDt
         TradePost post = validationUtils.checkExists(
                 tradePostId,
                 tradePostRepository,
-                "TradePost not found: " + tradePostId
+                "Không tìm thấy bài đăng: " + tradePostId
         );
         User user = validationUtils.checkExists(
                 principal.getName(),
                 userRepository,
-                "User not found"
+                "Không tìm thấy người dùng"
         );
 
         if (validationUtils.isTradePostOwner(post, principal) ||
@@ -121,7 +121,7 @@ public class ApplicationService implements DtoMapping<Application, ApplicationDt
 
     public List<Application> findAll(Principal principal) {
         validationUtils.checkPrincipal(principal);
-        User user = validationUtils.checkExists(principal.getName(), userRepository, "User not found");
+        User user = validationUtils.checkExists(principal.getName(), userRepository, "Không tìm thấy người dùng");
 
         if (validationUtils.isAdminOrModerator(user.getUsername())) {
             return applicationRepository.findAll();
@@ -139,12 +139,12 @@ public class ApplicationService implements DtoMapping<Application, ApplicationDt
     @Transactional
     public void send(Long tradePostId, Long tradeId, ApplicationDto applicationDto, Principal principal) {
         validationUtils.checkPrincipal(principal);
-        validationUtils.checkExists(tradePostId, tradePostRepository, "TradePost not found: " + tradePostId);
+        validationUtils.checkExists(tradePostId, tradePostRepository, "Không tìm thấy bài đăng: " + tradePostId);
         validationUtils.checkNotNull(applicationDto, "Đơn ứng tuyển không được null");
-        validationUtils.checkNotNull(applicationDto.getPrice(), "Giá ứng tuyển không được null");
+        validationUtils.checkPositive(applicationDto.getPrice(), "Giá ứng tuyển phải lớn hơn 0");
 
         // kiểm tra còn đủ ngân sách để ứng tuyển hay không
-        User applicant = validationUtils.checkExists(principal.getName(), userRepository, "User not found");
+        User applicant = validationUtils.checkExists(principal.getName(), userRepository, "Không tìm thấy người dùng");
         if (applicant.getBudget() == null || applicant.getBudget() < applicationDto.getPrice()) {
             throw new RuntimeException("Ngân sách còn lại không đủ để ứng tuyển");
         }
@@ -185,16 +185,25 @@ public class ApplicationService implements DtoMapping<Application, ApplicationDt
             );
 
         } catch (Exception e) {
-            throw new RuntimeException("Loi khi ung tuyen: " + e.getMessage());
+            throw new RuntimeException("Lỗi khi ứng tuyển: " + e.getMessage());
         }
     }
 
     @Transactional
     public void approve(ApplicationId applicationId, Long tradeId, boolean yesOrNo, String rejectedReason, Principal principal) {
         validationUtils.checkPrincipal(principal);
-        Application application = validationUtils.checkExists(applicationId, applicationRepository, "Application not found: " + applicationId);
-        validationUtils.checkExists(tradeId, tradeRepository, "Trade not found: " + tradeId);
-        validationUtils.checkExists(principal.getName(), userRepository, "User not found");
+        Application application = validationUtils.checkExists(applicationId, applicationRepository, "Không tìm thấy đơn ứng tuyển: " + applicationId);
+        validationUtils.checkExists(tradeId, tradeRepository, "Không tìm thấy giao dịch: " + tradeId);
+        validationUtils.checkExists(principal.getName(), userRepository, "Không tìm thấy người dùng");
+        validationUtils.checkNotNull(application.getPost(), "Không tìm thấy bài đăng của đơn ứng tuyển: " + applicationId);
+        if (application.getPost().getId() == null) {
+            throw new RuntimeException("Bài đăng không có mã cho đơn ứng tuyển: " + applicationId);
+        }
+        Trade applicationTrade = tradeRepository.findById(tradeId).orElse(null);
+        if (applicationTrade == null || applicationTrade.getTradePost() == null
+                || !applicationTrade.getTradePost().getId().equals(application.getPost().getId())) {
+            throw new IllegalArgumentException("Giao dịch không thuộc đơn ứng tuyển này");
+        }
 
         TradeBusinessAction approveAction = TradeBusinessAction.APPROVE_APPLICATION;
         TradeBusinessAction rejectAction = TradeBusinessAction.REJECT_APPLICATION;
@@ -222,7 +231,7 @@ public class ApplicationService implements DtoMapping<Application, ApplicationDt
             );
 
         } catch (Exception e) {
-            throw new RuntimeException("Loi khi chap nhan/ tu choi application: " + e.getMessage());
+            throw new RuntimeException("Lỗi khi chấp nhận hoặc từ chối đơn ứng tuyển: " + e.getMessage());
         }
     }
 

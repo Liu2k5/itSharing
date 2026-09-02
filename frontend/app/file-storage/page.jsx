@@ -67,7 +67,7 @@ function FileStorageContent() {
       if (!res.ok) throw new Error('HTTP ' + res.status);
       setObjects(prev => prev.filter(obj => obj.key !== key));
     } catch (err) {
-      alert('Lỗi khi xóa: ' + err.message);
+      window.__appPopup('Lỗi khi xóa: ' + err.message);
     } finally {
       setDeleting(null);
     }

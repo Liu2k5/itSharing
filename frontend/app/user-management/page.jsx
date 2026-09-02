@@ -59,19 +59,26 @@ function UserView({ currentUser, loadingUser }) {
         fetchUsers();
         setShowCreateForm(false);
         setFormData({ username: '', password: '', fullname: '', citizenId: '', roles: ['MEMBER'] });
+        window.__appPopup('Tạo người dùng thành công.', 'success');
       })
-      .catch(err => alert('Lỗi khi tạo user: ' + (err.response?.data?.message || err.message)));
+      .catch(err => window.__appPopup('Lỗi khi tạo user: ' + (err.response?.data?.message || err.message)));
   };
 
   const handleToggleEnable = (user) => {
     if (user.enabled) {
       usersApi.disable(user.username)
-        .then(() => fetchUsers())
-        .catch(err => alert('Lỗi: ' + (err.response?.data?.message || err.message)));
+        .then(() => {
+          fetchUsers();
+          window.__appPopup('Cập nhật trạng thái người dùng thành công.', 'success');
+        })
+        .catch(err => window.__appPopup('Lỗi: ' + (err.response?.data?.message || err.message)));
     } else {
       usersApi.enable(user.username)
-        .then(() => fetchUsers())
-        .catch(err => alert('Lỗi: ' + (err.response?.data?.message || err.message)));
+        .then(() => {
+          fetchUsers();
+          window.__appPopup('Cập nhật trạng thái người dùng thành công.', 'success');
+        })
+        .catch(err => window.__appPopup('Lỗi: ' + (err.response?.data?.message || err.message)));
     }
   };
 
@@ -85,8 +92,9 @@ function UserView({ currentUser, loadingUser }) {
       .then(() => {
         fetchUsers();
         setEditingUser(null);
+        window.__appPopup('Cập nhật quyền người dùng thành công.', 'success');
       })
-      .catch(err => alert('Lỗi khi cập nhật roles: ' + (err.response?.data?.message || err.message)));
+      .catch(err => window.__appPopup('Lỗi khi cập nhật roles: ' + (err.response?.data?.message || err.message)));
   };
 
   const handleDelete = (username) => {
@@ -94,8 +102,9 @@ function UserView({ currentUser, loadingUser }) {
       .then(() => {
         fetchUsers();
         setConfirmDelete(null);
+        window.__appPopup('Xóa người dùng thành công.', 'success');
       })
-      .catch(err => alert('Lỗi khi xóa user: ' + (err.response?.data?.message || err.message)));
+      .catch(err => window.__appPopup('Lỗi khi xóa user: ' + (err.response?.data?.message || err.message)));
   };
 
   const handleRoleToggle = (role) => {
@@ -230,7 +239,7 @@ function UserView({ currentUser, loadingUser }) {
                   >
                     <td style={{ padding: '14px 20px' }}>
                       <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-                        <img src={avatarSrc(user.username)} alt="" style={{ width: '36px', height: '36px', borderRadius: '50%', objectFit: 'cover', border: '1px solid var(--border-subtle)' }}
+                        <img src={avatarSrc(user.username, !!user.avatar?.id)} alt="" style={{ width: '36px', height: '36px', borderRadius: '50%', objectFit: 'cover', border: '1px solid var(--border-subtle)' }}
                           onError={e => { e.target.src = 'https://via.placeholder.com/40'; }} />
                         <div>
                           <div style={{ fontWeight: '600' }}>{user.fullname}</div>
@@ -279,7 +288,7 @@ function UserView({ currentUser, loadingUser }) {
                       </span>
                     </td>
                     <td style={{ padding: '14px 20px', textAlign: 'right', fontWeight: '600' }}>
-                      {user.bucket?.toLocaleString()} <span style={{ color: 'var(--primary)', fontSize: '0.8rem' }}>Pts</span>
+                      {user.budget?.toLocaleString()} <span style={{ color: 'var(--primary)', fontSize: '0.8rem' }}>Pts</span>
                     </td>
                     <td style={{ padding: '14px 20px', textAlign: 'center' }}>
                       <div style={{ display: 'flex', gap: '8px', justifyContent: 'center' }}>

@@ -135,7 +135,7 @@ public class ResourceService implements DtoMapping<Resource, ResourceDto> {
         }
         Resource resource = resourceRepository.findById(id).orElse(null);
         if (resource != null) {
-            String bucket = resource.getBucket().name();
+            String bucket = resource.getBucket().getName();
             String key = resource.getKey();
             try {
                 fileStorageService.delete(bucket, key);

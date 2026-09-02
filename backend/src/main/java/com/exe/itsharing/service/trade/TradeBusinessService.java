@@ -664,11 +664,11 @@ public class TradeBusinessService implements DtoMapping<TradeBusiness, TradeBusi
 
         TradePost tradePost = tradePostRepository.findById(tradePostId).orElse(null);
         if (tradePost == null) {
-            throw new IllegalArgumentException("TradePost not found for id: " + tradePostId);
+            throw new IllegalArgumentException("Không tìm thấy bài đăng for id: " + tradePostId);
         }
         Trade trade = tradeRepository.findById(tradeId).orElse(null);
         if (trade == null) {
-            throw new IllegalArgumentException("Trade not found for id: " + tradeId);
+            throw new IllegalArgumentException("Không tìm thấy giao dịch for id: " + tradeId);
         }
 
         // log.error("Trade found for tradeId: {}, principal: {}: {}", tradeId, principal.getName(), trade != null ? trade.getId() : "null");

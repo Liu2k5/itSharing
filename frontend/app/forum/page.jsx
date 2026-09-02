@@ -64,7 +64,7 @@ function ForumContent() {
       setTitle(''); setContent(''); setFiles([]); setSelectedCategoryIds([]); setShowForm(false);
       fetchPosts();
     } catch (err) {
-      alert('Lỗi: ' + err.message);
+      window.__appPopup('Lỗi: ' + err.message);
     } finally {
       setUploading(false);
     }
@@ -76,7 +76,7 @@ function ForumContent() {
       await fetch(`/api/forum/${id}`, { method: 'DELETE' });
       fetchPosts();
     } catch (err) {
-      alert('Lỗi: ' + err.message);
+      window.__appPopup('Lỗi: ' + err.message);
     }
   };
 

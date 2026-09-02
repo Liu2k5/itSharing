@@ -64,7 +64,7 @@ function HeaderActions({ currentUser, setCurrentUser, loadingUser, setLoadingUse
         <span className="points-icon-badge">
           <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10"></circle><path d="M12 8v8M8 12h8"></path></svg>
         </span>
-        <span className="points-value">{currentUser?.bucket} <span className="points-label">Pts</span></span>
+        <span className="points-value">{currentUser?.budget} <span className="points-label">Pts</span></span>
       </div>
 
       <div className="notification-bell-wrapper">
@@ -103,7 +103,7 @@ function HeaderActions({ currentUser, setCurrentUser, loadingUser, setLoadingUse
         )}
       </div>
 
-      <img src={avatarSrc(currentUser?.username)} alt="User profile" className="header-avatar"
+      <img src={avatarSrc(currentUser?.username, !!currentUser?.avatar?.id)} alt="User profile" className="header-avatar"
         onError={e => { e.target.src = 'https://via.placeholder.com/40'; }} />
     </>
   );
@@ -127,7 +127,7 @@ const pathToTab = {
   '/file-storage': 'file-storage',
   '/forum': 'forum',
   '/notification': 'notification',
-  '/bucket': 'bucket',
+  '/budget': 'budget',
 };
 
 // Handle dynamic routes like /member/username
@@ -169,6 +169,17 @@ export default function AppShell({ children }) {
   const [roles, setRoles] = useState([]);
   const [permissions, setPermissions] = useState([]);
   const [userError, setUserError] = useState(null);
+  const [popup, setPopup] = useState(null);
+
+  useEffect(() => {
+    window.__appPopup = (message, type = 'error') => {
+      setPopup({ message, type });
+      window.setTimeout(() => setPopup(null), 4000);
+    };
+    return () => {
+      delete window.__appPopup;
+    };
+  }, []);
 
   const fetchCurrentUser = () => {
     setLoadingUser(true);
@@ -204,6 +215,19 @@ export default function AppShell({ children }) {
   return (
     <AppShellContext.Provider value={{ currentUser, addNotification, loadingUser, userError, retryFetchUser: fetchCurrentUser }}>
       <div className="app-container">
+        {popup && (
+          <div
+            role="alert"
+            style={{
+              position: 'fixed', top: '24px', right: '24px', zIndex: 2000,
+              maxWidth: 'min(420px, calc(100vw - 48px))', padding: '14px 18px',
+              borderRadius: '10px', color: '#fff', background: popup.type === 'success' ? '#15803d' : '#b91c1c',
+              boxShadow: '0 10px 30px rgba(0,0,0,0.25)', lineHeight: 1.4,
+            }}
+          >
+            {popup.message}
+          </div>
+        )}
         <Sidebar activeTab={activeTab} roles={roles} permissions={permissions} currentUser={currentUser} />
         <main className="main-content">
           <header className="main-header glass-panel">

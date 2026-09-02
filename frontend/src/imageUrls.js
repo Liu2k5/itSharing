@@ -20,4 +20,9 @@ export const PLACEHOLDER_BANNER = 'https://via.placeholder.com/800x200';
 export const PLACEHOLDER_SMALL_AVATAR = 'https://via.placeholder.com/40';
 
 /** Render img src cho avatar, tự fallback về placeholder nếu chưa có ảnh */
-export const avatarSrc = (username) => avatarUrl(username) || PLACEHOLDER_AVATAR;
+export const avatarSrc = (username, hasAvatar = true) =>
+  username && hasAvatar ? avatarUrl(username) : PLACEHOLDER_AVATAR;
+
+/** Render img src cho banner, tự fallback về placeholder nếu chưa có ảnh */
+export const bannerSrc = (username, hasBanner = true) =>
+  username && hasBanner ? bannerUrl(username) : PLACEHOLDER_BANNER;

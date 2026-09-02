@@ -10,6 +10,7 @@ import org.springframework.web.bind.annotation.RestController;
 import com.exe.itsharing.config.Urls;
 import com.exe.itsharing.dto.user.BudgetHistoryDto;
 import com.exe.itsharing.service.user.BudgetHistoryService;
+import com.exe.itsharing.util.ValidationUtils;
 
 import lombok.RequiredArgsConstructor;
 
@@ -18,6 +19,7 @@ import lombok.RequiredArgsConstructor;
 @RequestMapping(Urls.API + Urls.BUDGET_HISTORY)
 public class BudgetHistoryController {
     private final BudgetHistoryService budgetHistoryService;
+    private final ValidationUtils validationUtils;
 
     /** GET /api/budget-history — Lịch sử điểm của user hiện tại */
     @GetMapping
@@ -29,7 +31,11 @@ public class BudgetHistoryController {
 
     /** GET /api/budget-history/all — Toàn bộ lịch sử điểm (admin/moderator) */
     @GetMapping("/all")
-    public List<BudgetHistoryDto> getAllHistory() {
+    public List<BudgetHistoryDto> getAllHistory(Principal principal) {
+        validationUtils.checkPrincipal(principal);
+        if (!validationUtils.isAdminOrModerator(principal.getName())) {
+            throw new IllegalArgumentException("Bạn không có quyền xem toàn bộ lịch sử điểm");
+        }
         return budgetHistoryService.findAll().stream()
                 .map(budgetHistoryService::toDto)
                 .toList();

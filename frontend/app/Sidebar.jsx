@@ -140,7 +140,7 @@ export default function Sidebar(props) {
                     {currentUser ? (
                         <Link href={"/user"} className="sidebar-footer-link">
                             <img 
-                                src={avatarSrc(currentUser.username)} 
+                                src={avatarSrc(currentUser.username, !!currentUser.avatar?.id)}
                                 alt="User Avatar" 
                                 className="user-profile-avatar"
                                 onError={e => { e.target.src = 'https://via.placeholder.com/40'; }}

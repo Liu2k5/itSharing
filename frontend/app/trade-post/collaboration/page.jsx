@@ -67,8 +67,8 @@ function CollaborationView({ currentUser, addNotification, loadingUser }) {
     e.preventDefault();
     const cost = parseInt(pointsReward);
 
-    if (currentUser.bucket < cost) {
-      alert(`Số dư điểm không đủ! Bạn cần ${cost} điểm để cam kết hợp tác nhưng chỉ có ${currentUser.bucket} điểm.`);
+    if (currentUser.budget < cost) {
+      window.__appPopup(`Số dư điểm không đủ! Bạn cần ${cost} điểm để cam kết hợp tác nhưng chỉ có ${currentUser.budget} điểm.`);
       return;
     }
 
@@ -101,7 +101,7 @@ function CollaborationView({ currentUser, addNotification, loadingUser }) {
       setShowRequestForm(false);
     })
     .catch(err => {
-      alert("Lỗi khi tạo yêu cầu hợp tác: " + (err.response?.data?.message || err.message));
+      window.__appPopup("Lỗi khi tạo yêu cầu hợp tác: " + (err.response?.data?.message || err.message));
     });
   };
 
@@ -137,7 +137,7 @@ function CollaborationView({ currentUser, addNotification, loadingUser }) {
       setShowOfferForm(false);
     })
     .catch(err => {
-      alert("Lỗi khi đăng hồ sơ cộng tác: " + (err.response?.data?.message || err.message));
+      window.__appPopup("Lỗi khi đăng hồ sơ cộng tác: " + (err.response?.data?.message || err.message));
     });
   };
 

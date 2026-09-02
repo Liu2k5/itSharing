@@ -179,7 +179,7 @@ public class UserService implements UserDetailsService, DtoMapping<User, UserDto
     public UserDetails loadUserByUsername(String username) throws UsernameNotFoundException {
         User user = userRepository
         .findById(username)
-        .orElseThrow(() -> new UsernameNotFoundException("Username not found: " + username));
+        .orElseThrow(() -> new UsernameNotFoundException("Không tìm thấy tên đăng nhập: " + username));
 
         List<String> permissions = user.getRole().stream()
                 .map(role -> rolePermissionService.findByRole(role))
@@ -234,7 +234,7 @@ public class UserService implements UserDetailsService, DtoMapping<User, UserDto
 
     @Transactional
     public User create(UserDto userDto) {
-        validationUtils.checkNotDuplicate(userDto.getUsername(), userRepository, "Username already exists: " + userDto.getUsername());
+        validationUtils.checkNotDuplicate(userDto.getUsername(), userRepository, "Tên đăng nhập đã tồn tại: " + userDto.getUsername());
         User user = toEntity(userDto);
         user.setPassword(passwordEncoder.encode(userDto.getPassword() != null ? userDto.getPassword() : "default"));
         if (user.getEnabled() == null) {
@@ -356,7 +356,7 @@ public class UserService implements UserDetailsService, DtoMapping<User, UserDto
     @Transactional
     public User update(String username, UserDto userDto) {
         User user = validationUtils.checkExists(
-                username, userRepository, "User not found: " + username);
+                username, userRepository, "Không tìm thấy người dùng: " + username);
         if (userDto.getFullname() != null) {
             user.setFullname(userDto.getFullname());
         }
@@ -384,14 +384,14 @@ public class UserService implements UserDetailsService, DtoMapping<User, UserDto
     @Transactional
     public void delete(String username) {
         validationUtils.checkExists(
-                username, userRepository, "User not found: " + username);
+                username, userRepository, "Không tìm thấy người dùng: " + username);
         userRepository.deleteById(username);
     }
 
     @Transactional
     public void changePassword(String username, String oldPassword, String newPassword) {
         User user = validationUtils.checkExists(
-                username, userRepository, "User not found: " + username);
+                username, userRepository, "Không tìm thấy người dùng: " + username);
         if (!passwordEncoder.matches(oldPassword, user.getPassword())) {
             throw new RuntimeException("Mật khẩu cũ không đúng");
         }
@@ -402,7 +402,7 @@ public class UserService implements UserDetailsService, DtoMapping<User, UserDto
     @Transactional
     public User updateProfile(String username, UserDto userDto) {
         User user = validationUtils.checkExists(
-                username, userRepository, "User not found: " + username);
+                username, userRepository, "Không tìm thấy người dùng: " + username);
         if (userDto.getFullname() != null) {
             user.setFullname(userDto.getFullname());
         }
@@ -421,7 +421,7 @@ public class UserService implements UserDetailsService, DtoMapping<User, UserDto
     @Transactional
     public User addBudget(String username, Long amount) {
         User user = validationUtils.checkExists(
-                username, userRepository, "User not found: " + username);
+                username, userRepository, "Không tìm thấy người dùng: " + username);
         if (amount <= 0) {
             throw new RuntimeException("Ngân sách cần thêm phải lớn hơn 0");
         }
@@ -439,7 +439,7 @@ public class UserService implements UserDetailsService, DtoMapping<User, UserDto
     @Transactional
     public User keepBudget(String username, Long amount) {
         User user = validationUtils.checkExists(
-                username, userRepository, "User not found: " + username);
+                username, userRepository, "Không tìm thấy người dùng: " + username);
         if (amount <= 0) {
             throw new RuntimeException("Ngân sách cần giữ phải lớn hơn 0");
         }
@@ -461,7 +461,7 @@ public class UserService implements UserDetailsService, DtoMapping<User, UserDto
     @Transactional
     public User adjustKeptBudget(String username, Long amount) {
         User user = validationUtils.checkExists(
-                username, userRepository, "User not found: " + username);
+                username, userRepository, "Không tìm thấy người dùng: " + username);
         if (amount != 0) {
             Long newBudget = user.getKeptBudget() + amount;
             Long newKeptBudget = user.getKeptBudget() - amount;
@@ -477,7 +477,7 @@ public class UserService implements UserDetailsService, DtoMapping<User, UserDto
     @Transactional
     public User releaseKeptBudget(String username, Long amount) {
         User user = validationUtils.checkExists(
-                username, userRepository, "User not found: " + username);
+                username, userRepository, "Không tìm thấy người dùng: " + username);
         if (amount <= 0) {
             throw new RuntimeException("Ngân sách cần giải phóng phải lớn hơn 0");
         }

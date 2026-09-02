@@ -119,19 +119,19 @@ public class ConversationService implements DtoMapping<Conversation, Conversatio
     public Conversation addMessage(Long conversationId, String content, User sender) {
         messageService.create(conversationId, content, sender);
         return conversationRepository.findById(conversationId)
-                .orElseThrow(() -> new RuntimeException("Conversation not found: " + conversationId));
+                .orElseThrow(() -> new RuntimeException("Không tìm thấy cuộc trò chuyện: " + conversationId));
     }
 
     @Transactional
     public Conversation updateName(Long id, String newName, Principal principal) {
-        Conversation conversation = validationUtils.checkExists(id, conversationRepository, "Conversation not found");
+        Conversation conversation = validationUtils.checkExists(id, conversationRepository, "Không tìm thấy cuộc trò chuyện");
         validationUtils.checkPrincipal(principal);
         User owner = conversationParticipantRepository.findByConversation_IdAndIsOwner(id, true).stream()
                 .map(ConversationParticipant::getUser)
                 .findFirst()
                 .orElseThrow(() -> new RuntimeException("No owner found for conversation: " + id));
         if (!owner.getUsername().equals(principal.getName())) {
-            throw new RuntimeException("Only the owner can update the conversation name");
+            throw new RuntimeException("Chỉ chủ cuộc trò chuyện mới được đổi tên");
         }
         conversation.setName(newName);
         return conversationRepository.save(conversation);
@@ -139,22 +139,22 @@ public class ConversationService implements DtoMapping<Conversation, Conversatio
 
     @Transactional
     public void delete(Long id, Principal principal) {
-        Conversation conversation = validationUtils.checkExists(id, conversationRepository, "Conversation not found");
+        Conversation conversation = validationUtils.checkExists(id, conversationRepository, "Không tìm thấy cuộc trò chuyện");
         validationUtils.checkPrincipal(principal);
         User owner = conversationParticipantRepository.findByConversation_IdAndIsOwner(id, true).stream()
                 .map(ConversationParticipant::getUser)
                 .findFirst()
                 .orElseThrow(() -> new RuntimeException("No owner found for conversation: " + id));
         if (!owner.getUsername().equals(principal.getName())) {
-            throw new RuntimeException("Only the owner can delete the conversation");
+            throw new RuntimeException("Chỉ chủ cuộc trò chuyện mới được xóa");
         }
 
         if (tradePostRepository.existsByConversation_Id(id)) {
-            throw new RuntimeException("Cannot delete conversation linked to a trade post");
+            throw new RuntimeException("Không thể xóa cuộc trò chuyện đang liên kết với bài đăng");
         }
 
         if (complaintRepository.existsByConversation_Id(id)) {
-            throw new RuntimeException("Cannot delete conversation linked to a complaint");
+            throw new RuntimeException("Không thể xóa cuộc trò chuyện đang liên kết với khiếu nại");
         }
 
         try {
@@ -168,22 +168,22 @@ public class ConversationService implements DtoMapping<Conversation, Conversatio
             // Xóa cuộc hội thoại
             conversationRepository.delete(conversation);
         } catch (Exception e) {
-            throw new RuntimeException("Error deleting conversation: " + e.getMessage());
+            throw new RuntimeException("Lỗi khi xóa cuộc trò chuyện: " + e.getMessage());
         }
         // Xóa tất cả participants
     }
 
     @Transactional
     public void leave(Long id, Principal principal) {
-        validationUtils.checkExists(id, conversationRepository, "Conversation not found");
+        validationUtils.checkExists(id, conversationRepository, "Không tìm thấy cuộc trò chuyện");
         validationUtils.checkPrincipal(principal);
 
         ConversationParticipant participant = conversationParticipantRepository
                 .findByConversation_IdAndUser_Username(id, principal.getName())
-                .orElseThrow(() -> new RuntimeException("User is not a participant of the conversation"));
+                .orElseThrow(() -> new RuntimeException("Người dùng không tham gia cuộc trò chuyện này"));
         
         if (participant.getIsOwner()) {
-            throw new RuntimeException("Owner cannot leave the conversation. Please delete the conversation instead.");
+            throw new RuntimeException("Chủ cuộc trò chuyện không thể rời nhóm. Hãy xóa cuộc trò chuyện nếu cần");
         }
         conversationParticipantRepository.delete(participant);
     }
@@ -210,21 +210,29 @@ public class ConversationService implements DtoMapping<Conversation, Conversatio
                 .isPresent();
     }
 
+    public void checkParticipant(Long conversationId, Principal principal) {
+        validationUtils.checkExists(conversationId, conversationRepository, "Không tìm thấy cuộc trò chuyện: " + conversationId);
+        validationUtils.checkPrincipal(principal);
+        if (!isParticipant(conversationId, principal.getName())) {
+            throw new IllegalArgumentException("Bạn không tham gia cuộc trò chuyện này");
+        }
+    }
+
     /** Thêm participant vào cuộc hội thoại (chỉ owner) */
     @Transactional
     public void addParticipant(Long conversationId, String username, Principal principal) {
-        validationUtils.checkExists(conversationId, conversationRepository, "Conversation not found");
+        validationUtils.checkExists(conversationId, conversationRepository, "Không tìm thấy cuộc trò chuyện");
         validationUtils.checkPrincipal(principal);
         if (!isOwner(conversationId, principal.getName())) {
-            throw new RuntimeException("Only the owner can add participants");
+            throw new RuntimeException("Chỉ chủ cuộc trò chuyện mới được thêm thành viên");
         }
-        User user = validationUtils.checkExists(username, userRepository, "User not found");
+        User user = validationUtils.checkExists(username, userRepository, "Không tìm thấy người dùng");
         // Kiểm tra đã là participant chưa
         if (conversationParticipantRepository
                 .findByConversation_IdAndUser_Username(conversationId, username).isPresent()) {
-            throw new RuntimeException("User is already a participant");
+            throw new RuntimeException("Người dùng đã là thành viên");
         }
-        Conversation conversation = validationUtils.checkExists(conversationId, conversationRepository, "Conversation not found");
+        Conversation conversation = validationUtils.checkExists(conversationId, conversationRepository, "Không tìm thấy cuộc trò chuyện");
         ConversationParticipant cp = ConversationParticipant.builder()
                 .conversationParticipantId(ConversationParticipantId.builder()
                         .conversationId(conversationId)
@@ -240,36 +248,36 @@ public class ConversationService implements DtoMapping<Conversation, Conversatio
     /** Xóa participant khỏi cuộc hội thoại (chỉ owner) */
     @Transactional
     public void removeParticipant(Long conversationId, String username, Principal principal) {
-        validationUtils.checkExists(conversationId, conversationRepository, "Conversation not found");
+        validationUtils.checkExists(conversationId, conversationRepository, "Không tìm thấy cuộc trò chuyện");
         validationUtils.checkPrincipal(principal);
         if (!isOwner(conversationId, principal.getName())) {
-            throw new RuntimeException("Only the owner can remove participants");
+            throw new RuntimeException("Chỉ chủ cuộc trò chuyện mới được xóa thành viên");
         }
         if (isOwner(conversationId, username)) {
-            throw new RuntimeException("Cannot remove the owner. Transfer ownership first.");
+            throw new RuntimeException("Không thể xóa chủ nhóm. Hãy chuyển quyền sở hữu trước");
         }
         ConversationParticipant cp = conversationParticipantRepository
                 .findByConversation_IdAndUser_Username(conversationId, username)
-                .orElseThrow(() -> new RuntimeException("User is not a participant"));
+                .orElseThrow(() -> new RuntimeException("Người dùng không tham gia cuộc trò chuyện này"));
         conversationParticipantRepository.delete(cp);
     }
 
     /** Chuyển quyền owner cho participant khác (chỉ owner hiện tại) */
     @Transactional
     public void updateOwner(Long conversationId, String newOwnerUsername, Principal principal) {
-        validationUtils.checkExists(conversationId, conversationRepository, "Conversation not found");
+        validationUtils.checkExists(conversationId, conversationRepository, "Không tìm thấy cuộc trò chuyện");
         validationUtils.checkPrincipal(principal);
         if (!isOwner(conversationId, principal.getName())) {
-            throw new RuntimeException("Only the owner can transfer ownership");
+            throw new RuntimeException("Chỉ chủ cuộc trò chuyện mới được chuyển quyền sở hữu");
         }
         // Tìm new owner
         ConversationParticipant newOwner = conversationParticipantRepository
                 .findByConversation_IdAndUser_Username(conversationId, newOwnerUsername)
-                .orElseThrow(() -> new RuntimeException("User is not a participant: " + newOwnerUsername));
+                .orElseThrow(() -> new RuntimeException("Người dùng không tham gia cuộc trò chuyện này: " + newOwnerUsername));
         // Tìm current owner
         ConversationParticipant currentOwner = conversationParticipantRepository
                 .findByConversation_IdAndUser_Username(conversationId, principal.getName())
-                .orElseThrow(() -> new RuntimeException("Current owner not found"));
+                .orElseThrow(() -> new RuntimeException("Không tìm thấy chủ cuộc trò chuyện hiện tại"));
         // Đổi quyền
         currentOwner.setIsOwner(false);
         newOwner.setIsOwner(true);

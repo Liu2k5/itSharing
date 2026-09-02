@@ -1,5 +1,17 @@
 package com.exe.itsharing.enums;
 
 public enum StorageBucket {
-    OFFER, TASK, EVIDENCE, FORUM, PROFILE
+    OFFER("itsharing-offer"), 
+    TASK("itsharing-task"), 
+    EVIDENCE("itsharing-evidence"), 
+    FORUM("itsharing-forum"), 
+    PROFILE("itsharing-profile");
+
+    private final String name;
+    StorageBucket(String name) {
+        this.name = name;
+    }
+    public String getName() {
+        return name;
+    }
 }

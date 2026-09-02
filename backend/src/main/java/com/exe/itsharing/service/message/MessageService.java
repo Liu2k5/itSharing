@@ -81,7 +81,7 @@ public class MessageService implements DtoMapping<Message, MessageDto> {
     @Transactional
     public Message create(Long conversationId, String content, User sender) {
         Conversation conversation = conversationRepository.findById(conversationId)
-                .orElseThrow(() -> new RuntimeException("Conversation not found: " + conversationId));
+                .orElseThrow(() -> new RuntimeException("Không tìm thấy cuộc trò chuyện: " + conversationId));
         Message message = Message.builder()
                 .conversation(conversation)
                 .user(sender)
