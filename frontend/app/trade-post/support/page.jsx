@@ -1,11 +1,12 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import AppShell, { useAppShell } from '../../AppShell';
 import { tradePostsApi } from '../../../src/api';
 import TradePostFormOptions from '../TradePostFormOptions';
 import TradePostActions from '../TradePostActions';
 import RelatedProject from '../RelatedProject';
+import { TradePostLoadMore, useTradePostPagination } from '../TradePostPagination';
 
 export default function SupportPage() {
   return (
@@ -27,25 +28,12 @@ function SupportView({ currentUser, addNotification, loadingUser }) {
   const limitedContentLength = 100; // Limit content preview length
 
 
-  const [supportRequests, setSupportRequests] = useState([]);
-  const [supportOffers, setSupportOffers] = useState([]);
-
-  const handleFetchRequests = () => {
-    tradePostsApi.getSupportRequests()
-      .then(res => setSupportRequests(res.data))
-      .catch(err => console.error('Lỗi khi tải yêu cầu hỗ trợ:', err));
-  };
-
-  const handleFetchOffers = () => {
-    tradePostsApi.getSupportOffers()
-      .then(res => setSupportOffers(res.data))
-      .catch(err => console.error('Lỗi khi tải dịch vụ hỗ trợ:', err));
-  };
-
-  useEffect(() => {
-    handleFetchRequests();
-    handleFetchOffers();
-  }, []);
+  const supportRequestsState = useTradePostPagination('request', 'support');
+  const supportOffersState = useTradePostPagination('offer', 'support');
+  const supportRequests = supportRequestsState.items;
+  const supportOffers = supportOffersState.items;
+  const handleFetchRequests = supportRequestsState.refresh;
+  const handleFetchOffers = supportOffersState.refresh;
 
   // New Request Form States
   const [title, setTitle] = useState('');
@@ -376,6 +364,7 @@ function SupportView({ currentUser, addNotification, loadingUser }) {
 
       {/* Grid rendering */}
       {activeSubTab === 'requests' ? (
+        <>
         <div className="trade-post-grid">
           {supportRequests.map((req) => {
             const reqDeadline = req.deadline ? new Date(req.deadline).toLocaleDateString('vi-VN') : null;
@@ -443,7 +432,10 @@ function SupportView({ currentUser, addNotification, loadingUser }) {
             );
           })}
         </div>
+        <TradePostLoadMore loading={supportRequestsState.loading} hasMore={supportRequestsState.hasMore} onLoadMore={supportRequestsState.loadMore} />
+        </>
       ) : (
+        <>
         <div className="trade-post-grid">
           {supportOffers.map((dev) => {
             const devSkills = dev.skillName || [];
@@ -509,6 +501,8 @@ function SupportView({ currentUser, addNotification, loadingUser }) {
             );
           })}
         </div>
+        <TradePostLoadMore loading={supportOffersState.loading} hasMore={supportOffersState.hasMore} onLoadMore={supportOffersState.loadMore} />
+        </>
       )}
 
     </div>

@@ -1,12 +1,13 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import AppShell, { useAppShell } from '../../AppShell';
 import { tradePostsApi, resourcesApi } from '../../../src/api';
 import TradePostFormOptions from '../TradePostFormOptions';
 import TradePostContactButton from '../TradePostContactButton';
 import TradePostActions from '../TradePostActions';
 import RelatedProject from '../RelatedProject';
+import { TradePostLoadMore, useTradePostPagination } from '../TradePostPagination';
 
 export default function ResourcePage() {
   return (
@@ -28,25 +29,13 @@ function ResourceView({ currentUser, addNotification, loadingUser }) {
   const limitedContentLength = 100; // Limit content preview length
 
 
-  const [resourceRequests, setResourceRequests] = useState([]);
-  const [resourceOffers, setResourceOffers] = useState([]);
+  const resourceRequestsState = useTradePostPagination('request', 'resource');
+  const resourceOffersState = useTradePostPagination('offer', 'resource');
+  const resourceRequests = resourceRequestsState.items;
+  const resourceOffers = resourceOffersState.items;
 
-  const handleFetchRequests = () => {
-    tradePostsApi.getResourceRequests()
-      .then(res => setResourceRequests(res.data))
-      .catch(err => console.error('Lỗi khi tải yêu cầu tài nguyên:', err));
-  };
-
-  const handleFetchOffers = () => {
-    tradePostsApi.getResourceOffers()
-      .then(res => setResourceOffers(res.data))
-      .catch(err => console.error('Lỗi khi tải tài nguyên chia sẻ:', err));
-  };
-
-  useEffect(() => {
-    handleFetchRequests();
-    handleFetchOffers();
-  }, []);
+  const handleFetchRequests = resourceRequestsState.refresh;
+  const handleFetchOffers = resourceOffersState.refresh;
 
   // Upload (Offer) Form States
   const [title, setTitle] = useState('');
@@ -529,6 +518,7 @@ function ResourceView({ currentUser, addNotification, loadingUser }) {
 
       {/* Grid rendering based on active sub tab */}
       {activeSubTab === 'requests' ? (
+        <>
         <div className="trade-post-grid">
           {resourceRequests.map((req) => {
             const isOwner = req.username === currentUser.username;
@@ -591,7 +581,10 @@ function ResourceView({ currentUser, addNotification, loadingUser }) {
             );
           })}
         </div>
+        <TradePostLoadMore loading={resourceRequestsState.loading} hasMore={resourceRequestsState.hasMore} onLoadMore={resourceRequestsState.loadMore} />
+        </>
       ) : (
+        <>
         <div className="trade-post-grid">
           {resourceOffers.map((dataset) => {
             const isOwner = dataset.username === currentUser.username;
@@ -664,6 +657,8 @@ function ResourceView({ currentUser, addNotification, loadingUser }) {
             );
           })}
         </div>
+        <TradePostLoadMore loading={resourceOffersState.loading} hasMore={resourceOffersState.hasMore} onLoadMore={resourceOffersState.loadMore} />
+        </>
       )}
 
     </div>

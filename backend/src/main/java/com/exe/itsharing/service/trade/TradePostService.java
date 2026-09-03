@@ -3,6 +3,8 @@ package com.exe.itsharing.service.trade;
 import java.security.Principal;
 import java.util.ArrayList;
 import java.util.List;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 
 import org.springframework.stereotype.Service;
 
@@ -463,12 +465,17 @@ public class TradePostService implements DtoMapping<TradePost, TradePostDto> {
     }
 
     @Transactional
-    public List<TradePostDto> findByPostType_CodeAndType_Code(String postTypeCode, String typeCode) {
+    public Page<TradePostDto> findByPostType_CodeAndType_Code(
+            String postTypeCode, String typeCode, Pageable pageable, Principal principal) {
         TradePostType postType = TradePostType.valueOf(postTypeCode.toUpperCase());
         TradeType type = TradeType.valueOf(typeCode.toUpperCase());
-        return tradePostRepository.findByPostTypeAndType(postType, type).stream()
-                .map(this::toDto)
-                .toList();
+        if (principal == null) {
+            return tradePostRepository.findByPostTypeAndType(postType, type, pageable)
+                    .map(this::toDto);
+        }
+        String username = principal.getName();
+        return tradePostRepository.findByPostTypeAndTypePrioritized(postType, type, username, pageable)
+                .map(this::toDto);
     }
 
     @Transactional

@@ -1,11 +1,12 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import AppShell, { useAppShell } from '../../AppShell';
 import { tradePostsApi } from '../../../src/api';
 import TradePostFormOptions from '../TradePostFormOptions';
 import TradePostActions from '../TradePostActions';
 import RelatedProject from '../RelatedProject';
+import { TradePostLoadMore, useTradePostPagination } from '../TradePostPagination';
 
 export default function ConsultationPage() {
   return (
@@ -27,25 +28,12 @@ function ConsultationView({ currentUser, addNotification, loadingUser }) {
   const limitedContentLength = 100; // Limit content preview length
 
 
-  const [consultationRequests, setConsultationRequests] = useState([]);
-  const [consultationOffers, setConsultationOffers] = useState([]);
-
-  const handleFetchRequests = () => {
-    tradePostsApi.getConsultationRequests()
-      .then(res => setConsultationRequests(res.data))
-      .catch(err => console.error('Lỗi khi tải yêu cầu tư vấn:', err));
-  };
-
-  const handleFetchOffers = () => {
-    tradePostsApi.getConsultationOffers()
-      .then(res => setConsultationOffers(res.data))
-      .catch(err => console.error('Lỗi khi tải danh sách chuyên gia tư vấn:', err));
-  };
-
-  useEffect(() => {
-    handleFetchRequests();
-    handleFetchOffers();
-  }, []);
+  const consultationRequestsState = useTradePostPagination('request', 'consultation');
+  const consultationOffersState = useTradePostPagination('offer', 'consultation');
+  const consultationRequests = consultationRequestsState.items;
+  const consultationOffers = consultationOffersState.items;
+  const handleFetchRequests = consultationRequestsState.refresh;
+  const handleFetchOffers = consultationOffersState.refresh;
 
   // New Request Form States
   const [title, setTitle] = useState('');
@@ -365,6 +353,7 @@ function ConsultationView({ currentUser, addNotification, loadingUser }) {
 
       {/* Rendering contents */}
       {activeSubTab === 'requests' ? (
+        <>
         <div className="trade-post-grid">
           {consultationRequests.map((req) => {
             return (
@@ -425,7 +414,10 @@ function ConsultationView({ currentUser, addNotification, loadingUser }) {
             );
           })}
         </div>
+        <TradePostLoadMore loading={consultationRequestsState.loading} hasMore={consultationRequestsState.hasMore} onLoadMore={consultationRequestsState.loadMore} />
+        </>
       ) : (
+        <>
         <div className="trade-post-grid">
           {consultationOffers.map((dev) => {
             const devSkills = dev.skillName || [];
@@ -483,6 +475,8 @@ function ConsultationView({ currentUser, addNotification, loadingUser }) {
             );
           })}
         </div>
+        <TradePostLoadMore loading={consultationOffersState.loading} hasMore={consultationOffersState.hasMore} onLoadMore={consultationOffersState.loadMore} />
+        </>
       )}
 
     </div>

@@ -6,6 +6,9 @@ import java.util.List;
 
 import java.util.Map;
 
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -54,8 +57,19 @@ public class TradePostController {
     private final ValidationUtils validationUtils;
 
     @GetMapping("/{postTypeCode}/{typeCode}")
-    public List<TradePostDto> getTradePosts(@PathVariable String typeCode, @PathVariable String postTypeCode) {
-        return tradePostService.findByPostType_CodeAndType_Code(postTypeCode, typeCode);
+    public Page<TradePostDto> getTradePosts(
+            @PathVariable String typeCode,
+            @PathVariable String postTypeCode,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "12") int size,
+            Principal principal) {
+        int safePage = Math.max(page, 0);
+        int safeSize = Math.min(Math.max(size, 1), 50);
+        return tradePostService.findByPostType_CodeAndType_Code(
+                postTypeCode,
+                typeCode,
+                PageRequest.of(safePage, safeSize, Sort.by(Sort.Direction.DESC, "createdAt")),
+                principal);
     }
 
     @PostMapping

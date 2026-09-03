@@ -12,78 +12,78 @@ const tradePostsApi = {
    * GET /api/trade-post/{postTypeCode}/{typeCode}
    * Lấy danh sách bài đăng theo loại
    */
-  getByType(postTypeCode, typeCode) {
-    return apiClient.get(`/trade-post/${postTypeCode}/${typeCode}`);
+  getByType(postTypeCode, typeCode, page = 0, size = 12) {
+    return apiClient.get(`/trade-post/${postTypeCode}/${typeCode}`, { params: { page, size } });
   },
 
   /**
    * GET /api/trade-post/request/survey
    */
-  getSurveyRequests() {
-    return apiClient.get('/trade-post/request/survey');
+  getSurveyRequests(page = 0, size = 12) {
+    return this.getByType('request', 'survey', page, size);
   },
 
   /**
    * GET /api/trade-post/offer/survey
    */
-  getSurveyOffers() {
-    return apiClient.get('/trade-post/offer/survey');
+  getSurveyOffers(page = 0, size = 12) {
+    return this.getByType('offer', 'survey', page, size);
   },
 
   /**
    * GET /api/trade-post/request/resource
    */
-  getResourceRequests() {
-    return apiClient.get('/trade-post/request/resource');
+  getResourceRequests(page = 0, size = 12) {
+    return this.getByType('request', 'resource', page, size);
   },
 
   /**
    * GET /api/trade-post/offer/resource
    */
-  getResourceOffers() {
-    return apiClient.get('/trade-post/offer/resource');
+  getResourceOffers(page = 0, size = 12) {
+    return this.getByType('offer', 'resource', page, size);
   },
 
   /**
    * GET /api/trade-post/request/support
    */
-  getSupportRequests() {
-    return apiClient.get('/trade-post/request/support');
+  getSupportRequests(page = 0, size = 12) {
+    return this.getByType('request', 'support', page, size);
   },
 
   /**
    * GET /api/trade-post/offer/support
    */
-  getSupportOffers() {
-    return apiClient.get('/trade-post/offer/support');
+  getSupportOffers(page = 0, size = 12) {
+    return this.getByType('offer', 'support', page, size);
   },
 
   /**
    * GET /api/trade-post/request/consultation
    */
-  getConsultationRequests() {
-    return apiClient.get('/trade-post/request/consultation');
+  getConsultationRequests(page = 0, size = 12) {
+    return this.getByType('request', 'consultation', page, size);
   },
 
   /**
    * GET /api/trade-post/offer/consultation
    */
-  getConsultationOffers() {
-    return apiClient.get('/trade-post/offer/consultation');
+  getConsultationOffers(page = 0, size = 12) {
+    return this.getByType('offer', 'consultation', page, size);
   },
 
   /**
    * GET /api/trade-post/request/collaboration
    */
-  getCollaborationRequests() {
-    return apiClient.get('/trade-post/request/collaboration');
+  getCollaborationRequests(page = 0, size = 12) {
+    return this.getByType('request', 'collaboration', page, size);
   },
 
   /**
    * GET /api/trade-post/offer/collaboration
    */
-  getCollaborationOffers() {
-    return apiClient.get('/trade-post/offer/collaboration');
+  getCollaborationOffers(page = 0, size = 12) {
+    return this.getByType('offer', 'collaboration', page, size);
   },
 
   /**

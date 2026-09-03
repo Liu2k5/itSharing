@@ -1,11 +1,12 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import AppShell, { useAppShell } from '../../AppShell';
 import { tradePostsApi } from '../../../src/api';
 import TradePostFormOptions from '../TradePostFormOptions';
 import TradePostActions from '../TradePostActions';
 import RelatedProject from '../RelatedProject';
+import { TradePostLoadMore, useTradePostPagination } from '../TradePostPagination';
 
 export default function CollaborationPage() {
   return (
@@ -27,25 +28,12 @@ function CollaborationView({ currentUser, addNotification, loadingUser }) {
   const limitedContentLength = 100; // Limit content preview length
 
 
-  const [collaborationRequests, setCollaborationRequests] = useState([]);
-  const [collaborationOffers, setCollaborationOffers] = useState([]);
-
-  const handleFetchRequests = () => {
-    tradePostsApi.getCollaborationRequests()
-      .then(res => setCollaborationRequests(res.data))
-      .catch(err => console.error('Lỗi khi tải yêu cầu hợp tác:', err));
-  };
-
-  const handleFetchOffers = () => {
-    tradePostsApi.getCollaborationOffers()
-      .then(res => setCollaborationOffers(res.data))
-      .catch(err => console.error('Lỗi khi tải danh sách nhân sự hợp tác:', err));
-  };
-
-  useEffect(() => {
-    handleFetchRequests();
-    handleFetchOffers();
-  }, []);
+  const collaborationRequestsState = useTradePostPagination('request', 'collaboration');
+  const collaborationOffersState = useTradePostPagination('offer', 'collaboration');
+  const collaborationRequests = collaborationRequestsState.items;
+  const collaborationOffers = collaborationOffersState.items;
+  const handleFetchRequests = collaborationRequestsState.refresh;
+  const handleFetchOffers = collaborationOffersState.refresh;
 
   // New Request Form States
   const [title, setTitle] = useState('');
@@ -365,6 +353,7 @@ function CollaborationView({ currentUser, addNotification, loadingUser }) {
 
       {/* Rendering contents */}
       {activeSubTab === 'requests' ? (
+        <>
         <div className="trade-post-grid">
           {collaborationRequests.map((req) => {
             return (
@@ -425,7 +414,10 @@ function CollaborationView({ currentUser, addNotification, loadingUser }) {
             );
           })}
         </div>
+        <TradePostLoadMore loading={collaborationRequestsState.loading} hasMore={collaborationRequestsState.hasMore} onLoadMore={collaborationRequestsState.loadMore} />
+        </>
       ) : (
+        <>
         <div className="trade-post-grid">
           {collaborationOffers.map((dev) => {
             const devSkills = dev.skillName || [];
@@ -490,6 +482,8 @@ function CollaborationView({ currentUser, addNotification, loadingUser }) {
             );
           })}
         </div>
+        <TradePostLoadMore loading={collaborationOffersState.loading} hasMore={collaborationOffersState.hasMore} onLoadMore={collaborationOffersState.loadMore} />
+        </>
       )}
 
     </div>

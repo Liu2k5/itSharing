@@ -1,11 +1,12 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import AppShell, { useAppShell } from '../../AppShell';
 import { tradePostsApi } from '../../../src/api';
 import TradePostFormOptions from '../TradePostFormOptions';
 import TradePostActions from '../TradePostActions';
 import RelatedProject from '../RelatedProject';
+import { TradePostLoadMore, useTradePostPagination } from '../TradePostPagination';
 
 export default function SurveyPage() {
   return (
@@ -26,8 +27,10 @@ function SurveyView({ currentUser, addNotification, loadingUser }) {
   const [showOfferForm, setShowOfferForm] = useState(false);
   const limitedContentLength = 100; // Limit content preview length
 
-  const [surveyRequests, setSurveyRequests] = useState([]);
-  const [surveyOffers, setSurveyOffers] = useState([]);
+  const surveyRequestsState = useTradePostPagination('request', 'survey');
+  const surveyOffersState = useTradePostPagination('offer', 'survey');
+  const surveyRequests = surveyRequestsState.items;
+  const surveyOffers = surveyOffersState.items;
   const [completedSurveyIds] = useState(() => {
     if (typeof window === 'undefined') return [];
     try {
@@ -38,22 +41,8 @@ function SurveyView({ currentUser, addNotification, loadingUser }) {
     }
   });
 
-  const handleFetchSurveyRequests = async () => {
-    tradePostsApi.getSurveyRequests()
-      .then(res => setSurveyRequests(res.data))
-      .catch(err => console.error('Lỗi khi tải dữ liệu khảo sát:', err));
-  };
-
-  const handleFetchOffers = async () => {
-    tradePostsApi.getSurveyOffers()
-      .then(res => setSurveyOffers(res.data))
-      .catch(err => console.error('Lỗi khi tải dữ liệu cung cấp khảo sát:', err));
-  };
-
-  useEffect(() => {
-    handleFetchSurveyRequests();
-    handleFetchOffers();
-  }, []);
+  const handleFetchSurveyRequests = surveyRequestsState.refresh;
+  const handleFetchOffers = surveyOffersState.refresh;
 
   // New Request Form State
   const [title, setTitle] = useState('');
@@ -530,8 +519,10 @@ function SurveyView({ currentUser, addNotification, loadingUser }) {
               );
             })}
           </div>
+          <TradePostLoadMore loading={surveyRequestsState.loading} hasMore={surveyRequestsState.hasMore} onLoadMore={surveyRequestsState.loadMore} />
         </div>
       ) : (
+        <>
         <div className="trade-post-grid">
           {surveyOffers.map((prov) => {
             return (
@@ -592,6 +583,8 @@ function SurveyView({ currentUser, addNotification, loadingUser }) {
             );
           })}
         </div>
+        <TradePostLoadMore loading={surveyOffersState.loading} hasMore={surveyOffersState.hasMore} onLoadMore={surveyOffersState.loadMore} />
+        </>
       )}
 
     </div>
