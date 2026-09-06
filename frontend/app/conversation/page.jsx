@@ -6,6 +6,7 @@ import { Client } from '@stomp/stompjs';
 import SockJS from 'sockjs-client';
 import AppShell, { useAppShell } from '../AppShell';
 import { conversationsApi } from '../../src/api';
+import ReportButton from '../report/ReportDialog';
 
 const PAGE_SIZE = 20;
 
@@ -129,6 +130,7 @@ function ConversationView({ currentUser, loadingUser, initialConvId }) {
   // ─── Reset messages khi đổi conversation ──────
   useEffect(() => {
     if (activeConvId) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       setMessages([]);
       setMessagePage(0);
       setHasMoreMessages(true);
@@ -585,6 +587,11 @@ function ConversationView({ currentUser, loadingUser, initialConvId }) {
                         }}>
                           {msg.content}
                         </div>
+                        {!isMe && currentUser && (
+                          <div style={{ marginTop: '3px' }}>
+                            <ReportButton contentType="MESSAGE" contentId={msg.id} compact />
+                          </div>
+                        )}
                       </div>
                     );
                   })

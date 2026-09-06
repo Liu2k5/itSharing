@@ -8,6 +8,7 @@ import TradePostContactButton from '../TradePostContactButton';
 import TradePostActions from '../TradePostActions';
 import RelatedProject from '../RelatedProject';
 import { TradePostLoadMore, useTradePostPagination } from '../TradePostPagination';
+import TradePostSkills from '../TradePostSkills';
 
 export default function ResourcePage() {
   return (
@@ -535,6 +536,7 @@ function ResourceView({ currentUser, addNotification, loadingUser }) {
                 <div style={{ display: 'flex', gap: '12px', alignItems: 'center', marginBottom: '10px', flexWrap: 'wrap' }}>
                   <span style={{ fontSize: '1rem', fontWeight: 'bold', color: 'var(--primary)' }}>+{req.price} Pts</span>
                 </div>
+                <TradePostSkills skills={req.skillName} />
 
                 {/* 3. Owner */}
                 <div style={{ marginBottom: '8px', fontSize: '0.8rem' }}>
@@ -603,6 +605,7 @@ function ResourceView({ currentUser, addNotification, loadingUser }) {
                   {dataset.resource?.name && <span style={{ color: 'var(--text-muted)', fontSize: '0.8rem' }}>📦 {dataset.resource.name}</span>}
                   {dataset.resource?.size != null && <span style={{ color: 'var(--text-muted)', fontSize: '0.8rem' }}>({formatFileSize(dataset.resource.size)})</span>}
                 </div>
+                <TradePostSkills skills={dataset.skillName} />
 
                 {/* 3. Owner */}
                 <div style={{ marginBottom: '8px', fontSize: '0.8rem' }}>

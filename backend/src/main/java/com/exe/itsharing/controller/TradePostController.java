@@ -72,6 +72,24 @@ public class TradePostController {
                 principal);
     }
 
+    /** GET /api/trade-post/moderation/pending — danh sách bài đăng chờ duyệt (Moderator). */
+    @GetMapping("/moderation/pending")
+    public List<TradePostDto> getPendingPosts() {
+        return tradePostService.findPending();
+    }
+
+    /** POST /api/trade-post/approve/{id} — Moderator duyệt bài đăng. */
+    @PostMapping("/approve/{id}")
+    public TradePostDto approvePost(@PathVariable Long id, Principal principal) {
+        return tradePostService.approve(id, principal);
+    }
+
+    /** POST /api/trade-post/approve/{id}/reject — Moderator từ chối bài đăng. */
+    @PostMapping("/approve/{id}/reject")
+    public TradePostDto rejectPost(@PathVariable Long id, Principal principal) {
+        return tradePostService.reject(id, principal);
+    }
+
     @PostMapping
     public TradePostDto Post(@RequestBody TradePostDto tradePostDto, Principal principal) {
         return tradePostService.create(tradePostDto, principal);

@@ -12,9 +12,11 @@ import com.exe.itsharing.dto.message.MessageDto;
 import com.exe.itsharing.entity.message.Conversation;
 import com.exe.itsharing.entity.message.Message;
 import com.exe.itsharing.entity.user.User;
+import com.exe.itsharing.enums.entity.ReportContentType;
 import com.exe.itsharing.interfaces.DtoMapping;
 import com.exe.itsharing.repository.message.ConversationRepository;
 import com.exe.itsharing.repository.message.MessageRepository;
+import com.exe.itsharing.service.sanction.SanctionService;
 import com.exe.itsharing.service.user.UserService;
 import com.exe.itsharing.util.SafeUtils;
 
@@ -28,6 +30,7 @@ public class MessageService implements DtoMapping<Message, MessageDto> {
     private final ConversationRepository conversationRepository;
     private final UserService userService;
     private final SafeUtils safeUtils;
+    private final SanctionService sanctionService;
 
     @Override
     @Transactional
@@ -80,6 +83,8 @@ public class MessageService implements DtoMapping<Message, MessageDto> {
     /** Tạo và lưu message mới */
     @Transactional
     public Message create(Long conversationId, String content, User sender) {
+        // Người dùng bị cấm gửi tin nhắn / khóa / vô hiệu hóa không thể gửi
+        sanctionService.ensureAllowed(sender.getUsername(), ReportContentType.MESSAGE);
         Conversation conversation = conversationRepository.findById(conversationId)
                 .orElseThrow(() -> new RuntimeException("Không tìm thấy cuộc trò chuyện: " + conversationId));
         Message message = Message.builder()

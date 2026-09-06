@@ -7,6 +7,7 @@ import TradePostFormOptions from '../TradePostFormOptions';
 import TradePostActions from '../TradePostActions';
 import RelatedProject from '../RelatedProject';
 import { TradePostLoadMore, useTradePostPagination } from '../TradePostPagination';
+import TradePostSkills from '../TradePostSkills';
 
 export default function ConsultationPage() {
   return (
@@ -368,6 +369,7 @@ function ConsultationView({ currentUser, addNotification, loadingUser }) {
                 <div style={{ display: 'flex', gap: '12px', alignItems: 'center', marginBottom: '10px', flexWrap: 'wrap' }}>
                   <span style={{ fontSize: '1rem', fontWeight: 'bold', color: 'var(--primary)' }}>+{req.price} Pts</span>
                 </div>
+                <TradePostSkills skills={req.skillName} />
 
                 {/* 3. Owner */}
                 <div style={{ marginBottom: '8px', fontSize: '0.8rem' }}>
@@ -420,7 +422,6 @@ function ConsultationView({ currentUser, addNotification, loadingUser }) {
         <>
         <div className="trade-post-grid">
           {consultationOffers.map((dev) => {
-            const devSkills = dev.skillName || [];
             return (
               <div key={dev.id} className="glass-panel" style={{ padding: '24px', display: 'flex', flexDirection: 'column', minHeight: '280px' }}>
                 {/* 1. Badges */}
@@ -432,10 +433,8 @@ function ConsultationView({ currentUser, addNotification, loadingUser }) {
                 {/* 2. Price + Skills */}
                 <div style={{ display: 'flex', gap: '12px', alignItems: 'center', marginBottom: '10px', flexWrap: 'wrap' }}>
                   <span style={{ fontSize: '1rem', fontWeight: 'bold', color: 'var(--primary)' }}>{dev.price} Pts</span>
-                  {devSkills.map((skill, idx) => (
-                    <span key={idx} className="badge badge-secondary" style={{ fontSize: '0.65rem' }}>{skill}</span>
-                  ))}
                 </div>
+                <TradePostSkills skills={dev.skillName} />
 
                 {/* 3. Title */}
                 <h3 style={{ fontSize: '1.15rem', marginBottom: '8px', lineHeight: '1.3' }}>

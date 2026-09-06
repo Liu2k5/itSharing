@@ -1,0 +1,29 @@
+package com.exe.itsharing.service.stats;
+
+import org.springframework.stereotype.Service;
+
+import com.exe.itsharing.dto.stats.DashboardStatsDto;
+import com.exe.itsharing.enums.entity.ReportStatus;
+import com.exe.itsharing.enums.entity.TradeType;
+import com.exe.itsharing.repository.report.ReportRepository;
+import com.exe.itsharing.repository.trade.TradePostRepository;
+import com.exe.itsharing.repository.user.UserRepository;
+
+import lombok.RequiredArgsConstructor;
+
+@Service
+@RequiredArgsConstructor
+public class DashboardStatsService {
+    private final UserRepository userRepository;
+    private final TradePostRepository tradePostRepository;
+    private final ReportRepository reportRepository;
+
+    public DashboardStatsDto getStats() {
+        return DashboardStatsDto.builder()
+                .totalUsers(userRepository.count())
+                .totalTradePosts(tradePostRepository.count())
+                .pendingReports(reportRepository.countByStatus(ReportStatus.PENDING))
+                .activeSurveys(tradePostRepository.countActiveByType(TradeType.SURVEY))
+                .build();
+    }
+}

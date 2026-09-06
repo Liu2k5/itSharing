@@ -8,6 +8,8 @@ import { tradePostsApi, tradesApi, applicationsApi, evidenceApi, tasksApi, resou
 import TradePostActions from '../TradePostActions';
 import SendTaskForm from '../forms/SendTaskForm';
 import RelatedProject from '../RelatedProject';
+import TradePostSkills from '../TradePostSkills';
+import ReportButton from '../../report/ReportDialog';
 
 export default function TradePostDetailPage() {
   return (
@@ -51,7 +53,10 @@ function DetailView() {
       .catch(() => setMyTradeId(null));
   };
 
-  useEffect(() => { fetchDetail(); }, [postId]);
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    fetchDetail();
+  }, [postId]);
 
   if (loading) {
     return (
@@ -91,6 +96,14 @@ function DetailView() {
             {tradePost.tradeTypeString}
           </span>
         </div>
+
+        <TradePostSkills skills={tradePost.skillName} />
+
+        {currentUser && currentUser.username !== tradePost.username && (
+          <div style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: '10px' }}>
+            <ReportButton contentType="TRADE_POST" contentId={tradePost.id} />
+          </div>
+        )}
 
         <h1 style={{ fontSize: '1.5rem', marginBottom: '8px' }}>{tradePost.title}</h1>
 
@@ -272,13 +285,18 @@ function ParticipantCard({ participant, tradePostId, tradePostUsername, currentU
           <strong style={{ fontSize: '1.05rem' }}>@{participant.username}</strong>
           {participant.userFullName && <span style={{ color: 'var(--text-muted)', fontSize: '0.85rem', marginLeft: '8px' }}>({participant.userFullName})</span>}
         </div>
-        <span className="badge" style={{
-          background: participant.businessStep === 'COMPLETION' ? 'rgba(34, 197, 94, 0.15)' : 'rgba(99, 102, 241, 0.15)',
-          color: participant.businessStep === 'COMPLETION' ? '#22c55e' : 'var(--primary)',
-          border: `1px solid ${participant.businessStep === 'COMPLETION' ? 'rgba(34, 197, 94, 0.3)' : 'rgba(99, 102, 241, 0.3)'}`
-        }}>
-          {STEP_LABELS[participant.businessStep] || participant.businessStep}
-        </span>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+          {currentUser && participant.tradeId && (
+            <ReportButton contentType="TRADE" contentId={participant.tradeId} compact />
+          )}
+          <span className="badge" style={{
+            background: participant.businessStep === 'COMPLETION' ? 'rgba(34, 197, 94, 0.15)' : 'rgba(99, 102, 241, 0.15)',
+            color: participant.businessStep === 'COMPLETION' ? '#22c55e' : 'var(--primary)',
+            border: `1px solid ${participant.businessStep === 'COMPLETION' ? 'rgba(34, 197, 94, 0.3)' : 'rgba(99, 102, 241, 0.3)'}`
+          }}>
+            {STEP_LABELS[participant.businessStep] || participant.businessStep}
+          </span>
+        </div>
       </div>
 
       {/* Application */}

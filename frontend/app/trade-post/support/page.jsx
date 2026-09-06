@@ -7,6 +7,7 @@ import TradePostFormOptions from '../TradePostFormOptions';
 import TradePostActions from '../TradePostActions';
 import RelatedProject from '../RelatedProject';
 import { TradePostLoadMore, useTradePostPagination } from '../TradePostPagination';
+import TradePostSkills from '../TradePostSkills';
 
 export default function SupportPage() {
   return (
@@ -368,7 +369,6 @@ function SupportView({ currentUser, addNotification, loadingUser }) {
         <div className="trade-post-grid">
           {supportRequests.map((req) => {
             const reqDeadline = req.deadline ? new Date(req.deadline).toLocaleDateString('vi-VN') : null;
-            const reqSkills = req.skillName || [];
 
             return (
               <div key={req.id} className="glass-panel" style={{ padding: '24px', display: 'flex', flexDirection: 'column', minHeight: '280px' }}>
@@ -382,10 +382,8 @@ function SupportView({ currentUser, addNotification, loadingUser }) {
                 <div style={{ display: 'flex', gap: '12px', alignItems: 'center', marginBottom: '10px', flexWrap: 'wrap' }}>
                   <span style={{ fontSize: '1rem', fontWeight: 'bold', color: 'var(--primary)' }}>{req.price} Pts</span>
                   {reqDeadline && <span style={{ color: 'var(--text-muted)', fontSize: '0.85rem' }}>⏰ Hạn: {reqDeadline}</span>}
-                  {reqSkills.map((t, i) => (
-                    <span key={i} className="badge badge-secondary" style={{ fontSize: '0.65rem' }}>{t}</span>
-                  ))}
                 </div>
+                <TradePostSkills skills={req.skillName} />
 
                 {/* 3. Owner */}
                 <div style={{ marginBottom: '8px', fontSize: '0.8rem' }}>
@@ -438,7 +436,6 @@ function SupportView({ currentUser, addNotification, loadingUser }) {
         <>
         <div className="trade-post-grid">
           {supportOffers.map((dev) => {
-            const devSkills = dev.skillName || [];
             return (
               <div key={dev.id} className="glass-panel" style={{ padding: '24px', display: 'flex', flexDirection: 'column', minHeight: '280px' }}>
                 {/* 1. Badges */}
@@ -450,10 +447,8 @@ function SupportView({ currentUser, addNotification, loadingUser }) {
                 {/* 2. Price */}
                 <div style={{ display: 'flex', gap: '12px', alignItems: 'center', marginBottom: '10px', flexWrap: 'wrap' }}>
                   <span style={{ fontSize: '1rem', fontWeight: 'bold', color: 'var(--primary)' }}>{dev.price} Pts</span>
-                  {devSkills.map((skill, idx) => (
-                    <span key={idx} className="badge badge-secondary" style={{ fontSize: '0.65rem' }}>{skill}</span>
-                  ))}
                 </div>
+                <TradePostSkills skills={dev.skillName} />
 
                 {/* 3. Owner */}
                 <div style={{ marginBottom: '8px', fontSize: '0.8rem' }}>

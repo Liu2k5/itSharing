@@ -117,6 +117,7 @@ const pathToTab = {
   '/trade-post/support': 'support',
   '/trade-post/consultation': 'consultation',
   '/trade-post/collaboration': 'collaboration',
+  '/trade-post/moderation': 'trade-post-moderation',
   '/user-management': 'user-management',
   '/role-permission': 'role-permission',
   '/category-skill': 'category-skill',
@@ -126,7 +127,9 @@ const pathToTab = {
   '/project-tracking': 'project-tracking',
   '/file-storage': 'file-storage',
   '/forum': 'forum',
-  '/notification': 'notification',
+  '/admin-notification': 'admin-notification',
+  '/report': 'report',
+  '/sanction': 'sanction',
   '/budget': 'budget',
 };
 
@@ -144,6 +147,7 @@ const tabTitles = {
   support: 'Hỗ trợ kỹ thuật & Sửa lỗi (SUPPORT)',
   consultation: 'Tư vấn chuyên môn & Review Code (CONSULTATION)',
   collaboration: 'Hợp tác xây dựng dự án (COLLABORATION)',
+  'trade-post-moderation': 'Duyệt bài đăng (MODERATOR)',
   'user-management': 'Quản lý người dùng',
   'role-permission': 'Phân quyền hệ thống',
   'category-skill': 'Danh mục & Kỹ năng',
@@ -154,7 +158,9 @@ const tabTitles = {
   'project-tracking': 'Theo dõi tiến độ dự án',
   'file-storage': 'Quản lý tệp (FILE STORAGE)',
   'forum': 'Diễn đàn (FORUM)',
-  'notification': 'Thông báo',
+  'admin-notification': 'Thông báo quản trị',
+  'report': 'Xử lý báo cáo',
+  'sanction': 'Quản lý xử phạt',
   'budget': 'Lịch sử điểm (BUDGET)',
 };
 
@@ -203,7 +209,7 @@ export default function AppShell({ children }) {
   }, []);
 
   const addNotification = (notif) => {
-    // Lưu thông báo qua backend để hiển thị trong chuông thông báo & trang /notification
+    // Lưu thông báo cá nhân qua backend để hiển thị trong chuông thông báo.
     const content = notif.title
       ? (notif.text ? `${notif.title}: ${notif.text}` : notif.title)
       : (notif.text || '');

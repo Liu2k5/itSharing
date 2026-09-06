@@ -6,6 +6,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 
 import com.exe.itsharing.entity.trade.TradePost;
 import com.exe.itsharing.enums.entity.TradePostType;
@@ -21,7 +22,7 @@ public interface TradePostRepository extends JpaRepository<TradePost, Long> {
     //     LEFT JOIN FETCH tp.skill s
     //     WHERE tp.postType = :postTypeCode AND tp.type = :typeCode
     // """)
-    Page<TradePost> findByPostTypeAndType(TradePostType postTypeCode, TradeType typeCode, Pageable pageable);
+    Page<TradePost> findByPostTypeAndTypeAndApprovedTrue(TradePostType postTypeCode, TradeType typeCode, Pageable pageable);
 
     @Query(value = """
             SELECT post
@@ -31,6 +32,7 @@ public interface TradePostRepository extends JpaRepository<TradePost, Long> {
                 AND userSkill.user.username = :username
             WHERE post.postType = :postTypeCode
                 AND post.type = :typeCode
+                AND post.approved = true
             GROUP BY post
             ORDER BY COUNT(userSkill.id) DESC, post.createdAt DESC, post.id DESC
             """,
@@ -39,6 +41,7 @@ public interface TradePostRepository extends JpaRepository<TradePost, Long> {
             FROM TradePost post
             WHERE post.postType = :postTypeCode
                 AND post.type = :typeCode
+                AND post.approved = true
             """)
     Page<TradePost> findByPostTypeAndTypePrioritized(
             TradePostType postTypeCode,
@@ -46,8 +49,28 @@ public interface TradePostRepository extends JpaRepository<TradePost, Long> {
             String username,
             Pageable pageable);
 
+    /** Danh sách bài đăng chờ duyệt (chưa duyệt và chưa đóng). */
+    @Query("""
+            SELECT post
+            FROM TradePost post
+            WHERE (post.approved IS NULL OR post.approved = false)
+                AND (post.closed IS NULL OR post.closed = false)
+            ORDER BY post.createdAt DESC, post.id DESC
+            """)
+    List<TradePost> findPendingByOrderByCreatedAtDescIdDesc();
+
     List<TradePost> findByProjectTask_IdOrderByIdDesc(Long projectTaskId);
 
     boolean existsByConversation_Id(Long id);
+
+    /** Số bài đăng còn hiệu lực theo loại (đã duyệt và chưa đóng). */
+    @Query("""
+            SELECT COUNT(post)
+            FROM TradePost post
+            WHERE post.type = :type
+                AND post.approved = true
+                AND (post.closed = false OR post.closed IS NULL)
+            """)
+    long countActiveByType(@Param("type") TradeType type);
 
 }

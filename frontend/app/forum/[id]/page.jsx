@@ -3,6 +3,7 @@
 import React, { useState, useEffect } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import AppShell, { useAppShell } from '../../AppShell';
+import ReportButton from '../../report/ReportDialog';
 
 export default function ForumDetailPage() {
   return (
@@ -38,7 +39,10 @@ function ForumDetailContent() {
       .finally(() => setLoading(false));
   };
 
-  useEffect(() => { fetchPost(); }, [id]);
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    fetchPost();
+  }, [id]);
 
   const handleDelete = async () => {
     if (!window.confirm('Xóa bài viết này?')) return;
@@ -123,14 +127,19 @@ function ForumDetailContent() {
       </div>
 
       <div className="glass-panel" style={{ padding: '28px', marginBottom: '20px' }}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '12px' }}>
           <h1 style={{ margin: '0 0 10px', fontSize: '1.6rem' }}>{post.title}</h1>
-          {currentUser?.username === post.authorUsername && (
-            <button className="btn btn-sm" style={{
-              background: 'rgba(239,68,68,0.1)', color: '#ef4444', border: 'none',
-              fontSize: '0.75rem', padding: '4px 10px', whiteSpace: 'nowrap',
-            }} onClick={handleDelete}>🗑️ Xóa</button>
-          )}
+          <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexShrink: 0 }}>
+            {currentUser && currentUser.username !== post.authorUsername && (
+              <ReportButton contentType="FORUM_POST" contentId={Number(id)} />
+            )}
+            {currentUser?.username === post.authorUsername && (
+              <button className="btn btn-sm" style={{
+                background: 'rgba(239,68,68,0.1)', color: '#ef4444', border: 'none',
+                fontSize: '0.75rem', padding: '4px 10px', whiteSpace: 'nowrap',
+              }} onClick={handleDelete}>🗑️ Xóa</button>
+            )}
+          </div>
         </div>
 
         <div style={{ fontSize: '0.85rem', color: 'var(--text-muted)', marginBottom: '20px' }}>
@@ -199,10 +208,15 @@ function ForumDetailContent() {
                   {c.userFullName && <span> ({c.userFullName})</span>}
                   <span> · {new Date(c.createdAt).toLocaleString('vi-VN')}</span>
                 </div>
-                {currentUser?.username === c.username && (
-                  <button className="btn btn-sm" style={{ background: 'rgba(239,68,68,0.1)', color: '#ef4444', border: 'none', fontSize: '0.7rem', padding: '2px 6px' }}
-                    onClick={() => handleDeleteComment(c.id)}>✕</button>
-                )}
+                <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
+                  {currentUser && currentUser.username !== c.username && (
+                    <ReportButton contentType="COMMENT" contentId={c.id} compact />
+                  )}
+                  {currentUser?.username === c.username && (
+                    <button className="btn btn-sm" style={{ background: 'rgba(239,68,68,0.1)', color: '#ef4444', border: 'none', fontSize: '0.7rem', padding: '2px 6px' }}
+                      onClick={() => handleDeleteComment(c.id)}>✕</button>
+                  )}
+                </div>
               </div>
               <div style={{ fontSize: '0.9rem', color: 'var(--text-secondary)', whiteSpace: 'pre-wrap', lineHeight: '1.5' }}>
                 {c.content}

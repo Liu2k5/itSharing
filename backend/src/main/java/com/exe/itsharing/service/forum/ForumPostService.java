@@ -15,11 +15,13 @@ import com.exe.itsharing.entity.resource.Resource;
 import com.exe.itsharing.entity.skill.Category;
 import com.exe.itsharing.entity.user.User;
 import com.exe.itsharing.enums.StorageBucket;
+import com.exe.itsharing.enums.entity.ReportContentType;
 import com.exe.itsharing.interfaces.DtoMapping;
 import com.exe.itsharing.repository.forum.CommentRepository;
 import com.exe.itsharing.repository.forum.ForumPostRepository;
 import com.exe.itsharing.service.FileStorageService;
 import com.exe.itsharing.service.resource.ResourceService;
+import com.exe.itsharing.service.sanction.SanctionService;
 import com.exe.itsharing.service.skill.CategoryService;
 import com.exe.itsharing.service.user.UserService;
 import com.exe.itsharing.util.SafeUtils;
@@ -39,6 +41,7 @@ public class ForumPostService implements DtoMapping<ForumPost, ForumPostDto> {
     private final FileStorageService fileStorageService;
     private final ValidationUtils validationUtils;
     private final SafeUtils safeUtils;
+    private final SanctionService sanctionService;
 
     @Override
     @Transactional
@@ -108,6 +111,8 @@ public class ForumPostService implements DtoMapping<ForumPost, ForumPostDto> {
     @Transactional
     public ForumPostDto create(ForumPostDto dto, Principal principal) {
         validationUtils.checkPrincipal(principal);
+        // Người dùng bị cấm đăng bài diễn đàn / khóa / vô hiệu hóa không được tạo bài viết
+        sanctionService.ensureAllowed(principal.getName(), ReportContentType.FORUM_POST);
         dto.setAuthorUsername(principal.getName());
         dto.setCreatedAt(LocalDateTime.now());
         ForumPost post = toEntity(dto);
@@ -235,6 +240,8 @@ public class ForumPostService implements DtoMapping<ForumPost, ForumPostDto> {
     @Transactional
     public CommentDto addComment(Long postId, String content, Principal principal) {
         validationUtils.checkPrincipal(principal);
+        // Người dùng bị cấm bình luận / khóa / vô hiệu hóa không được bình luận
+        sanctionService.ensureAllowed(principal.getName(), ReportContentType.COMMENT);
         ForumPost post = validationUtils.checkExists(postId, forumPostRepository, "Bài đăng không tồn tại");
         User user = userService.findById(principal.getName());
         Comment comment = Comment.builder()

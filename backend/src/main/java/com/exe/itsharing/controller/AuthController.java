@@ -20,6 +20,7 @@ import com.exe.itsharing.config.JwtService;
 import com.exe.itsharing.config.Urls;
 import com.exe.itsharing.dto.user.UserDto;
 import com.exe.itsharing.entity.user.User;
+import com.exe.itsharing.service.sanction.SanctionService;
 import com.exe.itsharing.service.user.UserService;
 
 import lombok.RequiredArgsConstructor;
@@ -31,6 +32,7 @@ public class AuthController {
     private final UserService userService;
     private final JwtService jwtService;
     private final AuthenticationManager authenticationManager;
+    private final SanctionService sanctionService;
 
     @GetMapping("/me")
     public UserDto getCurrentUser(Principal principal) {
@@ -45,6 +47,16 @@ public class AuthController {
     @PostMapping("/login")
     public ResponseEntity<?> login(@RequestBody LoginRequest request) {
         try {
+            // Tài khoản đang bị khóa tạm thời / vô hiệu hóa → chặn đăng nhập kèm thông báo rõ ràng
+            if (request.username() != null) {
+                User existing = userService.findById(request.username());
+                if (existing != null) {
+                    String blockMsg = sanctionService.loginBlockMessage(existing.getUsername());
+                    if (blockMsg != null) {
+                        return ResponseEntity.status(HttpStatus.FORBIDDEN).body(Map.of("error", blockMsg));
+                    }
+                }
+            }
             Authentication authentication = authenticationManager.authenticate(
                     new UsernamePasswordAuthenticationToken(request.username(), request.password()));
             User user = userService.findById(authentication.getName());

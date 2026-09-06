@@ -12,7 +12,6 @@ import com.exe.itsharing.entity.message.ConversationParticipant;
 import com.exe.itsharing.entity.message.ConversationParticipantId;
 import com.exe.itsharing.entity.user.User;
 import com.exe.itsharing.interfaces.DtoMapping;
-import com.exe.itsharing.repository.complaint.ComplaintRepository;
 import com.exe.itsharing.repository.message.ConversationParticipantRepository;
 import com.exe.itsharing.repository.message.ConversationRepository;
 import com.exe.itsharing.repository.trade.TradePostRepository;
@@ -32,7 +31,6 @@ public class ConversationService implements DtoMapping<Conversation, Conversatio
     private final UserService userService;
     private final UserRepository userRepository;
     private final TradePostRepository tradePostRepository;
-    private final ComplaintRepository complaintRepository;
     private final ValidationUtils validationUtils;
     
     @Override
@@ -151,10 +149,6 @@ public class ConversationService implements DtoMapping<Conversation, Conversatio
 
         if (tradePostRepository.existsByConversation_Id(id)) {
             throw new RuntimeException("Không thể xóa cuộc trò chuyện đang liên kết với bài đăng");
-        }
-
-        if (complaintRepository.existsByConversation_Id(id)) {
-            throw new RuntimeException("Không thể xóa cuộc trò chuyện đang liên kết với khiếu nại");
         }
 
         try {

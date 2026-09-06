@@ -29,6 +29,7 @@ import com.exe.itsharing.entity.trade.Trade;
 import com.exe.itsharing.entity.trade.TradePost;
 import com.exe.itsharing.entity.user.User;
 import com.exe.itsharing.enums.TradeBusinessStep;
+import com.exe.itsharing.enums.entity.ReportContentType;
 import com.exe.itsharing.enums.entity.TradePostType;
 import com.exe.itsharing.enums.entity.TradeType;
 import com.exe.itsharing.interfaces.DtoMapping;
@@ -44,6 +45,7 @@ import com.exe.itsharing.service.FileStorageService;
 import com.exe.itsharing.service.project.ProjectService;
 import com.exe.itsharing.service.project.ProjectTaskService;
 import com.exe.itsharing.service.resource.ResourceService;
+import com.exe.itsharing.service.sanction.SanctionService;
 import com.exe.itsharing.service.skill.SkillService;
 import com.exe.itsharing.service.user.UserService;
 import com.exe.itsharing.util.SafeUtils;
@@ -74,6 +76,7 @@ public class TradePostService implements DtoMapping<TradePost, TradePostDto> {
     private final FileStorageService fileStorageService;
     private final UserRepository userRepository;
     private final SafeUtils safeUtils;
+    private final SanctionService sanctionService;
 
     @Override
     @Transactional
@@ -403,6 +406,8 @@ public class TradePostService implements DtoMapping<TradePost, TradePostDto> {
     @Transactional
     public TradePostDto create(TradePostDto tradePostDto, Principal principal) {
         validationUtils.checkPrincipal(principal);
+        // Người dùng đang bị cấm đăng bài / khóa / vô hiệu hóa không được tạo bài mới
+        sanctionService.ensureAllowed(principal.getName(), ReportContentType.TRADE_POST);
         validationUtils.checkNotNull(tradePostDto, "Dữ liệu bài đăng không được để trống");
         validationUtils.checkNotNull(tradePostDto.getPostType(), "Loại bài đăng không được để trống");
         validationUtils.checkNotNull(tradePostDto.getTradeType(), "Loại giao dịch không được để trống");
@@ -438,6 +443,8 @@ public class TradePostService implements DtoMapping<TradePost, TradePostDto> {
             TradePost tradePost = toEntity(tradePostDto);
             tradePost.setId(null);
             tradePost.setClosed(false);
+            // Bài đăng mới cần Moderator duyệt trước khi hiển thị công khai
+            tradePost.setApproved(false);
 
             tradePostRepository.save(tradePost);
 
@@ -452,8 +459,12 @@ public class TradePostService implements DtoMapping<TradePost, TradePostDto> {
     @Transactional
     public TradePostDto update(Long id, TradePostDto tradePostDto, Principal principal) {
         validationUtils.checkPrincipal(principal);
+        TradePost existing = validationUtils.checkExists(id, tradePostRepository, "Không tìm thấy bài đăng: " + id);
         TradePost tradePost = toEntity(tradePostDto);
         tradePost.setId(id);
+        // Giữ nguyên trạng thái kiểm duyệt/đóng khi chỉnh sửa nội dung
+        tradePost.setApproved(existing.getApproved());
+        tradePost.setClosed(existing.getClosed());
         tradePostRepository.save(tradePost);
         return tradePostDto;
     }
@@ -464,13 +475,44 @@ public class TradePostService implements DtoMapping<TradePost, TradePostDto> {
         tradePostRepository.deleteById(id);
     }
 
+    /** Danh sách bài đăng đang chờ Moderator duyệt. */
+    @Transactional
+    public List<TradePostDto> findPending() {
+        return tradePostRepository.findPendingByOrderByCreatedAtDescIdDesc().stream()
+                .map(this::toDto)
+                .toList();
+    }
+
+    /** Moderator duyệt bài đăng → hiển thị công khai. */
+    @Transactional
+    public TradePostDto approve(Long id, Principal principal) {
+        validationUtils.checkPrincipal(principal);
+        TradePost post = validationUtils.checkExists(id, tradePostRepository, "Không tìm thấy bài đăng: " + id);
+        if (Boolean.TRUE.equals(post.getApproved())) {
+            throw new IllegalArgumentException("Bài đăng #" + id + " đã được duyệt trước đó.");
+        }
+        post.setApproved(true);
+        post.setClosed(false);
+        return toDto(tradePostRepository.save(post));
+    }
+
+    /** Moderator từ chối bài đăng → đóng (không hiển thị công khai). */
+    @Transactional
+    public TradePostDto reject(Long id, Principal principal) {
+        validationUtils.checkPrincipal(principal);
+        TradePost post = validationUtils.checkExists(id, tradePostRepository, "Không tìm thấy bài đăng: " + id);
+        post.setApproved(false);
+        post.setClosed(true);
+        return toDto(tradePostRepository.save(post));
+    }
+
     @Transactional
     public Page<TradePostDto> findByPostType_CodeAndType_Code(
             String postTypeCode, String typeCode, Pageable pageable, Principal principal) {
         TradePostType postType = TradePostType.valueOf(postTypeCode.toUpperCase());
         TradeType type = TradeType.valueOf(typeCode.toUpperCase());
         if (principal == null) {
-            return tradePostRepository.findByPostTypeAndType(postType, type, pageable)
+            return tradePostRepository.findByPostTypeAndTypeAndApprovedTrue(postType, type, pageable)
                     .map(this::toDto);
         }
         String username = principal.getName();

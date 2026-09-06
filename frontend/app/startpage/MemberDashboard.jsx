@@ -1,6 +1,8 @@
 'use client';
 
-import React, { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
+import Link from 'next/link';
+import { adminNotificationsApi } from '../../src/api';
 
 function MemberDashboard({ currentUser, setTab }) {
   useEffect(() => {
@@ -36,7 +38,13 @@ function MemberDashboard({ currentUser, setTab }) {
   const sharedDataCount = 0;
   const activeGigsCount = 0;
   const totalPosts = 0;
-  const activities = [];
+  const [activities, setActivities] = useState([]);
+
+  useEffect(() => {
+    adminNotificationsApi.getLatest()
+      .then(res => setActivities(res.data || []))
+      .catch(() => setActivities([]));
+  }, []);
 
   return (
     <div className="dashboard-view fade-in" style={{ padding: '30px' }}>
@@ -177,8 +185,10 @@ function MemberDashboard({ currentUser, setTab }) {
             Hoạt động Mới nhất
           </h3>
           <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
-            {activities.map((act, index) => (
-              <div key={index} style={{ display: 'flex', gap: '16px', alignItems: 'flex-start' }}>
+            {activities.length === 0 ? (
+              <p style={{ color: 'var(--text-muted)', margin: 0 }}>Chưa có thông báo mới.</p>
+            ) : activities.map((act) => (
+              <div key={act.id} style={{ display: 'flex', gap: '16px', alignItems: 'flex-start' }}>
                 <div style={{
                   background: 'var(--bg-surface-elevated)',
                   border: '1px solid var(--border-light)',
@@ -188,15 +198,14 @@ function MemberDashboard({ currentUser, setTab }) {
                   color: 'var(--primary)',
                   boxShadow: '0 4px 8px rgba(0,0,0,0.1)'
                 }}>
-                  {act.icon}
+                  <span style={{ fontSize: '1.1rem' }}>📢</span>
                 </div>
                 <div style={{ flex: 1 }}>
                   <div style={{ fontSize: '0.9rem', marginBottom: '4px' }}>
-                    <strong style={{ color: 'var(--text-primary)' }}>{act.user}</strong>{' '}
-                    <span style={{ color: 'var(--text-secondary)' }}>{act.action}</span>
+                    <strong style={{ color: 'var(--text-primary)' }}>Quản trị viên</strong>{' '}
+                    <span style={{ color: 'var(--text-secondary)' }}>đã đăng thông báo mới</span>
                   </div>
                   <div
-                    onClick={() => setTab(act.tabTarget)}
                     style={{
                       fontSize: '0.95rem',
                       fontWeight: 600,
@@ -208,10 +217,11 @@ function MemberDashboard({ currentUser, setTab }) {
                     onMouseOver={(e) => e.target.style.color = 'var(--secondary)'}
                     onMouseOut={(e) => e.target.style.color = 'var(--primary)'}
                   >
-                    {act.target}
+                    <Link href={act.link || '/'}>{act.title}</Link>
                   </div>
+                  <div style={{ color: 'var(--text-secondary)', fontSize: '0.85rem', lineHeight: 1.5, marginTop: '4px' }}>{act.content}</div>
                   <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)', marginTop: '4px' }}>
-                    {act.time}
+                    {act.createdAt ? new Date(act.createdAt).toLocaleString('vi-VN') : ''}
                   </div>
                 </div>
               </div>

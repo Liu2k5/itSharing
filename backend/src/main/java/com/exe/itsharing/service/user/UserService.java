@@ -22,6 +22,7 @@ import com.exe.itsharing.interfaces.DtoMapping;
 import com.exe.itsharing.repository.resource.ResourceRepository;
 import com.exe.itsharing.repository.user.BudgetHistoryRepository;
 import com.exe.itsharing.repository.user.UserRepository;
+import com.exe.itsharing.service.sanction.SanctionService;
 
 import com.exe.itsharing.util.ValidationUtils;
 
@@ -40,6 +41,7 @@ public class UserService implements UserDetailsService, DtoMapping<User, UserDto
     private final BudgetHistoryRepository budgetHistoryRepository;
     private final ValidationUtils validationUtils;
     private final EmailService emailService;
+    private final SanctionService sanctionService;
 
     private ResourceDto toResourceDto(Resource resource) {
         if (resource == null) return null;
@@ -190,14 +192,17 @@ public class UserService implements UserDetailsService, DtoMapping<User, UserDto
 
         log.debug("User: {}, Permissions: {}", username, permissions);
 
+        // Tài khoản bị khóa tạm thời (sanction TEMP_LOCK) hoặc bị vô hiệu hóa sẽ bị chặn đăng nhập & vô hiệu token
+        boolean lockedOut = !user.getEnabled() || sanctionService.blocksLogin(user.getUsername());
+
         return org.springframework.security.core.userdetails.User.builder()
                 .username(user.getUsername())
                 .password(user.getPassword())
                 .authorities(permissions.toArray(new String[0]))
                 .accountExpired(false)
-                .accountLocked(!user.getEnabled())
+                .accountLocked(lockedOut)
                 .credentialsExpired(false)
-                .disabled(!user.getEnabled())
+                .disabled(lockedOut)
                 .build();
     }
 

@@ -163,6 +163,27 @@ const tradePostsApi = {
   download(id) {
     return apiClient.post(`/trade-post/${id}/download`, null, { responseType: 'blob' });
   },
+
+  /**
+   * GET /api/trade-post/moderation/pending — danh sách bài đăng chờ duyệt (Moderator)
+   */
+  getPendingPosts() {
+    return apiClient.get('/trade-post/moderation/pending');
+  },
+
+  /**
+   * POST /api/trade-post/approve/{id} — Moderator duyệt bài đăng
+   */
+  approvePost(id) {
+    return apiClient.post(`/trade-post/approve/${id}`);
+  },
+
+  /**
+   * POST /api/trade-post/approve/{id}/reject — Moderator từ chối bài đăng
+   */
+  rejectPost(id) {
+    return apiClient.post(`/trade-post/approve/${id}/reject`);
+  },
 };
 
 export default tradePostsApi;

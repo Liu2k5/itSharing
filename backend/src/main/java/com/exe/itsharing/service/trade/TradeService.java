@@ -5,6 +5,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 
 import com.exe.itsharing.dto.trade.TradeDto;
@@ -286,7 +287,8 @@ public class TradeService implements DtoMapping<Trade, TradeDto> {
 
 
     private void seedTradesFor(TradePostType postType, TradeType type, User[][] pairs) {
-        List<TradePost> posts = tradePostRepository.findByPostTypeAndType(postType, type);
+        Pageable pageable = Pageable.ofSize(1); // placeholder
+        List<TradePost> posts = tradePostRepository.findByPostTypeAndTypeAndApprovedTrue(postType, type, pageable).getContent();
         if (posts.isEmpty()) {
             return;
         }

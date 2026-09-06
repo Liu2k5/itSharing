@@ -3,6 +3,7 @@
 import React, { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import AppShell, { useAppShell } from '../AppShell';
+import ReportButton from '../report/ReportDialog';
 
 export default function ForumPage() {
   return (
@@ -35,6 +36,7 @@ function ForumContent() {
   };
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     fetchPosts();
     fetch('/api/category-skill/category')
       .then(r => r.json())
@@ -165,10 +167,15 @@ function ForumContent() {
                     <span> · 💬 {post.commentCount}</span>
                   </div>
                 </div>
-                {currentUser?.username === post.authorUsername && (
-                  <button className="btn btn-sm" style={{ background: 'rgba(239,68,68,0.1)', color: '#ef4444', border: 'none', fontSize: '0.7rem', padding: '2px 6px' }}
-                    onClick={() => handleDelete(post.id)}>✕</button>
-                )}
+                <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                  {currentUser && currentUser.username !== post.authorUsername && (
+                    <ReportButton contentType="FORUM_POST" contentId={post.id} compact />
+                  )}
+                  {currentUser?.username === post.authorUsername && (
+                    <button className="btn btn-sm" style={{ background: 'rgba(239,68,68,0.1)', color: '#ef4444', border: 'none', fontSize: '0.7rem', padding: '2px 6px' }}
+                      onClick={() => handleDelete(post.id)}>✕</button>
+                  )}
+                </div>
               </div>
             </div>
           ))}

@@ -60,12 +60,21 @@ public class SecurityConfig {
                     .requestMatchers(Urls.RESOURCE + "/**", Urls.API + Urls.RESOURCE + "/**").hasAuthority(Permission.RESOURCE.name())
 
                 // phạm vi quản trị viên
+                    .requestMatchers(HttpMethod.GET, Urls.API + Urls.ADMIN_NOTIFICATION).permitAll()
+                    .requestMatchers(HttpMethod.POST, Urls.API + Urls.ADMIN_NOTIFICATION).hasAuthority(Permission.USER_MANAGEMENT.name())
                     .requestMatchers(Urls.ROLE_PERMISSION + "/**", Urls.API + Urls.ROLE_PERMISSION + "/**").hasAuthority(Permission.ROLE_PERMISSION.name())
                     .requestMatchers(Urls.SETTING + "/**", Urls.API + Urls.SETTING + "/**").hasAuthority(Permission.SETTING.name())
                     .requestMatchers(Urls.USER_MANAGEMENT + "/**", Urls.API + Urls.USER_MANAGEMENT + "/**").hasAuthority(Permission.USER_MANAGEMENT.name())
 
                 // phạm vi quyền cho người điều hành
                     .requestMatchers(HttpMethod.POST, Urls.TRADE_POST + "/approve/**", Urls.API + Urls.TRADE_POST + "/approve/**").hasAuthority(Permission.TRADE_POST_APPROVE.name())
+                    // Xem danh sách bài đăng chờ duyệt (Moderator)
+                    .requestMatchers(HttpMethod.GET, Urls.API + Urls.TRADE_POST + "/moderation/**").hasAuthority(Permission.TRADE_POST_APPROVE.name())
+
+                // báo cáo nội dung (Report): thành viên đăng nhập tạo; Moderator/Admin xử lý (kiểm tra vai trò tại controller)
+                    .requestMatchers(Urls.REPORT + "/**", Urls.API + Urls.REPORT + "/**").authenticated()
+                    .requestMatchers(Urls.SANCTION + "/**", Urls.API + Urls.SANCTION + "/**").authenticated()
+                    .requestMatchers(Urls.STATS + "/**", Urls.API + Urls.STATS + "/**").authenticated()
 
                 // phạm vi quyền cho thành viên
                     .requestMatchers(HttpMethod.POST, Urls.APPLICATION + "/**", Urls.API + Urls.APPLICATION + "/**").hasAuthority(Permission.APPLICATION.name())

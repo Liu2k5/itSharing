@@ -7,6 +7,7 @@ import TradePostFormOptions from '../TradePostFormOptions';
 import TradePostActions from '../TradePostActions';
 import RelatedProject from '../RelatedProject';
 import { TradePostLoadMore, useTradePostPagination } from '../TradePostPagination';
+import TradePostSkills from '../TradePostSkills';
 
 export default function SurveyPage() {
   return (
@@ -470,6 +471,7 @@ function SurveyView({ currentUser, addNotification, loadingUser }) {
                     <span style={{ fontSize: '1rem', fontWeight: 'bold', color: 'var(--primary)' }}>+{survey.price} Pts</span>
                     <span style={{ color: 'var(--text-muted)', fontSize: '0.85rem' }}>⏱ {parsedTime} phút</span>
                   </div>
+                  <TradePostSkills skills={survey.skillName} />
 
                   {/* 3. Owner */}
                   <div style={{ marginBottom: '8px', fontSize: '0.8rem' }}>
@@ -537,6 +539,7 @@ function SurveyView({ currentUser, addNotification, loadingUser }) {
                 <div style={{ display: 'flex', gap: '12px', alignItems: 'center', marginBottom: '10px', flexWrap: 'wrap' }}>
                   <span style={{ fontSize: '1rem', fontWeight: 'bold', color: 'var(--primary)' }}>{prov.price} Pts</span>
                 </div>
+                <TradePostSkills skills={prov.skillName} />
 
                 {/* 3. Owner */}
                 <div style={{ marginBottom: '8px', fontSize: '0.8rem' }}>
