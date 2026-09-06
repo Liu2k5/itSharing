@@ -42,9 +42,6 @@ export default function ReportPage() {
       <ReportManagement />
     </AppShell>
   );
-  const [resolveReport, setResolveReport] = useState(null);
-  const [sanctionType, setSanctionType] = useState('');
-  const [sanctionReason, setSanctionReason] = useState('');
 }
 
 function ReportManagement() {
@@ -55,6 +52,9 @@ function ReportManagement() {
   const [reports, setReports] = useState([]);
   const [loading, setLoading] = useState(true);
   const [handlingId, setHandlingId] = useState(null);
+  const [resolveReport, setResolveReport] = useState(null);
+  const [sanctionType, setSanctionType] = useState('');
+  const [sanctionReason, setSanctionReason] = useState('');
 
   const fetchReports = (status) => {
     setLoading(true);
@@ -127,6 +127,49 @@ function ReportManagement() {
     }
   };
 
+  // Form tạo xử phạt trực tiếp trên trang báo cáo
+  const [showApply, setShowApply] = useState(false);
+  const [createUsername, setCreateUsername] = useState('');
+  const [createType, setCreateType] = useState('');
+  const [createReason, setCreateReason] = useState('');
+  const [creating, setCreating] = useState(false);
+
+  const openApplyFor = (report) => {
+    setCreateUsername(report.targetUsername || '');
+    setCreateType('');
+    setCreateReason('');
+    setShowApply(true);
+  };
+
+  const handleCreateSanction = (e) => {
+    e.preventDefault();
+    if (!createUsername.trim()) {
+      window.__appPopup('Vui lòng nhập tên người dùng cần xử phạt', 'error');
+      return;
+    }
+    if (!createType) {
+      window.__appPopup('Vui lòng chọn hình thức xử phạt', 'error');
+      return;
+    }
+    const typeLabel = SANCTION_OPTIONS.find(o => o.key === createType)?.label || createType;
+    if (!window.confirm(`Xác nhận áp dụng "${typeLabel}" cho @${createUsername.trim()}?`)) return;
+    setCreating(true);
+    sanctionsApi.apply({
+      username: createUsername.trim(),
+      type: createType,
+      reason: createReason.trim() || null,
+    })
+      .then(() => {
+        window.__appPopup(`Đã áp dụng xử phạt cho @${createUsername.trim()}`, 'success');
+        setCreateUsername('');
+        setCreateType('');
+        setCreateReason('');
+        setShowApply(false);
+      })
+      .catch(() => {})
+      .finally(() => setCreating(false));
+  };
+
   if (loadingUser) {
     return (
       <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: '50vh', color: 'var(--text-secondary)' }}>
@@ -152,10 +195,66 @@ function ReportManagement() {
             <span style={{ color: 'var(--error)' }}>🚩</span> Xử lý báo cáo
           </h1>
           <p style={{ color: 'var(--text-secondary)', fontSize: '0.9rem', margin: '6px 0 0 0' }}>
-            Kiểm duyệt nội dung bị thành viên tố cáo (bài đăng, tin nhắn, bài viết diễn đàn, bình luận).
+            Kiểm duyệt nội dung bị thành viên tố cáo (bài đăng, giao dịch, tin nhắn, bài viết diễn đàn, bình luận).
           </p>
         </div>
+        <button
+          className="btn btn-outline"
+          onClick={() => setShowApply(!showApply)}
+          style={{ padding: '8px 14px', fontSize: '0.85rem' }}
+        >
+          {showApply ? '✕ Đóng' : '➕ Áp dụng xử phạt'}
+        </button>
       </div>
+
+      {showApply && (
+        <div className="glass-panel" style={{ padding: '20px 22px', marginBottom: '20px' }}>
+          <h3 style={{ margin: '0 0 14px', fontSize: '1rem' }}>Áp dụng xử phạt cho người dùng</h3>
+          <form onSubmit={handleCreateSanction} style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
+              <div>
+                <label style={{ display: 'block', fontSize: '0.85rem', color: 'var(--text-secondary)', marginBottom: '6px' }}>
+                  Tên người dùng <span style={{ color: 'var(--error)' }}>*</span>
+                </label>
+                <input
+                  type="text"
+                  placeholder="vd: member3"
+                  value={createUsername}
+                  onChange={(e) => setCreateUsername(e.target.value)}
+                  style={{ width: '100%', padding: '10px 12px', borderRadius: '8px', border: '1px solid var(--border-light)', background: 'rgba(255,255,255,0.04)', color: 'var(--text-primary)', fontSize: '0.9rem', boxSizing: 'border-box' }}
+                />
+              </div>
+              <div>
+                <label style={{ display: 'block', fontSize: '0.85rem', color: 'var(--text-secondary)', marginBottom: '6px' }}>
+                  Hình thức xử phạt <span style={{ color: 'var(--error)' }}>*</span>
+                </label>
+                <select
+                  value={createType}
+                  onChange={(e) => setCreateType(e.target.value)}
+                  style={{ width: '100%', padding: '10px 12px', borderRadius: '8px', border: '1px solid var(--border-light)', background: 'rgba(255,255,255,0.04)', color: 'var(--text-primary)', fontSize: '0.9rem' }}
+                >
+                  <option value="">-- Chọn hình thức --</option>
+                  {SANCTION_OPTIONS.map((o) => <option key={o.key} value={o.key}>{o.label}</option>)}
+                </select>
+              </div>
+            </div>
+            <textarea
+              value={createReason}
+              onChange={(e) => setCreateReason(e.target.value)}
+              rows={2}
+              maxLength={500}
+              placeholder="Lý do xử phạt (không bắt buộc)..."
+              style={{ width: '100%', padding: '10px 12px', borderRadius: '8px', border: '1px solid var(--border-light)', background: 'rgba(255,255,255,0.04)', color: 'var(--text-primary)', fontSize: '0.9rem', resize: 'vertical', boxSizing: 'border-box', fontFamily: 'inherit' }}
+            />
+            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px' }}>
+              <button type="button" className="btn btn-outline" onClick={() => setShowApply(false)}>Hủy</button>
+              <button type="submit" className="btn btn-primary" disabled={creating}>
+                {creating ? 'Đang áp dụng...' : 'Áp dụng xử phạt'}
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
 
       {/* Bộ lọc trạng thái */}
       <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', marginBottom: '20px' }}>
@@ -240,7 +339,17 @@ function ReportManagement() {
                 )}
 
                 {report.status === 'PENDING' && (
-                  <div style={{ display: 'flex', gap: '10px', justifyContent: 'flex-end', marginTop: '12px', borderTop: '1px solid var(--border-subtle)', paddingTop: '12px' }}>
+                  <div style={{ display: 'flex', gap: '10px', justifyContent: 'flex-end', marginTop: '12px', borderTop: '1px solid var(--border-subtle)', paddingTop: '12px', flexWrap: 'wrap' }}>
+                    {report.targetUsername && (
+                      <button
+                        className="btn btn-outline"
+                        disabled={handlingId === report.id}
+                        onClick={() => openApplyFor(report)}
+                        style={{ padding: '7px 14px', fontSize: '0.85rem', borderColor: 'var(--warning)', color: 'var(--warning)' }}
+                      >
+                        🛡️ Xử phạt
+                      </button>
+                    )}
                     <button
                       className="btn btn-primary"
                       disabled={handlingId === report.id}
