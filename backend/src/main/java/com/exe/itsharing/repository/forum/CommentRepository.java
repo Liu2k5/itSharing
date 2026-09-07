@@ -8,4 +8,6 @@ import com.exe.itsharing.entity.forum.Comment;
 
 public interface CommentRepository extends JpaRepository<Comment, Long> {
     List<Comment> findByPost_Id(Long postId);
+
+    List<Comment> findByParent_Id(Long parentId);
 }

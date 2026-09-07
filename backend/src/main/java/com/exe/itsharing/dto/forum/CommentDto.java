@@ -24,4 +24,6 @@ public class CommentDto {
     private String content;
     private LocalDateTime createdAt;
     private List<ResourceDto> resources;
+    private Long parentId;
+    private int replyCount;
 }

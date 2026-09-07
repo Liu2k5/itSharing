@@ -3,6 +3,7 @@ package com.exe.itsharing.service.trade;
 import java.security.Principal;
 import java.util.ArrayList;
 import java.util.List;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 
@@ -32,6 +33,7 @@ import com.exe.itsharing.enums.TradeBusinessStep;
 import com.exe.itsharing.enums.entity.ReportContentType;
 import com.exe.itsharing.enums.entity.TradePostType;
 import com.exe.itsharing.enums.entity.TradeType;
+import com.exe.itsharing.event.trade.TradePostModeratedEvent;
 import com.exe.itsharing.interfaces.DtoMapping;
 import com.exe.itsharing.repository.message.ConversationParticipantRepository;
 import com.exe.itsharing.repository.message.ConversationRepository;
@@ -77,6 +79,7 @@ public class TradePostService implements DtoMapping<TradePost, TradePostDto> {
     private final UserRepository userRepository;
     private final SafeUtils safeUtils;
     private final SanctionService sanctionService;
+    private final ApplicationEventPublisher applicationEventPublisher;
 
     @Override
     @Transactional
@@ -493,7 +496,14 @@ public class TradePostService implements DtoMapping<TradePost, TradePostDto> {
         }
         post.setApproved(true);
         post.setClosed(false);
-        return toDto(tradePostRepository.save(post));
+        TradePostDto saved = toDto(tradePostRepository.save(post));
+        // Phát sự kiện để listener thông báo cho tác giả bài đăng
+        applicationEventPublisher.publishEvent(new TradePostModeratedEvent(
+                post.getId(),
+                post.getUser() == null ? null : post.getUser().getUsername(),
+                post.getTitle(),
+                true));
+        return saved;
     }
 
     /** Moderator từ chối bài đăng → đóng (không hiển thị công khai). */
@@ -503,7 +513,14 @@ public class TradePostService implements DtoMapping<TradePost, TradePostDto> {
         TradePost post = validationUtils.checkExists(id, tradePostRepository, "Không tìm thấy bài đăng: " + id);
         post.setApproved(false);
         post.setClosed(true);
-        return toDto(tradePostRepository.save(post));
+        TradePostDto saved = toDto(tradePostRepository.save(post));
+        // Phát sự kiện để listener thông báo cho tác giả bài đăng
+        applicationEventPublisher.publishEvent(new TradePostModeratedEvent(
+                post.getId(),
+                post.getUser() == null ? null : post.getUser().getUsername(),
+                post.getTitle(),
+                false));
+        return saved;
     }
 
     @Transactional

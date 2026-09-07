@@ -23,6 +23,9 @@ function ForumDetailContent() {
   const [commentText, setCommentText] = useState('');
   const [commentFiles, setCommentFiles] = useState([]);
   const [commentUploading, setCommentUploading] = useState(false);
+  const [replyToId, setReplyToId] = useState(null);
+  const [replyText, setReplyText] = useState('');
+  const [replyUploading, setReplyUploading] = useState(false);
   const [loading, setLoading] = useState(true);
 
   const fetchPost = () => {
@@ -54,36 +57,52 @@ function ForumDetailContent() {
     }
   };
 
+  // Gửi bình luận hoặc phản hồi (parentId != null), kèm đính kèm tệp nếu có
+  const postComment = async (content, files, parentId) => {
+    const res = await fetch(`/api/forum/${id}/comment`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ content, ...(parentId ? { parentId } : {}) }),
+    });
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    const comment = await res.json();
+
+    // Đính kèm tệp vào bình luận vừa tạo
+    for (const file of files) {
+      const fd = new FormData();
+      fd.append('file', file);
+      await fetch(`/api/forum/${id}/comment/${comment.id}/resource`, { method: 'POST', body: fd });
+    }
+
+    const res2 = await fetch(`/api/forum/${id}/comments`);
+    setComments(await res2.json());
+  };
+
   const handleAddComment = async () => {
     if (!commentText.trim()) return;
     setCommentUploading(true);
     try {
-      const res = await fetch(`/api/forum/${id}/comment`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ content: commentText.trim() }),
-      });
-      if (!res.ok) throw new Error('HTTP ' + res.status);
-      const comment = await res.json();
-
-      // Upload attached files to the comment
-      for (const file of commentFiles) {
-        const fd = new FormData();
-        fd.append('file', file);
-        await fetch(`/api/forum/${id}/comment/${comment.id}/resource`, {
-          method: 'POST',
-          body: fd,
-        });
-      }
-
+      await postComment(commentText.trim(), commentFiles, null);
       setCommentText('');
       setCommentFiles([]);
-      const res2 = await fetch(`/api/forum/${id}/comments`);
-      setComments(await res2.json());
     } catch (err) {
       window.__appPopup('Lỗi: ' + err.message);
     } finally {
       setCommentUploading(false);
+    }
+  };
+
+  const handleReply = async () => {
+    if (!replyText.trim() || !replyToId) return;
+    setReplyUploading(true);
+    try {
+      await postComment(replyText.trim(), [], replyToId);
+      setReplyText('');
+      setReplyToId(null);
+    } catch (err) {
+      window.__appPopup('Lỗi: ' + err.message);
+    } finally {
+      setReplyUploading(false);
     }
   };
 
@@ -195,51 +214,53 @@ function ForumDetailContent() {
         )}
 
         <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', marginBottom: '16px' }}>
-          {comments.map(c => (
-            <div key={c.id} style={{
-              padding: '12px 16px', background: 'rgba(255,255,255,0.03)',
-              borderRadius: '8px', border: '1px solid var(--border-subtle)',
-            }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '4px' }}>
-                <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>
-                  <a href={`/member/${c.username}`} style={{ color: 'var(--primary)', textDecoration: 'none', fontWeight: 600 }}>
-                    @{c.username}
-                  </a>
-                  {c.userFullName && <span> ({c.userFullName})</span>}
-                  <span> · {new Date(c.createdAt).toLocaleString('vi-VN')}</span>
-                </div>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
-                  {currentUser && currentUser.username !== c.username && (
-                    <ReportButton contentType="COMMENT" contentId={c.id} compact />
-                  )}
-                  {currentUser?.username === c.username && (
-                    <button className="btn btn-sm" style={{ background: 'rgba(239,68,68,0.1)', color: '#ef4444', border: 'none', fontSize: '0.7rem', padding: '2px 6px' }}
-                      onClick={() => handleDeleteComment(c.id)}>✕</button>
-                  )}
-                </div>
-              </div>
-              <div style={{ fontSize: '0.9rem', color: 'var(--text-secondary)', whiteSpace: 'pre-wrap', lineHeight: '1.5' }}>
-                {c.content}
-              </div>
-
-              {c.resources && c.resources.length > 0 && (
-                <div style={{ marginTop: '10px', display: 'flex', flexWrap: 'wrap', gap: '6px' }}>
-                  {c.resources.map(r => (
-                    <a key={r.id} href={`/api/resource/${r.id}/download`} target="_blank" rel="noopener noreferrer"
+          {comments.filter(c => !c.parentId).map((top) => {
+            const replies = comments.filter(c => c.parentId === top.id);
+            return (
+              <div key={top.id}>
+                <CommentCard
+                  comment={top}
+                  isReply={false}
+                  currentUser={currentUser}
+                  onDelete={() => handleDeleteComment(top.id)}
+                  onReply={() => setReplyToId(replyToId === top.id ? null : top.id)}
+                />
+                {replyToId === top.id && currentUser && (
+                  <div style={{ display: 'flex', gap: '8px', margin: '6px 0 6px 44px' }}>
+                    <input
+                      type="text" placeholder={`Phản hồi @${top.username}...`} value={replyText}
+                      onChange={e => setReplyText(e.target.value)}
+                      onKeyDown={e => { if (e.key === 'Enter') handleReply(); }}
+                      autoFocus
                       style={{
-                        display: 'inline-flex', alignItems: 'center', gap: '4px',
-                        padding: '5px 10px', background: 'rgba(59,130,246,0.08)', borderRadius: '6px',
-                        fontSize: '0.78rem', color: 'var(--primary)', textDecoration: 'none',
-                        border: '1px solid rgba(59,130,246,0.12)',
-                      }}>
-                      📄 {r.name}
-                      {r.size && <span style={{ color: 'var(--text-muted)', fontSize: '0.7rem' }}>({(r.size / 1024).toFixed(1)} KB)</span>}
-                    </a>
-                  ))}
-                </div>
-              )}
-            </div>
-          ))}
+                        flex: 1, padding: '8px 12px', borderRadius: '8px',
+                        border: '1px solid var(--border-light)',
+                        background: 'rgba(255,255,255,0.05)', color: 'var(--text-primary)',
+                        fontSize: '0.85rem',
+                      }}
+                    />
+                    <button className="btn btn-primary btn-sm" onClick={handleReply} disabled={!replyText.trim() || replyUploading}>
+                      {replyUploading ? '...' : 'Gửi'}
+                    </button>
+                  </div>
+                )}
+
+                {replies.length > 0 && (
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '6px', margin: '6px 0 6px 34px', borderLeft: '2px solid var(--border-subtle)', paddingLeft: '10px' }}>
+                    {replies.map(r => (
+                      <CommentCard
+                        key={r.id}
+                        comment={r}
+                        isReply
+                        currentUser={currentUser}
+                        onDelete={() => handleDeleteComment(r.id)}
+                      />
+                    ))}
+                  </div>
+                )}
+              </div>
+            );
+          })}
         </div>
 
         {currentUser && (
@@ -290,6 +311,66 @@ function ForumDetailContent() {
           </div>
         )}
       </div>
+    </div>
+  );
+}
+
+function CommentCard({ comment, isReply, currentUser, onDelete, onReply }) {
+  return (
+    <div style={{
+      padding: isReply ? '8px 12px' : '12px 16px',
+      background: isReply ? 'rgba(255,255,255,0.02)' : 'rgba(255,255,255,0.03)',
+      borderRadius: '8px',
+      border: '1px solid var(--border-subtle)',
+    }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '4px' }}>
+        <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>
+          {isReply && <span style={{ marginRight: '4px' }}>↳</span>}
+          <a href={`/member/${comment.username}`} style={{ color: 'var(--primary)', textDecoration: 'none', fontWeight: 600 }}>
+            @{comment.username}
+          </a>
+          {comment.userFullName && <span> ({comment.userFullName})</span>}
+          <span> · {new Date(comment.createdAt).toLocaleString('vi-VN')}</span>
+        </div>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '4px', flexShrink: 0 }}>
+          {currentUser && !isReply && currentUser.username !== comment.username && onReply && (
+            <button
+              className="btn btn-sm"
+              onClick={onReply}
+              style={{ background: 'transparent', color: 'var(--primary)', border: '1px solid var(--border-subtle)', fontSize: '0.7rem', padding: '2px 8px' }}
+            >
+              Trả lời
+            </button>
+          )}
+          {currentUser && currentUser.username !== comment.username && (
+            <ReportButton contentType="COMMENT" contentId={comment.id} compact />
+          )}
+          {currentUser?.username === comment.username && onDelete && (
+            <button className="btn btn-sm" style={{ background: 'rgba(239,68,68,0.1)', color: '#ef4444', border: 'none', fontSize: '0.7rem', padding: '2px 6px' }}
+              onClick={onDelete}>✕</button>
+          )}
+        </div>
+      </div>
+      <div style={{ fontSize: isReply ? '0.85rem' : '0.9rem', color: 'var(--text-secondary)', whiteSpace: 'pre-wrap', lineHeight: '1.5' }}>
+        {comment.content}
+      </div>
+
+      {comment.resources && comment.resources.length > 0 && (
+        <div style={{ marginTop: '8px', display: 'flex', flexWrap: 'wrap', gap: '6px' }}>
+          {comment.resources.map(r => (
+            <a key={r.id} href={`/api/resource/${r.id}/download`} target="_blank" rel="noopener noreferrer"
+              style={{
+                display: 'inline-flex', alignItems: 'center', gap: '4px',
+                padding: '5px 10px', background: 'rgba(59,130,246,0.08)', borderRadius: '6px',
+                fontSize: '0.78rem', color: 'var(--primary)', textDecoration: 'none',
+                border: '1px solid rgba(59,130,246,0.12)',
+              }}>
+              📄 {r.name}
+              {r.size && <span style={{ color: 'var(--text-muted)', fontSize: '0.7rem' }}>({(r.size / 1024).toFixed(1)} KB)</span>}
+            </a>
+          ))}
+        </div>
+      )}
     </div>
   );
 }

@@ -38,6 +38,11 @@ public class Comment implements Serializable {
     @JoinColumn(name = "username")
     private User user;
 
+    /** Bình luận cha (nếu đây là phản hồi cho một bình luận khác). Hỗ trợ 1 cấp: cha phải là bình luận gốc. */
+    @ManyToOne
+    @JoinColumn(name = "parent_id")
+    private Comment parent;
+
     @OneToMany(cascade = CascadeType.ALL, orphanRemoval = true)
     private List<Resource> resources;
 

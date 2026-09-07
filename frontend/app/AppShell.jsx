@@ -27,6 +27,20 @@ function HeaderActions({ currentUser, setCurrentUser, loadingUser, setLoadingUse
 
   const unreadCount = notifications.filter(n => !n.isRead).length;
 
+  // Tính đường dẫn mở từ url enum + relatedId của thông báo
+  const notifHref = (notif) => {
+    const url = notif.url || '';
+    if (notif.relatedId) {
+      if (url.includes('/forum')) return `/forum/${notif.relatedId}`;
+      if (url.includes('/project-tracking')) return `/project-tracking?projectId=${notif.relatedId}`;
+      if (url.includes('/project-task')) return `/project-task/${notif.relatedId}`;
+      if (url.includes('/conversation')) return `/conversation?id=${notif.relatedId}`;
+      if (url.includes('/trade-post')) return `/trade-post/detail?id=${notif.relatedId}`;
+      return `/trade-post/detail?id=${notif.relatedId}`; // mặc định như cũ
+    }
+    return url || '/';
+  };
+
   const handleMarkNotificationRead = (id) => {
     if (!currentUser || loadingUser) return;
     if (notifications.find(n => n.id === id)?.isRead) return;
@@ -86,7 +100,7 @@ function HeaderActions({ currentUser, setCurrentUser, loadingUser, setLoadingUse
             </div>
             <div className="dropdown-content">
               {notifications.map((notif) => (
-                <Link href={notif.relatedId ? `/trade-post/detail?id=${notif.relatedId}` : (notif.url || '/')} key={notif.id} className={`notif-item-link ${notif.isRead ? 'read' : 'unread'}`} onClick={() => handleMarkNotificationRead(notif.id)}>
+                <Link href={notifHref(notif)} key={notif.id} className={`notif-item-link ${notif.isRead ? 'read' : 'unread'}`} onClick={() => handleMarkNotificationRead(notif.id)}>
                   <div className={`notif-item ${notif.isRead ? 'read' : 'unread'}`}>
                     <div className="notif-title-row">
                       <span className="notif-time">{notif.createdAt}</span>

@@ -4,6 +4,7 @@ import java.security.Principal;
 import java.time.LocalDateTime;
 import java.util.List;
 
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 
 import com.exe.itsharing.dto.report.ReportDto;
@@ -16,6 +17,7 @@ import com.exe.itsharing.entity.trade.TradePost;
 import com.exe.itsharing.entity.user.User;
 import com.exe.itsharing.enums.entity.ReportContentType;
 import com.exe.itsharing.enums.entity.ReportStatus;
+import com.exe.itsharing.event.report.ReportHandledEvent;
 import com.exe.itsharing.repository.forum.CommentRepository;
 import com.exe.itsharing.repository.forum.ForumPostRepository;
 import com.exe.itsharing.repository.message.MessageRepository;
@@ -41,6 +43,7 @@ public class ReportService {
     private final ForumPostRepository forumPostRepository;
     private final CommentRepository commentRepository;
     private final ValidationUtils validationUtils;
+    private final ApplicationEventPublisher applicationEventPublisher;
 
     public ReportDto toDto(Report report) {
         if (report == null) {
@@ -132,7 +135,16 @@ public class ReportService {
         report.setStatus(status);
         report.setHandledBy(handler);
         report.setResolvedAt(LocalDateTime.now());
-        return toDto(reportRepository.save(report));
+        ReportDto saved = toDto(reportRepository.save(report));
+
+        // Phát sự kiện để listener thông báo kết quả xử lý cho người gửi báo cáo
+        if (report.getReporter() != null) {
+            applicationEventPublisher.publishEvent(new ReportHandledEvent(
+                    report.getId(),
+                    report.getReporter().getUsername(),
+                    status == ReportStatus.RESOLVED));
+        }
+        return saved;
     }
 
     private void checkModerator(Principal principal) {

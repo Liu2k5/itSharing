@@ -6,6 +6,7 @@ import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.Optional;
 
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 
 import com.exe.itsharing.dto.sanction.SanctionDto;
@@ -15,6 +16,7 @@ import com.exe.itsharing.enums.entity.ReportContentType;
 import com.exe.itsharing.enums.entity.Role;
 import com.exe.itsharing.enums.entity.SanctionStatus;
 import com.exe.itsharing.enums.entity.SanctionType;
+import com.exe.itsharing.event.sanction.SanctionChangedEvent;
 import com.exe.itsharing.repository.sanction.SanctionRepository;
 import com.exe.itsharing.repository.user.UserRepository;
 import com.exe.itsharing.util.ValidationUtils;
@@ -31,6 +33,7 @@ public class SanctionService {
     private final SanctionRepository sanctionRepository;
     private final UserRepository userRepository;
     private final ValidationUtils validationUtils;
+    private final ApplicationEventPublisher applicationEventPublisher;
 
     public SanctionDto toDto(Sanction s) {
         if (s == null) {
@@ -100,7 +103,10 @@ public class SanctionService {
                     .expiresAt(dto.getType() == SanctionType.TEMP_LOCK ? now.plusDays(TEMP_LOCK_DAYS) : null)
                     .build();
         }
-        return toDto(sanctionRepository.save(sanction));
+        SanctionDto saved = toDto(sanctionRepository.save(sanction));
+        applicationEventPublisher.publishEvent(new SanctionChangedEvent(
+                sanction.getId(), target.getUsername(), sanction.getType(), sanction.getReason(), false));
+        return saved;
     }
 
     /** Moderator/Admin gỡ bỏ hình thức xử phạt đang hiệu lực. */
@@ -113,7 +119,16 @@ public class SanctionService {
             throw new IllegalArgumentException("Hình thức xử phạt này không còn hiệu lực để gỡ bỏ");
         }
         sanction.setStatus(SanctionStatus.REVOKED);
-        return toDto(sanctionRepository.save(sanction));
+        SanctionDto saved = toDto(sanctionRepository.save(sanction));
+        if (sanction.getUser() != null) {
+            applicationEventPublisher.publishEvent(new SanctionChangedEvent(
+                    sanction.getId(),
+                    sanction.getUser().getUsername(),
+                    sanction.getType(),
+                    sanction.getReason(),
+                    true));
+        }
+        return saved;
     }
 
     /** Danh sách xử phạt (có thể lọc theo username hoặc trạng thái). */

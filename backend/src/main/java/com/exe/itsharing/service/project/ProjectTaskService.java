@@ -5,6 +5,7 @@ import java.util.Date;
 import java.util.List;
 import java.util.stream.Collectors;
 
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 
 import com.exe.itsharing.dto.project.ProjectTaskDto;
@@ -16,6 +17,8 @@ import com.exe.itsharing.entity.trade.TradePost;
 import com.exe.itsharing.entity.user.User;
 import com.exe.itsharing.enums.entity.ProjectTaskStatus;
 import com.exe.itsharing.enums.entity.Stage;
+import com.exe.itsharing.event.project.ProjectTaskAssignedEvent;
+import com.exe.itsharing.event.project.ProjectTaskStatusChangedEvent;
 import com.exe.itsharing.interfaces.DtoMapping;
 import com.exe.itsharing.repository.project.ProjectMemberRepository;
 import com.exe.itsharing.repository.project.ProjectRepository;
@@ -38,6 +41,7 @@ public class ProjectTaskService implements DtoMapping<ProjectTask, ProjectTaskDt
     private final ProjectMemberRepository projectMemberRepository;
     private final TradePostRepository tradePostRepository;
     private final ValidationUtils validationUtils;
+    private final ApplicationEventPublisher applicationEventPublisher;
 
     @Override
     @Transactional
@@ -251,6 +255,15 @@ public class ProjectTaskService implements DtoMapping<ProjectTask, ProjectTaskDt
             task.setStartDate(new Date());
         }
         projectTaskRepository.save(task);
+
+        // Phát sự kiện để listener thông báo cho chủ dự án khi người được giao cập nhật trạng thái
+        applicationEventPublisher.publishEvent(new ProjectTaskStatusChangedEvent(
+                task.getProject() == null ? null : task.getProject().getId(),
+                task.getId(),
+                principal.getName(),
+                task.getTitle(),
+                task.getProject() == null ? "" : task.getProject().getName(),
+                newStatus));
         return toDtoWithTradePost(task);
     }
 
@@ -287,10 +300,19 @@ public class ProjectTaskService implements DtoMapping<ProjectTask, ProjectTaskDt
         if (dto.getAssigneeUsername() != null && !dto.getAssigneeUsername().isBlank()) {
             task.setAssignee(userRepository.findById(dto.getAssigneeUsername()).orElse(null));
         }
-        return toDtoWithTradePost(projectTaskRepository.save(task));
+        ProjectTaskDto saved = toDtoWithTradePost(projectTaskRepository.save(task));
+        // Phát sự kiện để listener thông báo cho người được giao công việc mới
+        if (task.getAssignee() != null && !task.getAssignee().getUsername().equals(principal.getName())) {
+            applicationEventPublisher.publishEvent(new ProjectTaskAssignedEvent(
+                    project.getId(),
+                    task.getId(),
+                    task.getAssignee().getUsername(),
+                    principal.getName(),
+                    task.getTitle(),
+                    project.getName()));
+        }
+        return saved;
     }
-
-    /** Cập nhật công việc (chỉ chủ dự án). */
     @Transactional
     public ProjectTaskDto update(Long taskId, ProjectTaskDto dto, Principal principal) {
         validationUtils.checkNotNull(taskId, "taskId không được null");
@@ -308,7 +330,23 @@ public class ProjectTaskService implements DtoMapping<ProjectTask, ProjectTaskDt
         task.setStartDate(dto.getStartDate());
         task.setEndDate(dto.getEndDate());
         if (dto.getAssigneeUsername() != null && !dto.getAssigneeUsername().isBlank()) {
-            task.setAssignee(userRepository.findById(dto.getAssigneeUsername()).orElse(null));
+            User newAssignee = userRepository.findById(dto.getAssigneeUsername()).orElse(null);
+            User oldAssignee = task.getAssignee();
+            task.setAssignee(newAssignee);
+            ProjectTaskDto saved = toDtoWithTradePost(projectTaskRepository.save(task));
+            // Phát sự kiện để listener thông báo cho người mới được giao việc (nếu khác chủ dự án đang thao tác)
+            if (newAssignee != null
+                    && !newAssignee.getUsername().equals(principal.getName())
+                    && (oldAssignee == null || !oldAssignee.getUsername().equals(newAssignee.getUsername()))) {
+                applicationEventPublisher.publishEvent(new ProjectTaskAssignedEvent(
+                        task.getProject() == null ? null : task.getProject().getId(),
+                        task.getId(),
+                        newAssignee.getUsername(),
+                        principal.getName(),
+                        task.getTitle(),
+                        task.getProject() == null ? "" : task.getProject().getName()));
+            }
+            return saved;
         }
         return toDtoWithTradePost(projectTaskRepository.save(task));
     }

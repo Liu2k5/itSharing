@@ -4,6 +4,7 @@ import java.security.Principal;
 import java.time.LocalDateTime;
 import java.util.List;
 
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 
 import com.exe.itsharing.dto.forum.CommentDto;
@@ -16,6 +17,7 @@ import com.exe.itsharing.entity.skill.Category;
 import com.exe.itsharing.entity.user.User;
 import com.exe.itsharing.enums.StorageBucket;
 import com.exe.itsharing.enums.entity.ReportContentType;
+import com.exe.itsharing.event.forum.ForumCommentAddedEvent;
 import com.exe.itsharing.interfaces.DtoMapping;
 import com.exe.itsharing.repository.forum.CommentRepository;
 import com.exe.itsharing.repository.forum.ForumPostRepository;
@@ -42,6 +44,7 @@ public class ForumPostService implements DtoMapping<ForumPost, ForumPostDto> {
     private final ValidationUtils validationUtils;
     private final SafeUtils safeUtils;
     private final SanctionService sanctionService;
+    private final ApplicationEventPublisher applicationEventPublisher;
 
     @Override
     @Transactional
@@ -88,11 +91,13 @@ public class ForumPostService implements DtoMapping<ForumPost, ForumPostDto> {
         if (entity == null) return null;
         return CommentDto.builder()
                 .id(entity.getId())
-                .postId(entity.getPost().getId())
+                .postId(entity.getPost() == null ? null : entity.getPost().getId())
                 .username(entity.getUser().getUsername())
                 .userFullName(entity.getUser().getFullname())
                 .content(entity.getContent())
                 .createdAt(entity.getCreatedAt())
+                .parentId(entity.getParent() == null ? null : entity.getParent().getId())
+                .replyCount(commentRepository.findByParent_Id(entity.getId()).size())
                 .resources(safeUtils.safe(() -> entity.getResources().stream()
                         .map(resourceService::toDto).toList()))
                 .build();
@@ -238,16 +243,43 @@ public class ForumPostService implements DtoMapping<ForumPost, ForumPostDto> {
     }
 
     @Transactional
-    public CommentDto addComment(Long postId, String content, Principal principal) {
+    public CommentDto addComment(Long postId, String content, Long parentId, Principal principal) {
         validationUtils.checkPrincipal(principal);
         // Người dùng bị cấm bình luận / khóa / vô hiệu hóa không được bình luận
         sanctionService.ensureAllowed(principal.getName(), ReportContentType.COMMENT);
+        if (content == null || content.isBlank()) {
+            throw new IllegalArgumentException("Nội dung bình luận không được để trống");
+        }
         ForumPost post = validationUtils.checkExists(postId, forumPostRepository, "Bài đăng không tồn tại");
         User user = userService.findById(principal.getName());
+
+        Comment parent = null;
+        if (parentId != null) {
+            parent = validationUtils.checkExists(parentId, commentRepository, "Không tìm thấy bình luận cần phản hồi");
+            if (parent.getPost() == null || !parent.getPost().getId().equals(postId)) {
+                throw new IllegalArgumentException("Bình luận phản hồi không thuộc bài đăng này");
+            }
+            if (parent.getParent() != null) {
+                throw new IllegalArgumentException("Chỉ có thể phản hồi bình luận gốc (1 cấp)");
+            }
+        }
+
         Comment comment = Comment.builder()
                 .post(post).user(user).content(content)
+                .parent(parent)
                 .createdAt(LocalDateTime.now()).build();
         commentRepository.save(comment);
+
+        // Phát sự kiện để listener tạo thông báo cho chủ bài đăng / người được phản hồi
+        String actor = user.getUsername();
+        String previewText = preview(content);
+        if (parent != null && parent.getUser() != null && !parent.getUser().getUsername().equals(actor)) {
+            applicationEventPublisher.publishEvent(new ForumCommentAddedEvent(
+                    postId, comment.getId(), actor, parent.getUser().getUsername(), previewText, true));
+        } else if (parent == null && post.getAuthor() != null && !post.getAuthor().getUsername().equals(actor)) {
+            applicationEventPublisher.publishEvent(new ForumCommentAddedEvent(
+                    postId, comment.getId(), actor, post.getAuthor().getUsername(), previewText, false));
+        }
         return toCommentDto(comment);
     }
 
@@ -299,7 +331,16 @@ public class ForumPostService implements DtoMapping<ForumPost, ForumPostDto> {
         if (!comment.getUser().getUsername().equals(principal.getName())) {
             throw new RuntimeException("Không có quyền thực hiện thao tác này");
         }
-        // Delete associated resources from S3
+        // Xóa các phản hồi (con) của bình luận trước khi xóa chính nó
+        for (Comment reply : commentRepository.findByParent_Id(commentId)) {
+            deleteCommentResources(reply);
+            commentRepository.delete(reply);
+        }
+        deleteCommentResources(comment);
+        commentRepository.delete(comment);
+    }
+
+    private void deleteCommentResources(Comment comment) {
         if (comment.getResources() != null) {
             for (Resource res : comment.getResources()) {
                 try {
@@ -307,7 +348,11 @@ public class ForumPostService implements DtoMapping<ForumPost, ForumPostDto> {
                 } catch (Exception ignored) { }
             }
         }
-        commentRepository.delete(comment);
+    }
+
+    private String preview(String content) {
+        String t = content == null ? "" : content.replaceAll("\\s+", " ").trim();
+        return t.length() > 80 ? t.substring(0, 80) + "…" : t;
     }
 
     @Transactional
