@@ -6,6 +6,7 @@ import { useSearchParams } from 'next/navigation';
 import AppShell, { useAppShell } from '../../AppShell';
 import { tradePostsApi, tradesApi, applicationsApi, evidenceApi, tasksApi, resourcesApi } from '../../../src/api';
 import TradePostActions from '../TradePostActions';
+import EditPostModal from '../EditPostModal';
 import SendTaskForm from '../forms/SendTaskForm';
 import RelatedProject from '../RelatedProject';
 import TradePostSkills from '../TradePostSkills';
@@ -39,6 +40,8 @@ function DetailView() {
   const [error, setError] = useState(null);
   const [actionLoading, setActionLoading] = useState(null);
   const [myTradeId, setMyTradeId] = useState(null);
+  const [showEdit, setShowEdit] = useState(false);
+  const [closing, setClosing] = useState(false);
 
   const fetchDetail = () => {
     if (!postId) return;
@@ -57,6 +60,29 @@ function DetailView() {
     // eslint-disable-next-line react-hooks/set-state-in-effect
     fetchDetail();
   }, [postId]);
+
+  // Nhãn trạng thái kiểm duyệt/đóng cho chủ bài viết
+  const postStatus = (tp) => {
+    if (tp.closed) return { text: 'Đã đóng', color: '#ef4444' };
+    if (tp.approved === true) return { text: 'Đã duyệt', color: '#22c55e' };
+    return { text: 'Chờ duyệt', color: '#f59e0b' };
+  };
+
+  // Chủ bài viết đóng bài đăng (không hiển thị công khai, không nhận tương tác mới)
+  const handleClosePost = async () => {
+    if (!detail?.tradePost) return;
+    if (!window.confirm('Đóng bài đăng này? Bài đăng sẽ không còn hiển thị công khai cho tới khi bạn cập nhật lại.')) return;
+    setClosing(true);
+    try {
+      await tradePostsApi.close(detail.tradePost.id);
+      window.__appPopup('Đã đóng bài đăng.', 'success');
+      fetchDetail();
+    } catch (err) {
+      window.__appPopup('Lỗi: ' + (err.response?.data?.message || err.message));
+    } finally {
+      setClosing(false);
+    }
+  };
 
   if (loading) {
     return (
@@ -143,6 +169,31 @@ function DetailView() {
             }}></div>
           </div>
         </div>
+
+        {/* Khu vực chủ bài viết: trạng thái + chỉnh sửa + đóng bài đăng */}
+        {currentUser && currentUser.username === tradePost.username && (
+          <div style={{
+            marginTop: '18px', paddingTop: '14px', borderTop: '1px solid var(--border-subtle)',
+            display: 'flex', flexWrap: 'wrap', gap: '10px', alignItems: 'center',
+          }}>
+            <span style={{ fontSize: '0.85rem', marginRight: 'auto', color: 'var(--text-secondary)' }}>
+              Trạng thái: <strong style={{ color: postStatus(tradePost).color }}>{postStatus(tradePost).text}</strong>
+              {!tradePost.approved && !tradePost.closed && (
+                <span style={{ marginLeft: '6px', color: 'var(--text-muted)' }}>
+                  — bài đăng cần Moderator duyệt sau khi cập nhật
+                </span>
+              )}
+            </span>
+            <button type="button" className="btn btn-outline btn-sm" onClick={() => setShowEdit(true)}>
+              ✏️ Chỉnh sửa
+            </button>
+            {!tradePost.closed && (
+              <button type="button" className="btn btn-danger btn-sm" onClick={handleClosePost} disabled={closing}>
+                {closing ? 'Đang đóng…' : 'Đóng bài đăng'}
+              </button>
+            )}
+          </div>
+        )}
       {/* TradePostActions đặt BÊN NGOÀI chi tiết tiến độ trade —
           hiển thị cho cả chủ bài lẫn người tương tác, kể cả khi trade chưa được tạo */}
       {myTradeId == null && myTradeId == undefined &&
@@ -184,6 +235,19 @@ function DetailView() {
             />
           ))}
         </div>
+      )}
+
+      {showEdit && detail && (
+        <EditPostModal
+          key={detail.tradePost.id}
+          tradePost={detail.tradePost}
+          currentUser={currentUser}
+          onClose={() => setShowEdit(false)}
+          onSaved={() => {
+            setShowEdit(false);
+            fetchDetail();
+          }}
+        />
       )}
     </div>
   );

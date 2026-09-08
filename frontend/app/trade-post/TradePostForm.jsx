@@ -1,0 +1,439 @@
+'use client';
+
+import React, { useState } from 'react';
+import { resourcesApi, tradePostsApi } from '../../src/api';
+import TradePostFormOptions from './TradePostFormOptions';
+
+/* ─────────────────────────────────────────────────────────────
+ * Cấu hình form theo từng loại giao dịch (TRADE TYPE) + chiều
+ * REQUEST / OFFER. Dùng chung cho cả 5 trang tạo và modal sửa bài.
+ * ───────────────────────────────────────────────────────────── */
+const FORM_CONFIG = {
+  SURVEY: {
+    request: {
+      titleLabel: 'Tiêu đề khảo sát',
+      titlePh: 'Ví dụ: Khảo sát thói quen nghe nhạc của sinh viên',
+      contentLabel: 'Mô tả chi tiết',
+      contentPh: 'Mô tả mục tiêu khảo sát, đối tượng cần khảo sát, thông tin chi tiết...',
+      showUrl: true, urlLabel: 'Link khảo sát', urlPh: 'Nhập link khảo sát (ví dụ: Google Form, Typeform, SurveyMonkey...)',
+      showResultUrl: true, resultUrlLabel: 'Link kết quả khảo sát', resultUrlPh: 'Nhập link kết quả khảo sát...',
+      showMinutes: true, minutesLabel: 'Thời gian ước lượng (phút)', minutesMin: 1,
+      priceLabel: 'Điểm thưởng / mỗi phản hồi (Pts)', priceMin: 10, priceStep: 10, priceDefault: 50,
+      showQty: true, qtyLabel: 'Số lượng phản hồi cần', qtyMin: 5, qtyDefault: 50,
+      submitLabel: 'Xác nhận & Đăng yêu cầu',
+      notify: (title, cost) => ({
+        title: 'Đã đăng yêu cầu khảo sát',
+        text: `Bạn đã tạo thành công yêu cầu khảo sát "${title}" và chi ${cost} điểm thưởng.`,
+      }),
+    },
+    offer: {
+      titleLabel: 'Tên dịch vụ / Panel khảo sát',
+      titlePh: 'Ví dụ: Nhận điền khảo sát target ngành Y tế, CNTT...',
+      contentLabel: 'Mô tả chi tiết năng lực & tệp đối tượng có sẵn',
+      contentPh: 'Mô tả kỹ network khảo sát bạn sở hữu, cách thức phân phối link và cam kết độ tin cậy của phản hồi...',
+      priceLabel: 'Số điểm yêu cầu (Pts)', priceMin: 50, priceStep: 50, priceDefault: 200,
+      showLimit: true, limitLabel: 'Giới hạn lượng phản hồi có thể cung cấp', limitMin: 10, limitDefault: 100,
+      submitLabel: 'Đăng tin Cung cấp',
+      notify: (title) => ({
+        title: 'Đăng tin cung cấp khảo sát',
+        text: `Bạn đã đăng tin cung cấp dịch vụ khảo sát "${title}" thành công.`,
+      }),
+    },
+  },
+  SUPPORT: {
+    request: {
+      titleLabel: 'Tên công việc / Lỗi cần debug',
+      titlePh: 'Ví dụ: Sửa lỗi crash component trong React Native, cấu hình SSL...',
+      contentLabel: 'Chi tiết lỗi gặp phải hoặc mô tả task cần hỗ trợ',
+      contentPh: 'Mô tả kỹ lỗi gặp phải, log lỗi (nếu có) và mong muốn sửa lỗi...',
+      priceLabel: 'Ngân sách chi trả (Pts)', priceMin: 50, priceStep: 50, priceDefault: 300,
+      showDeadline: true, deadlineLabel: 'Hạn giải quyết',
+      submitLabel: 'Xác nhận Đăng tuyển',
+      notify: (title, cost) => ({
+        title: 'Đăng yêu cầu hỗ trợ thành công',
+        text: `Yêu cầu "${title}" đã được đăng tuyển. Ký quỹ: -${cost} Pts.`,
+      }),
+    },
+    offer: {
+      titleLabel: 'Vai trò / Chuyên môn hỗ trợ',
+      titlePh: 'Ví dụ: Chuyên gia Debug React, Setup CI/CD...',
+      contentLabel: 'Giới thiệu bản thân & Kinh nghiệm hỗ trợ',
+      contentPh: 'Giới thiệu nhanh các công nghệ bạn rành, các lỗi bạn thường fix...',
+      priceLabel: 'Điểm phí hỗ trợ (Pts / Task hoặc Giờ)', priceMin: 50, priceStep: 50, priceDefault: 300,
+      submitLabel: 'Đăng gói Hỗ trợ',
+      notify: (title, cost) => ({
+        title: 'Đăng tin cung cấp dịch vụ hỗ trợ',
+        text: `Bạn đã đăng tin cung cấp dịch vụ "${title}" với mức phí ${cost} Pts.`,
+      }),
+    },
+  },
+  CONSULTATION: {
+    request: {
+      titleLabel: 'Chủ đề cần tư vấn',
+      titlePh: 'Ví dụ: Thiết kế hệ thống chat real-time, tư vấn định hướng công việc...',
+      contentLabel: 'Chi tiết câu hỏi hoặc bối cảnh cần tư vấn',
+      contentPh: 'Mô tả kỹ các vấn đề bạn đang gặp phải, stack công nghệ hiện tại và mong muốn chuyên gia tư vấn giải pháp gì...',
+      priceLabel: 'Điểm thưởng giải ngân (Pts)', priceMin: 100, priceStep: 50, priceDefault: 200,
+      submitLabel: 'Xác nhận Đăng yêu cầu',
+      notify: (title, cost) => ({
+        title: 'Đăng yêu cầu tư vấn thành công',
+        text: `Yêu cầu tư vấn "${title}" đã được đăng. Ký quỹ: -${cost} Pts.`,
+      }),
+    },
+    offer: {
+      titleLabel: 'Lĩnh vực / Chuyên môn tư vấn',
+      titlePh: 'Ví dụ: Tư vấn thiết kế Microservices, Review Code Frontend...',
+      contentLabel: 'Giới thiệu hồ sơ & Kinh nghiệm làm việc thực tế',
+      contentPh: 'Mô tả kinh nghiệm thực chiến của bạn, các hệ thống lớn bạn từng làm để người thuê tin tưởng...',
+      priceLabel: 'Mức phí tư vấn (Pts / buổi 60p)', priceMin: 100, priceStep: 50, priceDefault: 200,
+      submitLabel: 'Đăng ký Chuyên gia',
+      notify: (title, cost) => ({
+        title: 'Đăng hồ sơ tư vấn thành công',
+        text: `Gói tư vấn chuyên gia "${title}" của bạn đã được đăng với giá ${cost} Pts.`,
+      }),
+    },
+  },
+  COLLABORATION: {
+    request: {
+      titleLabel: 'Tên dự án / Vị trí tuyển',
+      titlePh: 'Ví dụ: Tìm Backend Developer làm Web AI, Tìm Designer làm UI app...',
+      contentLabel: 'Mô tả chi tiết dự án, quyền lợi và hình thức cộng tác',
+      contentPh: 'Nêu rõ mục tiêu dự án, tiến độ hiện tại, vai trò đối tác cần đảm nhận và cách thức phân chia lợi ích...',
+      priceLabel: 'Điểm ký quỹ cột mốc (Pts)', priceMin: 100, priceStep: 50, priceDefault: 400,
+      submitLabel: 'Xác nhận tuyển đối tác',
+      notify: (title, cost) => ({
+        title: 'Đăng tin tuyển đối tác hợp tác',
+        text: `Dự án tuyển đối tác "${title}" đã đăng tuyển. Ký quỹ: -${cost} Pts.`,
+      }),
+    },
+    offer: {
+      titleLabel: 'Vai trò / Hồ sơ cộng tác',
+      titlePh: 'Ví dụ: Fullstack Developer, Designer, PM...',
+      contentLabel: 'Giới thiệu hồ sơ & kinh nghiệm',
+      contentPh: 'Mô tả kỹ năng, kinh nghiệm và hình thức cộng tác bạn mong muốn...',
+      priceLabel: 'Mức phí cam kết (Pts)', priceMin: 50, priceStep: 50, priceDefault: 200,
+      submitLabel: 'Đăng hồ sơ cộng tác',
+      notify: (title) => ({
+        title: 'Đăng hồ sơ cộng tác thành công',
+        text: `Hồ sơ cộng tác "${title}" đã được đăng thành công.`,
+      }),
+    },
+  },
+  RESOURCE: {
+    request: {
+      titleLabel: 'Tiêu đề Yêu cầu',
+      titlePh: 'Ví dụ: Xin template dashboard Admin đẹp chạy React...',
+      contentLabel: 'Mô tả chi tiết tài nguyên cần tìm',
+      contentPh: 'Mô tả rõ loại dữ liệu / file cần, định dạng, mục đích sử dụng...',
+      priceLabel: 'Điểm thưởng giải ngân (Pts)', priceMin: 50, priceStep: 50, priceDefault: 150,
+      submitLabel: 'Xác nhận Đăng yêu cầu',
+      notify: (title, cost) => ({
+        title: 'Đã đăng yêu cầu tài nguyên',
+        text: `Bạn đã đăng yêu cầu "${title}" và đóng băng ${cost} Pts.`,
+      }),
+    },
+    offer: {
+      titleLabel: 'Tiêu đề Tài nguyên',
+      titlePh: 'Ví dụ: Landing Page Tailwind CSS đẹp, Dataset CSV 2000 dev...',
+      contentLabel: 'Mô tả tài nguyên',
+      contentPh: 'Mô tả nội dung, chất lượng, hướng dẫn sử dụng tài nguyên...',
+      priceLabel: 'Số điểm tải xuống (Pts)', priceMin: 0, priceStep: 50, priceDefault: 100,
+      showLimit: true, limitLabel: 'Giới hạn số lượt tải', limitMin: 1, limitDefault: 10,
+      isFileOffer: true, fileLabel: 'Tệp tài nguyên',
+      submitLabel: 'Chia sẻ Tài nguyên',
+      notify: (title) => ({
+        title: 'Đã đăng tải tài nguyên',
+        text: `Bạn đã chia sẻ tài nguyên "${title}" thành công.`,
+      }),
+    },
+  },
+};
+
+const panelStyle = {
+  background: 'rgba(255,255,255,0.02)',
+  border: '1px solid var(--border-subtle)',
+  borderRadius: '16px',
+  padding: '18px',
+};
+const labelStyle = { display: 'block', marginBottom: '8px', fontWeight: 600 };
+const inputStyle = {
+  width: '100%', padding: '8px 10px', borderRadius: '10px',
+  border: '1px solid var(--border-subtle)', background: 'rgba(255,255,255,0.03)',
+  color: 'var(--text-primary)', fontSize: '0.85rem', boxSizing: 'border-box',
+};
+
+function Panel({ heading, children, style }) {
+  return (
+    <div style={{ ...panelStyle, ...style }}>
+      <div style={{ fontSize: '0.72rem', fontWeight: 700, letterSpacing: '0.08em', textTransform: 'uppercase', color: 'var(--text-muted)', marginBottom: '14px' }}>
+        {heading}
+      </div>
+      {children}
+    </div>
+  );
+}
+
+/**
+ * Form tạo/chỉnh sửa trade post dùng chung.
+ *
+ * Props:
+ *  - tradeType  : 'SURVEY' | 'RESOURCE' | 'SUPPORT' | 'CONSULTATION' | 'COLLABORATION'
+ *  - postType   : 'REQUEST' | 'OFFER'
+ *  - mode       : 'create' | 'edit' (mặc định create)
+ *  - initial    : dữ liệu bài đăng hiện có (chế độ edit)
+ *  - currentUser: user đang đăng nhập (để kiểm tra điểm)
+ *  - addNotification / onDone (create) / onSaved (edit) / onCancel
+ */
+export default function TradePostForm({
+  tradeType,
+  postType,
+  mode = 'create',
+  initial = null,
+  currentUser,
+  addNotification,
+  onDone,
+  onSaved,
+  onCancel,
+}) {
+  const cfg = FORM_CONFIG[tradeType]?.[postType === 'OFFER' ? 'offer' : 'request'];
+  const isOffer = postType === 'OFFER';
+  const isEdit = mode === 'edit';
+
+  // ── State (khởi tạo từ initial khi edit) ──
+  const [title, setTitle] = useState(initial?.title || '');
+  const [content, setContent] = useState(initial?.content || '');
+  const [price, setPrice] = useState(initial?.price ?? cfg.priceDefault ?? '');
+  const [limit, setLimit] = useState(initial?.applicationLimit ?? cfg.limitDefault ?? 1);
+  const [deadline, setDeadline] = useState(() => {
+    if (!isEdit || !initial?.deadline) return '';
+    const d = new Date(initial.deadline);
+    const pad = (n) => String(n).padStart(2, '0');
+    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  });
+  const [url, setUrl] = useState(initial?.url || '');
+  const [resultUrl, setResultUrl] = useState(initial?.resultUrl || '');
+  const [minutes, setMinutes] = useState(initial?.minutes ?? (cfg.showMinutes ? 5 : ''));
+  const [qty, setQty] = useState(initial?.applicationLimit ?? cfg.qtyDefault ?? 1);
+  const [skillIds, setSkillIds] = useState(initial?.skillId || []);
+  const [projectId, setProjectId] = useState(null);
+  const [projectTaskId, setProjectTaskId] = useState(initial?.projectTaskId || null);
+  const [file, setFile] = useState(null);
+  const [saving, setSaving] = useState(false);
+
+  if (!cfg) {
+    return <p style={{ color: '#ef4444' }}>Không hỗ trợ form cho {tradeType}/{postType}</p>;
+  }
+
+  const cost = isOffer
+    ? Number(price) || 0
+    : (Number(price) || 0) * (tradeType === 'SURVEY' ? Number(qty) || 0 : 1);
+
+  const submitLabel = isEdit ? 'Lưu thay đổi' : cfg.submitLabel;
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    if (!title.trim()) {
+      window.__appPopup('Tiêu đề không được để trống.');
+      return;
+    }
+
+    if (isEdit) {
+      // Chỉ gửi các trường người dùng chỉnh sửa — backend sẽ merge & đưa bài về chờ duyệt
+      const payload = { title: title.trim(), content: content.trim(), price: Number(price) || 0, skillId: skillIds };
+      const appLimit = tradeType === 'SURVEY' && !isOffer ? Number(qty) : Number(limit);
+      if (appLimit > 0) payload.applicationLimit = appLimit;
+      if (cfg.showMinutes || (minutes !== '' && minutes !== null && minutes !== undefined)) payload.minutes = Number(minutes) || undefined;
+      if (url !== '') payload.url = url;
+      if (resultUrl !== '') payload.resultUrl = resultUrl;
+      if (cfg.showDeadline && deadline) payload.deadline = new Date(deadline).toISOString();
+      setSaving(true);
+      try {
+        await tradePostsApi.update(initial.id, payload);
+        window.__appPopup('Đã lưu. Bài đăng đang chờ Moderator duyệt lại.', 'success');
+        if (onSaved) onSaved();
+      } catch (err) {
+        window.__appPopup('Lỗi khi cập nhật: ' + (err.response?.data?.message || err.message));
+      } finally {
+        setSaving(false);
+      }
+      return;
+    }
+
+    // ── CREATE ──
+    if (!isOffer && currentUser?.budget < cost) {
+      window.__appPopup(`Số dư điểm không đủ! Bạn cần ${cost} điểm nhưng hiện tại chỉ có ${currentUser.budget} điểm.`);
+      return;
+    }
+    if (cfg.isFileOffer && !file) {
+      window.__appPopup('Vui lòng chọn tệp tài nguyên để tải lên.');
+      return;
+    }
+    setSaving(true);
+    try {
+      let resourcePayload = undefined;
+      if (cfg.isFileOffer && file) {
+        const uploadRes = await resourcesApi.upload(file, 'OFFER');
+        resourcePayload = { id: uploadRes.data.id };
+      }
+      const payload = {
+        title: title.trim(),
+        content: content.trim(),
+        price: Number(price) || 0,
+        applicationLimit: Number(limit) || 1,
+        postType,
+        tradeType,
+        username: currentUser?.username,
+        skillId: skillIds,
+        projectTaskId: projectTaskId || null,
+        ...(cfg.showUrl ? { url } : {}),
+        ...(cfg.showResultUrl ? { resultUrl } : {}),
+        ...(cfg.showMinutes ? { minutes: Number(minutes) || 0 } : {}),
+        ...(tradeType === 'SURVEY' && !isOffer ? { applicationLimit: Number(qty) || 1 } : {}),
+        ...(cfg.showDeadline && deadline ? { deadline: new Date(deadline).toISOString() } : {}),
+        ...(resourcePayload ? { resource: resourcePayload } : {}),
+      };
+      await tradePostsApi.create(payload);
+      const msg = cfg.notify(title.trim(), cost);
+      if (addNotification) addNotification({ ...msg, time: 'Vừa xong', read: false });
+      if (onDone) onDone();
+    } catch (err) {
+      window.__appPopup('Lỗi khi đăng: ' + (err.response?.data?.message || err.message));
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const num = (v, setV, extra) => (
+    <input
+      type="number"
+      value={v}
+      onChange={(e) => setV(e.target.value)}
+      style={inputStyle}
+      required
+      {...extra}
+    />
+  );
+
+  return (
+    <form onSubmit={handleSubmit} style={{ display: 'grid', gap: '18px' }}>
+      {/* Thông tin chính */}
+      <Panel heading={isOffer ? 'Thông tin cung cấp' : 'Thông tin chính'}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 2fr) minmax(180px, 1fr)', gap: '16px' }}>
+          <div>
+            <label style={labelStyle}>{cfg.titleLabel} *</label>
+            <input type="text" placeholder={cfg.titlePh} value={title} onChange={(e) => setTitle(e.target.value)} style={inputStyle} required />
+          </div>
+          <div>
+            <label style={labelStyle}>{cfg.priceLabel} *</label>
+            {num(price, setPrice, { min: cfg.priceMin, step: cfg.priceStep })}
+          </div>
+        </div>
+
+        {cfg.showDeadline && (
+          <div style={{ marginTop: '16px', maxWidth: '320px' }}>
+            <label style={labelStyle}>{cfg.deadlineLabel} *</label>
+            <input type="datetime-local" value={deadline} onChange={(e) => setDeadline(e.target.value)} style={inputStyle} required={!isEdit} />
+          </div>
+        )}
+
+        {cfg.showQty && (
+          <div style={{ marginTop: '16px', maxWidth: '320px' }}>
+            <label style={labelStyle}>{cfg.qtyLabel} *</label>
+            {num(qty, setQty, { min: cfg.qtyMin })}
+          </div>
+        )}
+
+        {cfg.isFileOffer && (
+          <div style={{ marginTop: '16px' }}>
+            <label style={labelStyle}>{cfg.fileLabel} *</label>
+            <input
+              type="file"
+              onChange={(e) => setFile(e.target.files?.[0] || null)}
+              style={{ ...inputStyle, padding: '8px' }}
+              required={!isEdit}
+            />
+            {file && <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)', marginTop: '6px' }}>📦 {file.name}</div>}
+            {isEdit && initial?.resource?.name && (
+              <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)', marginTop: '6px' }}>
+                📎 Tệp hiện tại: {initial.resource.name} (giữ nguyên nếu không chọn tệp mới)
+              </div>
+            )}
+          </div>
+        )}
+
+        {cfg.showLimit && (
+          <div style={{ marginTop: '16px', maxWidth: '320px' }}>
+            <label style={labelStyle}>{cfg.limitLabel} *</label>
+            {num(limit, setLimit, { min: cfg.limitMin })}
+          </div>
+        )}
+      </Panel>
+
+      {/* Mô tả chi tiết */}
+      <Panel heading={isOffer ? 'Giới thiệu & mô tả' : 'Mô tả chi tiết'}>
+        <label style={labelStyle}>{cfg.contentLabel} *</label>
+        <textarea
+          rows="4"
+          placeholder={cfg.contentPh}
+          value={content}
+          onChange={(e) => setContent(e.target.value)}
+          style={{ ...inputStyle, resize: 'vertical' }}
+          required
+        />
+        {cfg.showUrl && (
+          <div style={{ marginTop: '16px' }}>
+            <label style={labelStyle}>{cfg.urlLabel} *</label>
+            <textarea rows="2" placeholder={cfg.urlPh} value={url} onChange={(e) => setUrl(e.target.value)} style={inputStyle} required />
+          </div>
+        )}
+        {cfg.showResultUrl && (
+          <div style={{ marginTop: '16px' }}>
+            <label style={labelStyle}>{cfg.resultUrlLabel} *</label>
+            <textarea rows="2" placeholder={cfg.resultUrlPh} value={resultUrl} onChange={(e) => setResultUrl(e.target.value)} style={inputStyle} required />
+          </div>
+        )}
+        {cfg.showMinutes && (
+          <div style={{ marginTop: '16px', maxWidth: '320px' }}>
+            <label style={labelStyle}>{cfg.minutesLabel} *</label>
+            {num(minutes, setMinutes, { min: cfg.minutesMin ?? 0 })}
+          </div>
+        )}
+      </Panel>
+
+      <TradePostFormOptions
+        selectedSkillIds={skillIds}
+        onSkillChange={setSkillIds}
+        selectedProjectId={projectId}
+        onProjectChange={setProjectId}
+        selectedProjectTaskId={projectTaskId}
+        onProjectTaskChange={setProjectTaskId}
+      />
+
+      {/* Tổng chi phí (chỉ REQUEST) */}
+      {!isEdit && !isOffer && (
+        <div style={{
+          background: 'rgba(255,255,255,0.02)', padding: '16px', borderRadius: '12px',
+          border: '1px dashed var(--border-light)', display: 'flex', justifyContent: 'space-between',
+          alignItems: 'center', gap: '12px', flexWrap: 'wrap',
+        }}>
+          <div>
+            <span style={{ color: 'var(--text-secondary)' }}>Tổng chi phí ký quỹ:</span>{' '}
+            <strong style={{ fontSize: '1.2rem', color: 'var(--primary)' }}>{cost} Pts</strong>
+          </div>
+          <div style={{ fontSize: '0.85rem', color: 'var(--text-muted)' }}>
+            Số dư hiện tại của bạn: <span style={{ color: 'var(--text-primary)' }}>{currentUser?.budget} Pts</span>
+          </div>
+        </div>
+      )}
+
+      <div style={{ display: 'flex', gap: '12px', justifyContent: 'flex-end' }}>
+        {onCancel && (
+          <button type="button" className="btn btn-outline" onClick={onCancel}>Hủy</button>
+        )}
+        <button type="submit" className={`btn ${isOffer ? 'btn-secondary' : 'btn-primary'}`} disabled={saving}>
+          {saving ? 'Đang xử lý…' : submitLabel}
+        </button>
+      </div>
+    </form>
+  );
+}

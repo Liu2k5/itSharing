@@ -155,6 +155,7 @@ public class ForumPostService implements DtoMapping<ForumPost, ForumPostDto> {
                 .mimeType(mimeType != null ? mimeType : "application/octet-stream")
                 .size(size)
                 .bucket(bucket)
+                .ownerUsername(post.getAuthor() == null ? null : post.getAuthor().getUsername())
                 .key(String.valueOf(System.currentTimeMillis()))
                 .createdAt(LocalDateTime.now())
                 .build();
@@ -293,6 +294,7 @@ public class ForumPostService implements DtoMapping<ForumPost, ForumPostDto> {
                 .mimeType(mimeType != null ? mimeType : "application/octet-stream")
                 .size(size)
                 .bucket(bucket)
+                .ownerUsername(comment.getUser() == null ? null : comment.getUser().getUsername())
                 .key(String.valueOf(System.currentTimeMillis()))
                 .createdAt(LocalDateTime.now())
                 .build();

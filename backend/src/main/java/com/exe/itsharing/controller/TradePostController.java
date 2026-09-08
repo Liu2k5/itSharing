@@ -24,6 +24,7 @@ import com.exe.itsharing.dto.trade.TradePostDto;
 import com.exe.itsharing.dto.trade.TradePostDetailDto;
 import com.exe.itsharing.entity.user.User;
 import com.exe.itsharing.enums.TradeBusinessAction;
+import com.exe.itsharing.enums.entity.TradeType;
 import com.exe.itsharing.service.message.ConversationService;
 import com.exe.itsharing.service.task.ApplicationService;
 import com.exe.itsharing.service.FileStorageService;
@@ -98,6 +99,19 @@ public class TradePostController {
     @PutMapping("/{id}")
     public TradePostDto updateTradePost(@PathVariable Long id, @RequestBody TradePostDto tradePostDto, Principal principal) {
         return tradePostService.update(id, tradePostDto, principal);
+    }
+
+    /** POST /api/trade-post/{id}/close — Chủ bài đăng (hoặc admin/moderator) đóng bài đăng. */
+    @PostMapping("/{id}/close")
+    public TradePostDto closeTradePost(@PathVariable Long id, Principal principal) {
+        return tradePostService.closeTradePost(id, principal);
+    }
+
+    /** GET /api/trade-post/my/{typeCode} — Các bài đã đăng của chính user theo loại (tab "Bài của tôi"). */
+    @GetMapping("/my/{typeCode}")
+    public List<TradePostDto> getMyPosts(@PathVariable String typeCode, Principal principal) {
+        TradeType type = TradeType.valueOf(typeCode.toUpperCase());
+        return tradePostService.findMineByType(type, principal);
     }
 
     @DeleteMapping("/{id}")

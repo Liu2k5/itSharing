@@ -1,5 +1,6 @@
 package com.exe.itsharing.controller;
 
+import java.io.IOException;
 import java.security.Principal;
 import java.util.List;
 
@@ -13,13 +14,18 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.multipart.MultipartFile;
 
 import com.exe.itsharing.config.Urls;
 import com.exe.itsharing.dto.message.ConversationDto;
 import com.exe.itsharing.dto.message.MessageDto;
+import com.exe.itsharing.dto.resource.ResourceDto;
+import com.exe.itsharing.entity.resource.Resource;
 import com.exe.itsharing.entity.user.User;
+import com.exe.itsharing.enums.StorageBucket;
 import com.exe.itsharing.service.message.ConversationService;
 import com.exe.itsharing.service.message.MessageService;
+import com.exe.itsharing.service.resource.ResourceService;
 import com.exe.itsharing.service.user.UserService;
 import com.exe.itsharing.util.ValidationUtils;
 
@@ -33,6 +39,7 @@ public class ConversationController {
     private final UserService userService;
     private final MessageService messageService;
     private final ValidationUtils validationUtils;
+    private final ResourceService resourceService;
 
     /** GET /api/conversation — Danh sách cuộc hội thoại của tôi */
     @GetMapping
@@ -73,6 +80,28 @@ public class ConversationController {
         User sender = userService.findById(principal.getName());
         return conversationService.toDto(
                 conversationService.addMessage(id, messageDto.getContent(), sender));
+    }
+
+    /**
+     * POST /api/conversation/{id}/message/{messageId}/resource — Đính kèm tệp (bucket MESSAGE)
+     * vào tin nhắn của chính người dùng trong cuộc hội thoại.
+     */
+    @PostMapping("/{id}/message/{messageId}/resource")
+    public ResourceDto attachMessageResource(
+            @PathVariable Long id,
+            @PathVariable Long messageId,
+            @RequestParam("file") MultipartFile file,
+            Principal principal) throws IOException {
+        validationUtils.checkPrincipal(principal);
+        requireParticipant(id, principal);
+        Resource resource = resourceService.upload(
+                file.getOriginalFilename(),
+                file.getContentType(),
+                file.getSize(),
+                StorageBucket.MESSAGE,
+                principal.getName(),
+                file.getInputStream());
+        return messageService.attachResource(id, messageId, resource, principal);
     }
 
     /** GET /api/conversation/{id}/participants — Danh sách participants */

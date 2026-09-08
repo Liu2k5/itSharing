@@ -22,5 +22,6 @@ public class ResourceDto {
     private String key;
     private String name;
     private Long size;
+    private String ownerUsername;
     private LocalDateTime createdAt;
 }

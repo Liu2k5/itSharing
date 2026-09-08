@@ -8,7 +8,7 @@ import com.exe.itsharing.entity.trade.Trade;
 import com.exe.itsharing.entity.trade.TradePost;
 import com.exe.itsharing.enums.NotificationUrl;
 import com.exe.itsharing.enums.TradeBusinessAction;
-import com.exe.itsharing.event.TradeBusinessStepChangedEvent;
+import com.exe.itsharing.event.trade.TradeBusinessStepChangedEvent;
 import com.exe.itsharing.repository.trade.TradePostRepository;
 import com.exe.itsharing.repository.trade.TradeRepository;
 import com.exe.itsharing.service.notification.NotificationService;

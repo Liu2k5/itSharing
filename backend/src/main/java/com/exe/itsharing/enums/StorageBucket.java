@@ -5,7 +5,8 @@ public enum StorageBucket {
     TASK("itsharing-task"), 
     EVIDENCE("itsharing-evidence"), 
     FORUM("itsharing-forum"), 
-    PROFILE("itsharing-profile");
+    PROFILE("itsharing-profile"),
+    MESSAGE("itsharing-message");
 
     private final String name;
     StorageBucket(String name) {

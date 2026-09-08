@@ -3,7 +3,7 @@
 import React from 'react';
 import { useRouter } from 'next/navigation';
 import StaffStatCards from './StaffStatCards';
-import ActivityFeed from './ActivityFeed';
+import DashboardNotifications from './DashboardNotifications';
 
 function ModeratorDashboard({ currentUser }) {
   const router = useRouter();
@@ -125,9 +125,9 @@ function ModeratorDashboard({ currentUser }) {
           </div>
         </div>
 
-        {/* Hoạt động Mới nhất */}
+        {/* Thông báo cá nhân & Thông báo nhóm Quản trị */}
         <div className="glass-panel" style={{ padding: '30px' }}>
-          <ActivityFeed />
+          <DashboardNotifications />
         </div>
       </div>
     </div>

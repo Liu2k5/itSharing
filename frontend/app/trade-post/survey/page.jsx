@@ -2,8 +2,8 @@
 
 import React, { useState } from 'react';
 import AppShell, { useAppShell } from '../../AppShell';
-import { tradePostsApi } from '../../../src/api';
-import TradePostFormOptions from '../TradePostFormOptions';
+import TradePostForm from '../TradePostForm';
+import MyPosts from '../MyPosts';
 import TradePostActions from '../TradePostActions';
 import RelatedProject from '../RelatedProject';
 import { TradePostLoadMore, useTradePostPagination } from '../TradePostPagination';
@@ -45,113 +45,6 @@ function SurveyView({ currentUser, addNotification, loadingUser }) {
   const handleFetchSurveyRequests = surveyRequestsState.refresh;
   const handleFetchOffers = surveyOffersState.refresh;
 
-  // New Request Form State
-  const [title, setTitle] = useState('');
-  const [content, setContent] = useState('');
-  const [time, setTime] = useState(5);
-  const [reward, setReward] = useState(50);
-  const [responsesNeeded, setResponsesNeeded] = useState(50);
-  const [url, setUrl] = useState('');
-  const [resultUrl, setResultUrl] = useState('');
-  const [reqSkillIds, setReqSkillIds] = useState([]);
-  const [reqProjectId, setReqProjectId] = useState(null);
-  const [reqProjectTaskId, setReqProjectTaskId] = useState(null);
-
-  // New Offer Form State
-  const [provTitle, setProvTitle] = useState('');
-  const [provDesc, setProvDesc] = useState('');
-  const [provCost, setProvCost] = useState(200);
-  const [provLimit, setProvLimit] = useState(100);
-  const [offerSkillIds, setOfferSkillIds] = useState([]);
-  const [offerProjectId, setOfferProjectId] = useState(null);
-  const [offerProjectTaskId, setOfferProjectTaskId] = useState(null);
-
-  const handleCreateRequest = (e) => {
-    e.preventDefault();
-    const cost = reward * responsesNeeded;
-
-    if (currentUser.budget < cost) {
-      window.__appPopup(`Số dư điểm không đủ! Bạn cần ${cost} điểm nhưng hiện tại chỉ có ${currentUser.budget} điểm.`);
-      return;
-    }
-
-    tradePostsApi.create({
-      title,
-      content: content,
-      url: url,
-      resultUrl: resultUrl,
-      minutes: parseInt(time),
-      price: parseInt(reward),
-      applicationLimit: parseInt(responsesNeeded),
-      postType: "REQUEST",
-      tradeType: "SURVEY",
-      username: currentUser.username,
-      skillId: reqSkillIds,
-      projectTaskId: reqProjectTaskId
-    })
-    .then(() => {
-      setReqSkillIds([]);
-      setReqProjectId(null);
-      setReqProjectTaskId(null);
-      addNotification({
-        title: "Đã đăng yêu cầu khảo sát",
-        text: `Bạn đã tạo thành công yêu cầu khảo sát "${title}" và chi ${cost} điểm thưởng.`,
-        time: "Vừa xong",
-        read: false
-      });
-      handleFetchSurveyRequests();
-      
-      // Reset form
-      setTitle('');
-      setContent('');
-      setTime(5);
-      setReward(50);
-      setResponsesNeeded(50);
-      setUrl('');
-      setShowRequestForm(false);
-    })
-    .catch(err => {
-      window.__appPopup("Lỗi khi tạo yêu cầu khảo sát: " + (err.response?.data?.message || err.message));
-    });
-  };
-
-  const handleCreateOffer = (e) => {
-    e.preventDefault();
-
-    tradePostsApi.create({
-      title: provTitle,
-      content: provDesc,
-      price: parseInt(provCost),
-      applicationLimit: parseInt(provLimit),
-      postType: "OFFER",
-      tradeType: "SURVEY",
-      username: currentUser.username,
-      skillId: offerSkillIds,
-      projectTaskId: offerProjectTaskId
-    })
-    .then(() => {
-      setOfferSkillIds([]);
-      setOfferProjectId(null);
-      setOfferProjectTaskId(null);
-      addNotification({
-        title: "Đăng tin cung cấp khảo sát",
-        text: `Bạn đã đăng tin cung cấp dịch vụ khảo sát "${provTitle}" thành công.`,
-        time: "Vừa xong",
-        read: false
-      });
-      handleFetchOffers();
-
-      setProvTitle('');
-      setProvDesc('');
-      setProvCost(200);
-      setProvLimit(100);
-      setShowOfferForm(false);
-    })
-    .catch(err => {
-      window.__appPopup("Lỗi khi đăng tin cung cấp: " + (err.response?.data?.message || err.message));
-    });
-  };
-
   if (loadingUser) {
     return (
       <div className="surveys-view fade-in" style={{ padding: '30px' }}>
@@ -172,7 +65,7 @@ function SurveyView({ currentUser, addNotification, loadingUser }) {
           <p style={{ color: 'var(--text-secondary)' }}>Thực hiện khảo sát tích lũy điểm thưởng hoặc trả điểm thuê cộng đồng điền khảo sát của bạn.</p>
         </div>
         <div style={{ display: 'flex', gap: '10px' }}>
-          {currentUser?.permissions?.includes('TRADE_POST_CREATE') && (
+          {activeSubTab !== 'mine' && currentUser?.permissions?.includes('TRADE_POST_CREATE') && (
             activeSubTab === 'requests' ? (
               <button className="btn btn-primary" onClick={() => setShowRequestForm(!showRequestForm)}>
                 {showRequestForm ? 'Đóng Form' : 'Yêu cầu Khảo sát mới'}
@@ -189,138 +82,14 @@ function SurveyView({ currentUser, addNotification, loadingUser }) {
       {showRequestForm && activeSubTab === 'requests' && (
         <div className="glass-panel" style={{ padding: '24px', marginBottom: '30px', animation: 'slideUp 0.3s ease' }}>
           <h2 style={{ fontSize: '1.3rem', marginBottom: '20px' }}>Yêu cầu cộng đồng điền khảo sát (Chi trả điểm)</h2>
-          <form onSubmit={handleCreateRequest} style={{ display: 'grid', gap: '18px' }}>
-            <div style={{
-              background: 'rgba(255,255,255,0.02)',
-              border: '1px solid var(--border-subtle)',
-              borderRadius: '16px',
-              padding: '18px'
-            }}>
-              <div style={{ fontSize: '0.72rem', fontWeight: 700, letterSpacing: '0.08em', textTransform: 'uppercase', color: 'var(--text-muted)', marginBottom: '14px' }}>
-                Thông tin khảo sát
-              </div>
-              <div style={{ display: 'grid', gap: '16px' }}>
-                <div>
-                  <label style={{ display: 'block', marginBottom: '8px', fontWeight: 600 }}>Tiêu đề khảo sát</label>
-                  <input 
-                    type="text" 
-                    placeholder="Ví dụ: Khảo sát thói quen nghe nhạc của sinh viên" 
-                    value={title} 
-                    onChange={(e) => setTitle(e.target.value)} 
-                    required 
-                  />
-                </div>
-                <div>
-                  <label style={{ display: 'block', marginBottom: '8px', fontWeight: 600 }}>Mô tả chi tiết</label>
-                  <textarea 
-                    rows="3"
-                    placeholder="Mô tả mục tiêu khảo sát, đối tượng cần khảo sát, thông tin chi tiết..."
-                    value={content}
-                    onChange={(e) => setContent(e.target.value)}
-                    required
-                  />
-                </div>
-                <div>
-                  <label style={{ display: 'block', marginBottom: '8px', fontWeight: 600 }}>Link khảo sát</label>
-                  <textarea 
-                    rows="3"
-                    placeholder="Nhập link khảo sát (ví dụ: Google Form, Typeform, SurveyMonkey...)"
-                    value={url}
-                    onChange={(e) => setUrl(e.target.value)}
-                    required
-                  />
-                </div>
-                <div>
-                  <label style={{ display: 'block', marginBottom: '8px', fontWeight: 600 }}>Link kết quả khảo sát</label>
-                  <textarea 
-                    rows="3"
-                    placeholder="Nhập link kết quả khảo sát (ví dụ: Google Form, Typeform, SurveyMonkey...)"
-                    value={resultUrl}
-                    onChange={(e) => setResultUrl(e.target.value)}
-                    required
-                  />
-                </div>
-              </div>
-            </div>
-
-            <div style={{
-              background: 'rgba(255,255,255,0.02)',
-              border: '1px solid var(--border-subtle)',
-              borderRadius: '16px',
-              padding: '18px'
-            }}>
-              <div style={{ fontSize: '0.72rem', fontWeight: 700, letterSpacing: '0.08em', textTransform: 'uppercase', color: 'var(--text-muted)', marginBottom: '14px' }}>
-                Chi phí & vòng khảo sát
-              </div>
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))', gap: '16px' }}>
-                <div>
-                  <label style={{ display: 'block', marginBottom: '8px', fontWeight: 600 }}>Thời gian ước lượng (phút)</label>
-                  <input 
-                    type="number" 
-                    min="1" 
-                    value={time} 
-                    onChange={(e) => setTime(e.target.value)} 
-                    required 
-                  />
-                </div>
-                <div>
-                  <label style={{ display: 'block', marginBottom: '8px', fontWeight: 600 }}>Điểm thưởng / mỗi phản hồi (Pts)</label>
-                  <input 
-                    type="number" 
-                    min="10" 
-                    step="10"
-                    value={reward} 
-                    onChange={(e) => setReward(e.target.value)} 
-                    required 
-                  />
-                </div>
-                <div>
-                  <label style={{ display: 'block', marginBottom: '8px', fontWeight: 600 }}>Số lượng phản hồi cần</label>
-                  <input 
-                    type="number" 
-                    min="5" 
-                    value={responsesNeeded} 
-                    onChange={(e) => setResponsesNeeded(e.target.value)} 
-                    required 
-                  />
-                </div>
-              </div>
-            </div>
-
-            <TradePostFormOptions
-              selectedSkillIds={reqSkillIds}
-              onSkillChange={setReqSkillIds}
-              selectedProjectId={reqProjectId}
-              onProjectChange={setReqProjectId}
-              selectedProjectTaskId={reqProjectTaskId}
-              onProjectTaskChange={setReqProjectTaskId}
-            />
-
-            <div style={{ 
-              background: 'rgba(255,255,255,0.02)', 
-              padding: '16px', 
-              borderRadius: '12px', 
-              border: '1px dashed var(--border-light)',
-              display: 'flex',
-              justifyContent: 'space-between',
-              alignItems: 'center',
-              gap: '12px',
-              flexWrap: 'wrap'
-            }}>
-              <div>
-                <span style={{ color: 'var(--text-secondary)' }}>Tổng chi phí ký quỹ:</span>{' '}
-                <strong style={{ fontSize: '1.2rem', color: 'var(--primary)' }}>{reward * responsesNeeded} Pts</strong>
-              </div>
-              <div style={{ fontSize: '0.85rem', color: 'var(--text-muted)' }}>
-                Số dư hiện tại của bạn: <span style={{ color: 'var(--text-primary)' }}>{currentUser.budget} Pts</span>
-              </div>
-            </div>
-
-            <div style={{ display: 'flex', gap: '12px', justifyContent: 'flex-end' }}>
-              <button type="button" className="btn btn-outline" onClick={() => setShowRequestForm(false)}>Hủy</button>
-              <button type="submit" className="btn btn-primary">Xác nhận & Đăng yêu cầu</button>
-            </div>
-          </form>
+          <TradePostForm
+            tradeType="SURVEY"
+            postType="REQUEST"
+            currentUser={currentUser}
+            addNotification={addNotification}
+            onDone={() => { setShowRequestForm(false); handleFetchSurveyRequests(); }}
+            onCancel={() => setShowRequestForm(false)}
+          />
         </div>
       )}
 
@@ -328,85 +97,14 @@ function SurveyView({ currentUser, addNotification, loadingUser }) {
       {showOfferForm && activeSubTab === 'Offers' && (
         <div className="glass-panel" style={{ padding: '24px', marginBottom: '30px', animation: 'slideUp 0.3s ease' }}>
           <h2 style={{ fontSize: '1.3rem', marginBottom: '20px' }}>Đăng tin cung cấp dịch vụ / panel khảo sát (Nhận điểm)</h2>
-          <form onSubmit={handleCreateOffer} style={{ display: 'grid', gap: '18px' }}>
-            <div style={{
-              background: 'rgba(255,255,255,0.02)',
-              border: '1px solid var(--border-subtle)',
-              borderRadius: '16px',
-              padding: '18px'
-            }}>
-              <div style={{ fontSize: '0.72rem', fontWeight: 700, letterSpacing: '0.08em', textTransform: 'uppercase', color: 'var(--text-muted)', marginBottom: '14px' }}>
-                Dịch vụ khảo sát
-              </div>
-              <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 2fr) minmax(180px, 1fr)', gap: '16px' }}>
-                <div>
-                  <label style={{ display: 'block', marginBottom: '8px', fontWeight: 600 }}>Tên dịch vụ / Panel khảo sát</label>
-                  <input 
-                    type="text" 
-                    placeholder="Ví dụ: Nhận điền khảo sát target ngành Y tế, CNTT..." 
-                    value={provTitle} 
-                    onChange={(e) => setProvTitle(e.target.value)} 
-                    required 
-                  />
-                </div>
-                <div>
-                  <label style={{ display: 'block', marginBottom: '8px', fontWeight: 600 }}>Số điểm yêu cầu (Pts)</label>
-                  <input 
-                    type="number" 
-                    min="50" 
-                    step="50"
-                    value={provCost} 
-                    onChange={(e) => setProvCost(e.target.value)} 
-                    required 
-                  />
-                </div>
-              </div>
-
-              <div style={{ marginTop: '16px', maxWidth: '320px' }}>
-                <label style={{ display: 'block', marginBottom: '8px', fontWeight: 600 }}>Giới hạn lượng phản hồi có thể cung cấp</label>
-                <input 
-                  type="number" 
-                  min="10" 
-                  value={provLimit} 
-                  onChange={(e) => setProvLimit(e.target.value)} 
-                  required 
-                />
-              </div>
-            </div>
-
-            <div style={{
-              background: 'rgba(255,255,255,0.02)',
-              border: '1px solid var(--border-subtle)',
-              borderRadius: '16px',
-              padding: '18px'
-            }}>
-              <div style={{ fontSize: '0.72rem', fontWeight: 700, letterSpacing: '0.08em', textTransform: 'uppercase', color: 'var(--text-muted)', marginBottom: '14px' }}>
-                Mô tả năng lực
-              </div>
-              <label style={{ display: 'block', marginBottom: '8px', fontWeight: 600 }}>Mô tả chi tiết năng lực & tệp đối tượng có sẵn</label>
-              <textarea 
-                rows="4" 
-                placeholder="Mô tả kỹ network khảo sát bạn sở hữu, cách thức phân phối link và cam kết độ tin cậy của phản hồi..."
-                value={provDesc}
-                onChange={(e) => setProvDesc(e.target.value)}
-                required
-              />
-            </div>
-
-            <TradePostFormOptions
-              selectedSkillIds={offerSkillIds}
-              onSkillChange={setOfferSkillIds}
-              selectedProjectId={offerProjectId}
-              onProjectChange={setOfferProjectId}
-              selectedProjectTaskId={offerProjectTaskId}
-              onProjectTaskChange={setOfferProjectTaskId}
-            />
-
-            <div style={{ display: 'flex', gap: '12px', justifyContent: 'flex-end' }}>
-              <button type="button" className="btn btn-outline" onClick={() => setShowOfferForm(false)}>Hủy</button>
-              <button type="submit" className="btn btn-secondary">Đăng tin Cung cấp</button>
-            </div>
-          </form>
+          <TradePostForm
+            tradeType="SURVEY"
+            postType="OFFER"
+            currentUser={currentUser}
+            addNotification={addNotification}
+            onDone={() => { setShowOfferForm(false); handleFetchOffers(); }}
+            onCancel={() => setShowOfferForm(false)}
+          />
         </div>
       )}
 
@@ -444,10 +142,28 @@ function SurveyView({ currentUser, addNotification, loadingUser }) {
         >
           Cung cấp Khảo sát ({surveyOffers.length})
         </button>
+        <button 
+          onClick={() => { setActiveSubTab('mine'); }}
+          style={{
+            background: 'none',
+            border: 'none',
+            borderBottom: activeSubTab === 'mine' ? '2px solid var(--primary)' : '2px solid transparent',
+            color: activeSubTab === 'mine' ? 'var(--primary)' : 'var(--text-secondary)',
+            padding: '12px 6px',
+            fontSize: '1.05rem',
+            fontWeight: 600,
+            cursor: 'pointer',
+            transition: 'var(--transition-fast)'
+          }}
+        >
+          Bài của tôi
+        </button>
       </div>
 
       {/* Sub-tab view render */}
-      {activeSubTab === 'requests' ? (
+      {activeSubTab === 'mine' ? (
+        <MyPosts tradeType="SURVEY" currentUser={currentUser} />
+      ) : activeSubTab === 'requests' ? (
         <div>
           <div className="trade-post-grid">
             {surveyRequests.map((survey) => {

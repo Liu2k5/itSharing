@@ -14,7 +14,13 @@ import com.exe.itsharing.enums.entity.TradeType;
 
 public interface TradePostRepository extends JpaRepository<TradePost, Long> {
 
+    /** Bài đăng trao đổi đang tham chiếu tới tài nguyên (để xử lí tham chiếu null khi xóa resource). */
+    List<TradePost> findByResource_Id(Long resourceId);
+
     List<TradePost> findByType(String typeCode);
+
+    /** Bài đăng của một người dùng theo loại giao dịch (tab "Bài của tôi"). */
+    List<TradePost> findByUser_UsernameAndTypeOrderByCreatedAtDescIdDesc(String username, TradeType type);
 
     // @Query("""
     //     SELECT tp 

@@ -1,7 +1,6 @@
 package com.exe.itsharing.controller;
 
 import java.io.IOException;
-import java.time.LocalDateTime;
 import java.security.Principal;
 import java.util.List;
 
@@ -45,6 +44,13 @@ public class ResourceController {
                 .toList();
     }
 
+    /** GET /api/resource/my — Các tài nguyên do chính người dùng tải lên (trang "nội dung của tôi"). */
+    @GetMapping("/my")
+    public List<ResourceDto> getMine(Principal principal) {
+        validationUtils.checkPrincipal(principal);
+        return resourceService.findMine(principal.getName());
+    }
+
     @GetMapping("/{id}")
     public ResourceDto get(@PathVariable Long id) {
         return resourceService.toDto(resourceService.findById(id));
@@ -61,28 +67,14 @@ public class ResourceController {
             throw new IllegalArgumentException("Tệp không được rỗng");
         }
 
-        String originalName = file.getOriginalFilename();
-        String mimeType = file.getContentType();
-        long size = file.getSize();
         StorageBucket bucket = StorageBucket.valueOf(bucketString);
-
-        // Create Resource first then assign bucket info
-        com.exe.itsharing.entity.resource.Resource res = com.exe.itsharing.entity.resource.Resource.builder()
-                .name(originalName)
-                .mimeType(mimeType != null ? mimeType : "application/octet-stream")
-                .size(size)
-                .bucket(bucket)
-                .key(String.valueOf(originalName + System.currentTimeMillis()))
-                .createdAt(LocalDateTime.now())
-                .build();
-        res = resourceService.save(res);
-
-        // Assign bucket after save, then upload to S3
-        res.setBucket(bucket);
-        res.setKey(String.valueOf(res.getId()));
-        resourceService.save(res);
-        fileStorageService.upload(bucket.getName().toLowerCase(), res.getKey(), file.getInputStream());
-
+        Resource res = resourceService.upload(
+                file.getOriginalFilename(),
+                file.getContentType(),
+                file.getSize(),
+                bucket,
+                principal.getName(),
+                file.getInputStream());
         return resourceService.toDto(res);
     }
 
@@ -110,12 +102,15 @@ public class ResourceController {
     @DeleteMapping("/{id}")
     public void delete(@PathVariable Long id, Principal principal) {
         validationUtils.checkPrincipal(principal);
-        com.exe.itsharing.entity.resource.Resource resource = resourceService.findById(id);
-        if (resource != null) {
-            String bucket = resource.getBucket().getName().toLowerCase();
-            String key = resource.getKey();
-            fileStorageService.delete(bucket, key);
-            resourceService.delete(id);
+        Resource resource = resourceService.findById(id);
+        if (resource == null) {
+            return;
         }
+        boolean isOwner = resource.getOwnerUsername() != null
+                && resource.getOwnerUsername().equals(principal.getName());
+        if (!isOwner && !validationUtils.isAdminOrModerator(principal.getName())) {
+            throw new IllegalArgumentException("Bạn chỉ có thể xóa tài nguyên do chính mình tải lên");
+        }
+        resourceService.delete(id);
     }
 }

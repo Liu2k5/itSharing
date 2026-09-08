@@ -1,6 +1,8 @@
 package com.exe.itsharing.service.message;
 
+import java.security.Principal;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.util.List;
 
 import org.springframework.data.domain.Page;
@@ -9,16 +11,20 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 
 import com.exe.itsharing.dto.message.MessageDto;
+import com.exe.itsharing.dto.resource.ResourceDto;
 import com.exe.itsharing.entity.message.Conversation;
 import com.exe.itsharing.entity.message.Message;
+import com.exe.itsharing.entity.resource.Resource;
 import com.exe.itsharing.entity.user.User;
 import com.exe.itsharing.enums.entity.ReportContentType;
 import com.exe.itsharing.interfaces.DtoMapping;
 import com.exe.itsharing.repository.message.ConversationRepository;
 import com.exe.itsharing.repository.message.MessageRepository;
+import com.exe.itsharing.service.resource.ResourceService;
 import com.exe.itsharing.service.sanction.SanctionService;
 import com.exe.itsharing.service.user.UserService;
 import com.exe.itsharing.util.SafeUtils;
+import com.exe.itsharing.util.ValidationUtils;
 
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
@@ -31,6 +37,8 @@ public class MessageService implements DtoMapping<Message, MessageDto> {
     private final UserService userService;
     private final SafeUtils safeUtils;
     private final SanctionService sanctionService;
+    private final ValidationUtils validationUtils;
+    private final ResourceService resourceService;
 
     @Override
     @Transactional
@@ -99,6 +107,30 @@ public class MessageService implements DtoMapping<Message, MessageDto> {
     @Transactional
     public void delete(Message message) {
         messageRepository.delete(message);
+    }
+
+    /**
+     * Đính kèm một tài nguyên (bucket MESSAGE) vào tin nhắn của chính người dùng
+     * trong cuộc hội thoại. Chỉ người gửi tin nhắn mới được gắn tệp.
+     */
+    @Transactional
+    public ResourceDto attachResource(Long conversationId, Long messageId, Resource resource, Principal principal) {
+        validationUtils.checkPrincipal(principal);
+        Message message = messageRepository.findById(messageId)
+                .orElseThrow(() -> new IllegalArgumentException("Không tìm thấy tin nhắn: " + messageId));
+        var conv = message.getConversation();
+        if (conv == null || !conv.getId().equals(conversationId)) {
+            throw new IllegalArgumentException("Tin nhắn không thuộc cuộc hội thoại này");
+        }
+        if (message.getUser() == null || !message.getUser().getUsername().equals(principal.getName())) {
+            throw new IllegalArgumentException("Bạn chỉ có thể đính kèm tệp vào tin nhắn của chính mình");
+        }
+        if (message.getResource() == null) {
+            message.setResource(new ArrayList<>());
+        }
+        message.getResource().add(resource);
+        messageRepository.save(message);
+        return resourceService.toDto(resource);
     }
 
     public Page<MessageDto> getConversationMessages(Long id, int page, int size) {

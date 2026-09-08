@@ -2,8 +2,9 @@
 
 import React, { useState } from 'react';
 import AppShell, { useAppShell } from '../../AppShell';
-import { tradePostsApi, resourcesApi } from '../../../src/api';
-import TradePostFormOptions from '../TradePostFormOptions';
+import { tradePostsApi } from '../../../src/api';
+import TradePostForm from '../TradePostForm';
+import MyPosts from '../MyPosts';
 import TradePostContactButton from '../TradePostContactButton';
 import TradePostActions from '../TradePostActions';
 import RelatedProject from '../RelatedProject';
@@ -38,126 +39,11 @@ function ResourceView({ currentUser, addNotification, loadingUser }) {
   const handleFetchRequests = resourceRequestsState.refresh;
   const handleFetchOffers = resourceOffersState.refresh;
 
-  // Upload (Offer) Form States
-  const [title, setTitle] = useState('');
-  const [description, setDescription] = useState('');
-  const [pointsCost, setPointsCost] = useState(100);
-  const [maxDownloads, setMaxDownloads] = useState(10);
-  const [uploading, setUploading] = useState(false);
-  const [selectedFile, setSelectedFile] = useState(null);
-  const [offerSkillIds, setOfferSkillIds] = useState([]);
-  const [offerProjectId, setOfferProjectId] = useState(null);
-  const [offerProjectTaskId, setOfferProjectTaskId] = useState(null);
-
   const formatFileSize = (bytes) => {
     if (bytes === null || bytes === undefined) return '';
     if (bytes < 1024) return bytes + ' B';
     if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' KB';
     return (bytes / (1024 * 1024)).toFixed(2) + ' MB';
-  };
-
-  // Request Form States
-  const [reqTitle, setReqTitle] = useState('');
-  const [reqTarget, setReqTarget] = useState('');
-  const [reqReward, setReqReward] = useState(150);
-  const [reqDescription, setReqDescription] = useState('');
-  const [reqSkillIds, setReqSkillIds] = useState([]);
-  const [reqProjectId, setReqProjectId] = useState(null);
-  const [reqProjectTaskId, setReqProjectTaskId] = useState(null);
-
-  const handleUploadResource = async (e) => {
-    e.preventDefault();
-    if (!selectedFile) {
-      window.__appPopup('Vui lòng chọn tệp tài nguyên để tải lên.');
-      return;
-    }
-    setUploading(true);
-
-    try {
-      // 1. Upload file → tạo Resource
-      const uploadRes = await resourcesApi.upload(selectedFile, 'OFFER');
-      const uploadedResource = uploadRes.data;
-
-      // 2. Tạo bài đăng OFFER + RESOURCE, liên kết với file đã upload
-      const postData = {
-        title,
-        content: description,
-        price: parseInt(pointsCost),
-        applicationLimit: parseInt(maxDownloads) || 1,
-        postType: "OFFER",
-        tradeType: "RESOURCE",
-        username: currentUser.username,
-        skillId: offerSkillIds,
-        projectTaskId: offerProjectTaskId,
-        resource: { id: uploadedResource.id },
-      };
-      await tradePostsApi.create(postData);
-
-      addNotification({
-        title: "Đã đăng tải tài nguyên",
-        text: `Bạn đã chia sẻ tài nguyên "${title}" thành công.`,
-        time: "Vừa xong",
-        read: false
-      });
-      handleFetchOffers();
-
-      setTitle('');
-      setDescription('');
-      setPointsCost(100);
-      setMaxDownloads(10);
-      setSelectedFile(null);
-      setOfferSkillIds([]);
-      setOfferProjectId(null);
-      setOfferProjectTaskId(null);
-      setShowUploadForm(false);
-    } catch (err) {
-      window.__appPopup("Lỗi khi đăng tài nguyên: " + (err.response?.data?.message || err.message));
-    } finally {
-      setUploading(false);
-    }
-  };
-
-  const handleCreateRequest = (e) => {
-    e.preventDefault();
-    const cost = parseInt(reqReward);
-
-    if (currentUser.budget < cost) {
-      window.__appPopup(`Số dư điểm không đủ! Bạn cần ${cost} điểm để đặt phần thưởng nhưng chỉ có ${currentUser.budget} điểm.`);
-      return;
-    }
-
-    tradePostsApi.create({
-      title: reqTitle,
-      content: reqTarget ? `${reqTarget}\n\n${reqDescription}` : reqDescription,
-      price: cost,
-      applicationLimit: 1,
-      postType: "REQUEST",
-      tradeType: "RESOURCE",
-      username: currentUser.username,
-      skillId: reqSkillIds,
-      projectTaskId: reqProjectTaskId
-    })
-    .then(() => {
-      setReqSkillIds([]);
-      setReqProjectId(null);
-      setReqProjectTaskId(null);
-      addNotification({
-        title: "Đã đăng yêu cầu tài nguyên",
-        text: `Bạn đã đăng yêu cầu "${reqTitle}" và đóng băng ${cost} Pts.`,
-        time: "Vừa xong",
-        read: false
-      });
-      handleFetchRequests();
-
-      setReqTitle('');
-      setReqTarget('');
-      setReqReward(150);
-      setReqDescription('');
-      setShowRequestForm(false);
-    })
-    .catch(err => {
-      window.__appPopup("Lỗi khi tạo yêu cầu tài nguyên: " + (err.response?.data?.message || err.message));
-    });
   };
 
   const handleDownloadResource = async (res) => {
@@ -248,7 +134,7 @@ function ResourceView({ currentUser, addNotification, loadingUser }) {
         </div>
         <div style={{ display: 'flex', gap: '10px' }}>
           {
-          currentUser?.permissions?.includes('TRADE_POST_CREATE') && (
+          activeSubTab !== 'mine' && currentUser?.permissions?.includes('TRADE_POST_CREATE') && (
             activeSubTab === 'requests' ? (
               <button className="btn btn-primary" onClick={() => { setShowRequestForm(!showRequestForm); }}>
                 {showRequestForm ? 'Đóng Form' : 'Yêu cầu Tài nguyên mới'}
@@ -265,108 +151,14 @@ function ResourceView({ currentUser, addNotification, loadingUser }) {
       {showRequestForm && activeSubTab === 'requests' && (
         <div className="glass-panel" style={{ padding: '24px', marginBottom: '30px', animation: 'slideUp 0.3s ease' }}>
           <h2 style={{ fontSize: '1.3rem', marginBottom: '20px' }}>Yêu cầu tài nguyên cần mua / cấu trúc dữ liệu mới (Trả điểm)</h2>
-          <form onSubmit={handleCreateRequest} style={{ display: 'grid', gap: '18px' }}>
-            <div style={{
-              background: 'rgba(255,255,255,0.02)',
-              border: '1px solid var(--border-subtle)',
-              borderRadius: '16px',
-              padding: '18px'
-            }}>
-              <div style={{ fontSize: '0.72rem', fontWeight: 700, letterSpacing: '0.08em', textTransform: 'uppercase', color: 'var(--text-muted)', marginBottom: '14px' }}>
-                Yêu cầu tài nguyên
-              </div>
-              <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 2fr) minmax(180px, 1fr)', gap: '16px' }}>
-                <div>
-                  <label style={{ display: 'block', marginBottom: '8px', fontWeight: 600 }}>Tiêu đề Yêu cầu</label>
-                  <input 
-                    type="text" 
-                    placeholder="Ví dụ: Xin template dashboard Admin đẹp chạy React..." 
-                    value={reqTitle} 
-                    onChange={(e) => setReqTitle(e.target.value)} 
-                    required 
-                  />
-                </div>
-                <div>
-                  <label style={{ display: 'block', marginBottom: '8px', fontWeight: 600 }}>Điểm thưởng giải ngân (Pts)</label>
-                  <input 
-                    type="number" 
-                    min="50" 
-                    step="50"
-                    value={reqReward} 
-                    onChange={(e) => setReqReward(e.target.value)} 
-                    required 
-                  />
-                </div>
-              </div>
-            </div>
-
-            <div style={{
-              background: 'rgba(255,255,255,0.02)',
-              border: '1px solid var(--border-subtle)',
-              borderRadius: '16px',
-              padding: '18px'
-            }}>
-              <div style={{ fontSize: '0.72rem', fontWeight: 700, letterSpacing: '0.08em', textTransform: 'uppercase', color: 'var(--text-muted)', marginBottom: '14px' }}>
-                Chi tiết cần tìm
-              </div>
-              <div style={{ display: 'grid', gap: '16px' }}>
-                <div>
-                  <label style={{ display: 'block', marginBottom: '8px', fontWeight: 600 }}>Các trường thông tin / Yêu cầu chi tiết đối tượng</label>
-                  <input 
-                    type="text" 
-                    placeholder="Ví dụ: Giao diện Clean Code, Responsive tốt, có Dark Mode..." 
-                    value={reqTarget} 
-                    onChange={(e) => setReqTarget(e.target.value)} 
-                    required 
-                  />
-                </div>
-                <div>
-                  <label style={{ display: 'block', marginBottom: '8px', fontWeight: 600 }}>Mô tả chi tiết mục đích và định dạng mong muốn</label>
-                  <textarea 
-                    rows="4" 
-                    placeholder="Nêu rõ lý do cần dữ liệu này, định dạng mong muốn (JSON/CSV/ZIP) và cách thức đánh giá tính hợp lệ..."
-                    value={reqDescription}
-                    onChange={(e) => setReqDescription(e.target.value)}
-                    required
-                  />
-                </div>
-              </div>
-            </div>
-
-            <TradePostFormOptions
-              selectedSkillIds={reqSkillIds}
-              onSkillChange={setReqSkillIds}
-              selectedProjectId={reqProjectId}
-              onProjectChange={setReqProjectId}
-              selectedProjectTaskId={reqProjectTaskId}
-              onProjectTaskChange={setReqProjectTaskId}
-            />
-
-            <div style={{ 
-              background: 'rgba(255,255,255,0.02)', 
-              padding: '16px', 
-              borderRadius: '12px', 
-              border: '1px dashed var(--border-light)',
-              display: 'flex',
-              justifyContent: 'space-between',
-              alignItems: 'center',
-              gap: '12px',
-              flexWrap: 'wrap'
-            }}>
-              <div>
-                <span style={{ color: 'var(--text-secondary)' }}>Điểm ký quỹ tạm thời:</span>{' '}
-                <strong style={{ fontSize: '1.2rem', color: 'var(--secondary)' }}>{reqReward} Pts</strong>
-              </div>
-              <div style={{ fontSize: '0.85rem', color: 'var(--text-muted)' }}>
-                Số dư hiện tại của bạn: <span style={{ color: 'var(--text-primary)' }}>{currentUser.budget} Pts</span>
-              </div>
-            </div>
-
-            <div style={{ display: 'flex', gap: '12px', justifyContent: 'flex-end' }}>
-              <button type="button" className="btn btn-outline" onClick={() => setShowRequestForm(false)}>Hủy</button>
-              <button type="submit" className="btn btn-secondary">Đăng yêu cầu</button>
-            </div>
-          </form>
+          <TradePostForm
+            tradeType="RESOURCE"
+            postType="REQUEST"
+            currentUser={currentUser}
+            addNotification={addNotification}
+            onDone={() => { setShowRequestForm(false); handleFetchRequests(); }}
+            onCancel={() => setShowRequestForm(false)}
+          />
         </div>
       )}
 
@@ -374,110 +166,14 @@ function ResourceView({ currentUser, addNotification, loadingUser }) {
       {showUploadForm && activeSubTab === 'Offers' && (
         <div className="glass-panel" style={{ padding: '24px', marginBottom: '30px', animation: 'slideUp 0.3s ease' }}>
           <h2 style={{ fontSize: '1.3rem', marginBottom: '20px' }}>Đăng tin chia sẻ tài nguyên có sẵn (Thu điểm)</h2>
-          <form onSubmit={handleUploadResource} style={{ display: 'grid', gap: '18px' }}>
-            <div style={{
-              background: 'rgba(255,255,255,0.02)',
-              border: '1px solid var(--border-subtle)',
-              borderRadius: '16px',
-              padding: '18px'
-            }}>
-              <div style={{ fontSize: '0.72rem', fontWeight: 700, letterSpacing: '0.08em', textTransform: 'uppercase', color: 'var(--text-muted)', marginBottom: '14px' }}>
-                Tài nguyên & giá
-              </div>
-              <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 2fr) minmax(180px, 1fr)', gap: '16px' }}>
-                <div>
-                  <label style={{ display: 'block', marginBottom: '8px', fontWeight: 600 }}>Tiêu đề Tài nguyên</label>
-                  <input 
-                    type="text" 
-                    placeholder="Ví dụ: Landing Page Tailwind CSS đẹp, Dataset CSV 2000 dev..." 
-                    value={title} 
-                    onChange={(e) => setTitle(e.target.value)} 
-                    required 
-                  />
-                </div>
-                <div>
-                  <label style={{ display: 'block', marginBottom: '8px', fontWeight: 600 }}>Số điểm tải xuống (Pts)</label>
-                  <input 
-                    type="number" 
-                    min="0" 
-                    step="50"
-                    value={pointsCost} 
-                    onChange={(e) => setPointsCost(e.target.value)} 
-                    required 
-                  />
-                </div>
-              </div>
-            </div>
-
-            <div style={{
-              background: 'rgba(255,255,255,0.02)',
-              border: '1px solid var(--border-subtle)',
-              borderRadius: '16px',
-              padding: '18px'
-            }}>
-              <div style={{ fontSize: '0.72rem', fontWeight: 700, letterSpacing: '0.08em', textTransform: 'uppercase', color: 'var(--text-muted)', marginBottom: '14px' }}>
-                File & giới hạn
-              </div>
-              <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 2fr) minmax(180px, 1fr)', gap: '16px' }}>
-                <div>
-                  <label style={{ display: 'block', marginBottom: '8px', fontWeight: 600 }}>Tệp tài nguyên *</label>
-                  <input type="file" onChange={e => setSelectedFile(e.target.files[0])}
-                    style={{ width: '100%', padding: '8px', borderRadius: '10px', border: '1px solid var(--border-subtle)', background: 'rgba(255,255,255,0.03)', color: 'var(--text-primary)', fontSize: '0.85rem' }} 
-                    required />
-                  {selectedFile && (
-                    <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)', marginTop: '6px' }}>
-                      📦 {formatFileSize(selectedFile.size)}
-                    </div>
-                  )}
-                </div>
-                <div>
-                  <label style={{ display: 'block', marginBottom: '8px', fontWeight: 600 }}>Giới hạn số lượt tải</label>
-                  <input 
-                    type="number" 
-                    min="1" 
-                    value={maxDownloads} 
-                    onChange={(e) => setMaxDownloads(e.target.value)} 
-                    required 
-                  />
-                </div>
-              </div>
-            </div>
-
-            <div style={{
-              background: 'rgba(255,255,255,0.02)',
-              border: '1px solid var(--border-subtle)',
-              borderRadius: '16px',
-              padding: '18px'
-            }}>
-              <div style={{ fontSize: '0.72rem', fontWeight: 700, letterSpacing: '0.08em', textTransform: 'uppercase', color: 'var(--text-muted)', marginBottom: '14px' }}>
-                Mô tả chi tiết
-              </div>
-              <label style={{ display: 'block', marginBottom: '8px', fontWeight: 600 }}>Mô tả chi tiết nội dung tài nguyên</label>
-              <textarea 
-                rows="4" 
-                placeholder="Mô tả cấu trúc dữ liệu, các trường thông tin có trong tệp, nguồn gốc hoặc mục đích sử dụng thích hợp..."
-                value={description}
-                onChange={(e) => setDescription(e.target.value)}
-                required
-              />
-            </div>
-
-            <TradePostFormOptions
-              selectedSkillIds={offerSkillIds}
-              onSkillChange={setOfferSkillIds}
-              selectedProjectId={offerProjectId}
-              onProjectChange={setOfferProjectId}
-              selectedProjectTaskId={offerProjectTaskId}
-              onProjectTaskChange={setOfferProjectTaskId}
-            />
-
-            <div style={{ display: 'flex', gap: '12px', justifyContent: 'flex-end' }}>
-              <button type="button" className="btn btn-outline" onClick={() => setShowUploadForm(false)}>Hủy</button>
-              <button type="submit" className="btn btn-primary" disabled={uploading}>
-                {uploading ? '⏳ Đang tải lên...' : 'Đăng tài nguyên'}
-              </button>
-            </div>
-          </form>
+          <TradePostForm
+            tradeType="RESOURCE"
+            postType="OFFER"
+            currentUser={currentUser}
+            addNotification={addNotification}
+            onDone={() => { setShowUploadForm(false); handleFetchOffers(); }}
+            onCancel={() => setShowUploadForm(false)}
+          />
         </div>
       )}
 
@@ -515,10 +211,28 @@ function ResourceView({ currentUser, addNotification, loadingUser }) {
         >
           Cung cấp Tài nguyên ({resourceOffers.length})
         </button>
+        <button 
+          onClick={() => { setActiveSubTab('mine'); }}
+          style={{
+            background: 'none',
+            border: 'none',
+            borderBottom: activeSubTab === 'mine' ? '2px solid var(--primary)' : '2px solid transparent',
+            color: activeSubTab === 'mine' ? 'var(--primary)' : 'var(--text-secondary)',
+            padding: '12px 6px',
+            fontSize: '1.05rem',
+            fontWeight: 600,
+            cursor: 'pointer',
+            transition: 'var(--transition-fast)'
+          }}
+        >
+          Bài của tôi
+        </button>
       </div>
 
       {/* Grid rendering based on active sub tab */}
-      {activeSubTab === 'requests' ? (
+      {activeSubTab === 'mine' ? (
+        <MyPosts tradeType="RESOURCE" currentUser={currentUser} />
+      ) : activeSubTab === 'requests' ? (
         <>
         <div className="trade-post-grid">
           {resourceRequests.map((req) => {

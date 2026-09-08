@@ -16,7 +16,7 @@ import com.exe.itsharing.enums.TradeBusinessAction;
 import com.exe.itsharing.enums.TradeBusinessStep;
 import com.exe.itsharing.enums.entity.TradePostType;
 import com.exe.itsharing.enums.entity.TradeType;
-import com.exe.itsharing.event.TradeBusinessStepChangedEvent;
+import com.exe.itsharing.event.trade.TradeBusinessStepChangedEvent;
 import com.exe.itsharing.interfaces.DtoMapping;
 import com.exe.itsharing.repository.trade.TradePostRepository;
 import com.exe.itsharing.repository.trade.TradeRepository;

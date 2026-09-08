@@ -6,6 +6,11 @@ const resourcesApi = {
     return apiClient.get('/resource');
   },
 
+  /** GET /api/resource/my — Các tệp do chính người dùng tải lên (trang "Nội dung của tôi") */
+  getMine() {
+    return apiClient.get('/resource/my');
+  },
+
   /** GET /api/resource/{id} — Chi tiết tệp */
   get(id) {
     return apiClient.get(`/resource/${id}`);

@@ -2,8 +2,8 @@
 
 import React, { useState } from 'react';
 import AppShell, { useAppShell } from '../../AppShell';
-import { tradePostsApi } from '../../../src/api';
-import TradePostFormOptions from '../TradePostFormOptions';
+import TradePostForm from '../TradePostForm';
+import MyPosts from '../MyPosts';
 import TradePostActions from '../TradePostActions';
 import RelatedProject from '../RelatedProject';
 import { TradePostLoadMore, useTradePostPagination } from '../TradePostPagination';
@@ -36,102 +36,6 @@ function ConsultationView({ currentUser, addNotification, loadingUser }) {
   const handleFetchRequests = consultationRequestsState.refresh;
   const handleFetchOffers = consultationOffersState.refresh;
 
-  // New Request Form States
-  const [title, setTitle] = useState('');
-  const [description, setDescription] = useState('');
-  const [reward, setReward] = useState(300);
-  const [reqSkillIds, setReqSkillIds] = useState([]);
-  const [reqProjectId, setReqProjectId] = useState(null);
-  const [reqProjectTaskId, setReqProjectTaskId] = useState(null);
-
-  // New Offer Form States
-  const [provRole, setProvRole] = useState('Senior Advisor');
-  const [provBio, setProvBio] = useState('');
-  const [provCost, setProvCost] = useState(500);
-  const [offerSkillIds, setOfferSkillIds] = useState([]);
-  const [offerProjectId, setOfferProjectId] = useState(null);
-  const [offerProjectTaskId, setOfferProjectTaskId] = useState(null);
-
-  const handlePostRequest = (e) => {
-    e.preventDefault();
-    const cost = parseInt(reward);
-
-    if (currentUser.budget < cost) {
-      window.__appPopup(`Số dư điểm không đủ! Bạn cần ${cost} điểm để cam kết phần thưởng tư vấn nhưng chỉ có ${currentUser.budget} điểm.`);
-      return;
-    }
-
-    tradePostsApi.create({
-      title,
-      content: description,
-      price: cost,
-      applicationLimit: 1,
-      postType: "REQUEST",
-      tradeType: "CONSULTATION",
-      username: currentUser.username,
-      skillId: reqSkillIds,
-      projectTaskId: reqProjectTaskId
-    })
-    .then(() => {
-      setReqSkillIds([]);
-      setReqProjectId(null);
-      setReqProjectTaskId(null);
-      addNotification({
-        title: "Đăng yêu cầu tư vấn thành công",
-        text: `Yêu cầu tư vấn "${title}" đã được đăng. Ký quỹ: -${cost} Pts.`,
-        time: "Vừa xong",
-        read: false
-      });
-      handleFetchRequests();
-
-      setTitle('');
-      setDescription('');
-      setReward(300);
-      setShowRequestForm(false);
-    })
-    .catch(err => {
-      window.__appPopup("Lỗi khi tạo yêu cầu tư vấn: " + (err.response?.data?.message || err.message));
-    });
-  };
-
-  const handlePostOffer = (e) => {
-    e.preventDefault();
-
-    tradePostsApi.create({
-      title: provRole,
-      content: provBio,
-      price: parseInt(provCost),
-      applicationLimit: 1,
-      postType: "OFFER",
-      tradeType: "CONSULTATION",
-      username: currentUser.username,
-      skillId: offerSkillIds,
-      projectTaskId: offerProjectTaskId
-    })
-    .then(() => {
-      setOfferSkillIds([]);
-      setOfferProjectId(null);
-      setOfferProjectTaskId(null);
-      addNotification({
-        title: "Đăng tin cung cấp tư vấn",
-        text: `Gói tư vấn chuyên gia "${provRole}" của bạn đã được đăng với giá ${provCost} Pts.`,
-        time: "Vừa xong",
-        read: false
-      });
-      handleFetchOffers();
-
-      setProvRole('Senior Advisor');
-      setProvBio('');
-      setProvCost(500);
-      setShowOfferForm(false);
-    })
-    .catch(err => {
-      window.__appPopup("Lỗi khi đăng tin cung cấp: " + (err.response?.data?.message || err.message));
-    });
-  };
-
-  // (Đã bỏ hàm parse — hiển thị trực tiếp từ content và skillName)
-
   if (loadingUser) {
     return (
       <div className="consultation-view fade-in" style={{ padding: '30px' }}>
@@ -153,7 +57,7 @@ function ConsultationView({ currentUser, addNotification, loadingUser }) {
         </div>
         <div style={{ display: 'flex', gap: '10px' }}>
           {
-          currentUser?.permissions?.includes('TRADE_POST_CREATE') && (
+          activeSubTab !== 'mine' && currentUser?.permissions?.includes('TRADE_POST_CREATE') && (
             activeSubTab === 'requests' ? (
               <button className="btn btn-primary" onClick={() => setShowRequestForm(!showRequestForm)}>
                 {showRequestForm ? 'Đóng Form' : 'Đăng yêu cầu Tư vấn'}
@@ -170,74 +74,14 @@ function ConsultationView({ currentUser, addNotification, loadingUser }) {
       {showRequestForm && activeSubTab === 'requests' && (
         <div className="glass-panel" style={{ padding: '24px', marginBottom: '30px', animation: 'slideUp 0.3s ease' }}>
           <h2 style={{ fontSize: '1.3rem', marginBottom: '20px' }}>Đăng yêu cầu cần chuyên gia tư vấn (Chi trả điểm)</h2>
-          <form onSubmit={handlePostRequest} style={{ display: 'grid', gap: '18px' }}>
-            <div style={{
-              background: 'rgba(255,255,255,0.02)',
-              border: '1px solid var(--border-subtle)',
-              borderRadius: '16px',
-              padding: '18px'
-            }}>
-              <div style={{ fontSize: '0.72rem', fontWeight: 700, letterSpacing: '0.08em', textTransform: 'uppercase', color: 'var(--text-muted)', marginBottom: '14px' }}>
-                Thông tin cần tư vấn
-              </div>
-              <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 2fr) minmax(180px, 1fr)', gap: '16px' }}>
-                <div>
-                  <label style={{ display: 'block', marginBottom: '8px', fontWeight: 600 }}>Chủ đề cần tư vấn</label>
-                  <input 
-                    type="text" 
-                    placeholder="Ví dụ: Thiết kế hệ thống chat real-time, tư vấn định hướng công việc..." 
-                    value={title} 
-                    onChange={(e) => setTitle(e.target.value)} 
-                    required 
-                  />
-                </div>
-                <div>
-                  <label style={{ display: 'block', marginBottom: '8px', fontWeight: 600 }}>Điểm thưởng giải ngân (Pts)</label>
-                  <input 
-                    type="number" 
-                    min="100" 
-                    step="50"
-                    value={reward} 
-                    onChange={(e) => setReward(e.target.value)} 
-                    required 
-                  />
-                </div>
-              </div>
-            </div>
-
-            <div style={{
-              background: 'rgba(255,255,255,0.02)',
-              border: '1px solid var(--border-subtle)',
-              borderRadius: '16px',
-              padding: '18px'
-            }}>
-              <div style={{ fontSize: '0.72rem', fontWeight: 700, letterSpacing: '0.08em', textTransform: 'uppercase', color: 'var(--text-muted)', marginBottom: '14px' }}>
-                Bối cảnh và yêu cầu
-              </div>
-              <label style={{ display: 'block', marginBottom: '8px', fontWeight: 600 }}>Chi tiết câu hỏi hoặc bối cảnh cần tư vấn</label>
-              <textarea 
-                rows="4" 
-                placeholder="Mô tả kỹ các vấn đề bạn đang gặp phải, stack công nghệ hiện tại và mong muốn chuyên gia tư vấn giải pháp gì..."
-                value={description}
-                onChange={(e) => setDescription(e.target.value)}
-                required
-              />
-            </div>
-
-            <TradePostFormOptions
-              selectedSkillIds={reqSkillIds}
-              onSkillChange={setReqSkillIds}
-              selectedProjectId={reqProjectId}
-              onProjectChange={setReqProjectId}
-              selectedProjectTaskId={reqProjectTaskId}
-              onProjectTaskChange={setReqProjectTaskId}
-            />
-
-            <div style={{ display: 'flex', gap: '12px', justifyContent: 'flex-end' }}>
-              <button type="button" className="btn btn-outline" onClick={() => setShowRequestForm(false)}>Hủy</button>
-              <button type="submit" className="btn btn-primary">Xác nhận Đăng yêu cầu</button>
-            </div>
-          </form>
+          <TradePostForm
+            tradeType="CONSULTATION"
+            postType="REQUEST"
+            currentUser={currentUser}
+            addNotification={addNotification}
+            onDone={() => { setShowRequestForm(false); handleFetchRequests(); }}
+            onCancel={() => setShowRequestForm(false)}
+          />
         </div>
       )}
 
@@ -245,74 +89,14 @@ function ConsultationView({ currentUser, addNotification, loadingUser }) {
       {showOfferForm && activeSubTab === 'Offers' && (
         <div className="glass-panel" style={{ padding: '24px', marginBottom: '30px', animation: 'slideUp 0.3s ease' }}>
           <h2 style={{ fontSize: '1.3rem', marginBottom: '20px' }}>Đăng tin cung cấp dịch vụ tư vấn chuyên nghiệp (Nhận điểm)</h2>
-          <form onSubmit={handlePostOffer} style={{ display: 'grid', gap: '18px' }}>
-            <div style={{
-              background: 'rgba(255,255,255,0.02)',
-              border: '1px solid var(--border-subtle)',
-              borderRadius: '16px',
-              padding: '18px'
-            }}>
-              <div style={{ fontSize: '0.72rem', fontWeight: 700, letterSpacing: '0.08em', textTransform: 'uppercase', color: 'var(--text-muted)', marginBottom: '14px' }}>
-                Chuyên môn tư vấn
-              </div>
-              <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 2fr) minmax(180px, 1fr)', gap: '16px' }}>
-                <div>
-                  <label style={{ display: 'block', marginBottom: '8px', fontWeight: 600 }}>Lĩnh vực / Chuyên môn tư vấn</label>
-                  <input 
-                    type="text" 
-                    placeholder="Ví dụ: Tư vấn thiết kế Microservices, Review Code Frontend..." 
-                    value={provRole} 
-                    onChange={(e) => setProvRole(e.target.value)} 
-                    required 
-                  />
-                </div>
-                <div>
-                  <label style={{ display: 'block', marginBottom: '8px', fontWeight: 600 }}>Mức phí tư vấn (Pts / buổi 60p)</label>
-                  <input 
-                    type="number" 
-                    min="100" 
-                    step="50"
-                    value={provCost} 
-                    onChange={(e) => setProvCost(e.target.value)} 
-                    required 
-                  />
-                </div>
-              </div>
-            </div>
-
-            <div style={{
-              background: 'rgba(255,255,255,0.02)',
-              border: '1px solid var(--border-subtle)',
-              borderRadius: '16px',
-              padding: '18px'
-            }}>
-              <div style={{ fontSize: '0.72rem', fontWeight: 700, letterSpacing: '0.08em', textTransform: 'uppercase', color: 'var(--text-muted)', marginBottom: '14px' }}>
-                Giới thiệu hồ sơ
-              </div>
-              <label style={{ display: 'block', marginBottom: '8px', fontWeight: 600 }}>Giới thiệu hồ sơ & Kinh nghiệm làm việc thực tế</label>
-              <textarea 
-                rows="4" 
-                placeholder="Mô tả kinh nghiệm thực chiến của bạn, các hệ thống lớn bạn từng làm để người thuê tin tưởng..."
-                value={provBio}
-                onChange={(e) => setProvBio(e.target.value)}
-                required
-              />
-            </div>
-
-            <TradePostFormOptions
-              selectedSkillIds={offerSkillIds}
-              onSkillChange={setOfferSkillIds}
-              selectedProjectId={offerProjectId}
-              onProjectChange={setOfferProjectId}
-              selectedProjectTaskId={offerProjectTaskId}
-              onProjectTaskChange={setOfferProjectTaskId}
-            />
-
-            <div style={{ display: 'flex', gap: '12px', justifyContent: 'flex-end' }}>
-              <button type="button" className="btn btn-outline" onClick={() => setShowOfferForm(false)}>Hủy</button>
-              <button type="submit" className="btn btn-secondary">Đăng ký Chuyên gia</button>
-            </div>
-          </form>
+          <TradePostForm
+            tradeType="CONSULTATION"
+            postType="OFFER"
+            currentUser={currentUser}
+            addNotification={addNotification}
+            onDone={() => { setShowOfferForm(false); handleFetchOffers(); }}
+            onCancel={() => setShowOfferForm(false)}
+          />
         </div>
       )}
 
@@ -350,10 +134,28 @@ function ConsultationView({ currentUser, addNotification, loadingUser }) {
         >
           Chuyên gia tư vấn có sẵn ({consultationOffers.length})
         </button>
+        <button 
+          onClick={() => { setActiveSubTab('mine'); }}
+          style={{
+            background: 'none',
+            border: 'none',
+            borderBottom: activeSubTab === 'mine' ? '2px solid var(--primary)' : '2px solid transparent',
+            color: activeSubTab === 'mine' ? 'var(--primary)' : 'var(--text-secondary)',
+            padding: '12px 6px',
+            fontSize: '1.05rem',
+            fontWeight: 600,
+            cursor: 'pointer',
+            transition: 'var(--transition-fast)'
+          }}
+        >
+          Bài của tôi
+        </button>
       </div>
 
       {/* Rendering contents */}
-      {activeSubTab === 'requests' ? (
+      {activeSubTab === 'mine' ? (
+        <MyPosts tradeType="CONSULTATION" currentUser={currentUser} />
+      ) : activeSubTab === 'requests' ? (
         <>
         <div className="trade-post-grid">
           {consultationRequests.map((req) => {

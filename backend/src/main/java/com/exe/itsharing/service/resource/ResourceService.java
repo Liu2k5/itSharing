@@ -1,5 +1,6 @@
 package com.exe.itsharing.service.resource;
 
+import java.io.InputStream;
 import java.time.LocalDateTime;
 import java.util.List;
 
@@ -9,7 +10,15 @@ import com.exe.itsharing.dto.resource.ResourceDto;
 import com.exe.itsharing.entity.resource.Resource;
 import com.exe.itsharing.enums.StorageBucket;
 import com.exe.itsharing.interfaces.DtoMapping;
+import com.exe.itsharing.repository.forum.CommentRepository;
+import com.exe.itsharing.repository.forum.ForumPostRepository;
+import com.exe.itsharing.repository.message.MessageRepository;
+import com.exe.itsharing.repository.resource.ResourceDownloadRepository;
 import com.exe.itsharing.repository.resource.ResourceRepository;
+import com.exe.itsharing.repository.task.EvidenceRepository;
+import com.exe.itsharing.repository.task.TaskRepository;
+import com.exe.itsharing.repository.trade.TradePostRepository;
+import com.exe.itsharing.repository.user.UserRepository;
 import com.exe.itsharing.service.FileStorageService;
 import com.exe.itsharing.service.user.UserService;
 import com.exe.itsharing.util.SafeUtils;
@@ -28,6 +37,14 @@ public class ResourceService implements DtoMapping<Resource, ResourceDto> {
     private final SafeUtils safeUtils;
     private final ValidationUtils validationUtils;
     private final FileStorageService fileStorageService;
+    private final TradePostRepository tradePostRepository;
+    private final TaskRepository taskRepository;
+    private final EvidenceRepository evidenceRepository;
+    private final UserRepository userRepository;
+    private final ResourceDownloadRepository resourceDownloadRepository;
+    private final ForumPostRepository forumPostRepository;
+    private final CommentRepository commentRepository;
+    private final MessageRepository messageRepository;
 
     @Override
     @Transactional
@@ -42,6 +59,7 @@ public class ResourceService implements DtoMapping<Resource, ResourceDto> {
                 .key(entity.getKey())
                 .name(entity.getName())
                 .size(entity.getSize())
+                .ownerUsername(entity.getOwnerUsername())
                 .createdAt(entity.getCreatedAt())
                 .build();
     }
@@ -58,6 +76,7 @@ public class ResourceService implements DtoMapping<Resource, ResourceDto> {
                 .key(dto.getKey())
                 .name(dto.getName())
                 .size(dto.getSize())
+                .ownerUsername(dto.getOwnerUsername())
                 .createdAt(dto.getCreatedAt())
                 .build();
     }
@@ -129,21 +148,121 @@ public class ResourceService implements DtoMapping<Resource, ResourceDto> {
         }
     }
 
+    /**
+     * Tạo tài nguyên mới: lưu bản ghi DB trước, lấy id làm key, rồi upload nội dung lên S3.
+     * ownerUsername là người dùng đã tải tệp lên (dùng cho trang "nội dung của tôi").
+     */
+    @Transactional
+    public Resource upload(String originalName, String mimeType, long size,
+            StorageBucket bucket, String ownerUsername, InputStream data) {
+        Resource res = Resource.builder()
+                .name(originalName)
+                .mimeType(mimeType != null ? mimeType : "application/octet-stream")
+                .size(size)
+                .bucket(bucket)
+                .ownerUsername(ownerUsername)
+                .key(String.valueOf(System.currentTimeMillis()))
+                .createdAt(LocalDateTime.now())
+                .build();
+        res = save(res);
+        res.setKey(String.valueOf(res.getId()));
+        save(res);
+        fileStorageService.upload(bucket.getName().toLowerCase(), res.getKey(), data);
+        return res;
+    }
+
+    /** Các tài nguyên mà một người dùng đã tải lên (trang "nội dung của tôi"). */
+    @Transactional
+    public List<ResourceDto> findMine(String username) {
+        if (username == null) {
+            return List.of();
+        }
+        return resourceRepository.findByOwnerUsernameOrderByCreatedAtDesc(username).stream()
+                .map(this::toDto)
+                .toList();
+    }
+
+    /**
+     * Xóa tài nguyên: trước tiên đặt tham chiếu null / gỡ khỏi danh sách ở các thực thể
+     * liên quan (bài đăng trao đổi, công việc, bằng chứng, avatar/banner, bài viết diễn đàn,
+     * bình luận, tin nhắn...), sau đó xóa object trên S3 và bản ghi trong DB.
+     */
+    @Transactional
     public void delete(Long id) {
         if (id == null) {
             return;
         }
         Resource resource = resourceRepository.findById(id).orElse(null);
-        if (resource != null) {
-            String bucket = resource.getBucket().getName();
-            String key = resource.getKey();
-            try {
-                fileStorageService.delete(bucket, key);
-            } catch (Exception ex) {
-                log.warn("Could not delete resource {} from S3: {}", resource.getId(), ex.getMessage());
+        if (resource == null) {
+            return;
+        }
+        StorageBucket bucket = resource.getBucket();
+        String key = resource.getKey();
+
+        detachReferences(id);
+        resourceRepository.flush();
+        if (resourceRepository.existsById(id)) {
+            resourceRepository.deleteById(id);
+            resourceRepository.flush();
+        }
+        deleteFromStorage(bucket, key);
+    }
+
+    /** Đặt null các @OneToOne/@ManyToOne và gỡ phần tử khỏi danh sách @OneToMany trỏ tới resource. */
+    private void detachReferences(Long resourceId) {
+        // Quan hệ một-một / nhiều-một: gán null
+        for (var tp : tradePostRepository.findByResource_Id(resourceId)) {
+            tp.setResource(null);
+            tradePostRepository.save(tp);
+        }
+        for (var task : taskRepository.findByResource_Id(resourceId)) {
+            task.setResource(null);
+            taskRepository.save(task);
+        }
+        for (var ev : evidenceRepository.findByResource_Id(resourceId)) {
+            ev.setResource(null);
+            evidenceRepository.save(ev);
+        }
+        for (var u : userRepository.findByAvatar_Id(resourceId)) {
+            u.setAvatar(null);
+            userRepository.save(u);
+        }
+        for (var u : userRepository.findByBanner_Id(resourceId)) {
+            u.setBanner(null);
+            userRepository.save(u);
+        }
+        // Quan hệ một-nhiều một chiều (join table): gỡ khỏi danh sách
+        for (var fp : forumPostRepository.findByResources_Id(resourceId)) {
+            if (fp.getResources() != null) {
+                fp.getResources().removeIf(r -> resourceId.equals(safeUtils.safe(() -> r.getId())));
+                forumPostRepository.save(fp);
             }
-        }                
-        resourceRepository.deleteById(id);
+        }
+        for (var c : commentRepository.findByResources_Id(resourceId)) {
+            if (c.getResources() != null) {
+                c.getResources().removeIf(r -> resourceId.equals(safeUtils.safe(() -> r.getId())));
+                commentRepository.save(c);
+            }
+        }
+        for (var m : messageRepository.findByResource_Id(resourceId)) {
+            if (m.getResource() != null) {
+                m.getResource().removeIf(r -> resourceId.equals(safeUtils.safe(() -> r.getId())));
+                messageRepository.save(m);
+            }
+        }
+        // Lịch sử tải xuống của tệp bị xóa
+        resourceDownloadRepository.deleteByResource_Id(resourceId);
+    }
+
+    private void deleteFromStorage(StorageBucket bucket, String key) {
+        if (bucket == null || key == null) {
+            return;
+        }
+        try {
+            fileStorageService.delete(bucket.getName(), key);
+        } catch (Exception ex) {
+            log.warn("Could not delete object {}/{} from S3: {}", bucket, key, ex.getMessage());
+        }
     }
 
     public Resource save(Resource resource) {

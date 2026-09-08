@@ -2,8 +2,8 @@
 
 import React, { useState } from 'react';
 import AppShell, { useAppShell } from '../../AppShell';
-import { tradePostsApi } from '../../../src/api';
-import TradePostFormOptions from '../TradePostFormOptions';
+import TradePostForm from '../TradePostForm';
+import MyPosts from '../MyPosts';
 import TradePostActions from '../TradePostActions';
 import RelatedProject from '../RelatedProject';
 import { TradePostLoadMore, useTradePostPagination } from '../TradePostPagination';
@@ -36,105 +36,6 @@ function SupportView({ currentUser, addNotification, loadingUser }) {
   const handleFetchRequests = supportRequestsState.refresh;
   const handleFetchOffers = supportOffersState.refresh;
 
-  // New Request Form States
-  const [title, setTitle] = useState('');
-  const [description, setDescription] = useState('');
-  const [budget, setBudget] = useState(300);
-  const [deadline, setDeadline] = useState('');
-  const [reqSkillIds, setReqSkillIds] = useState([]);
-  const [reqProjectId, setReqProjectId] = useState(null);
-  const [reqProjectTaskId, setReqProjectTaskId] = useState(null);
-
-  // New Offer Form States
-  const [provRole, setProvRole] = useState('Frontend Engineer');
-  const [provBio, setProvBio] = useState('');
-  const [provCost, setProvCost] = useState(300);
-  const [offerSkillIds, setOfferSkillIds] = useState([]);
-  const [offerProjectId, setOfferProjectId] = useState(null);
-  const [offerProjectTaskId, setOfferProjectTaskId] = useState(null);
-
-  const handlePostRequest = (e) => {
-    e.preventDefault();
-    const cost = parseInt(budget);
-
-    if (currentUser.budget < cost) {
-      window.__appPopup(`Số dư điểm không đủ! Bạn cần ${cost} điểm để đặt ngân sách nhưng chỉ có ${currentUser.budget} điểm.`);
-      return;
-    }
-
-    tradePostsApi.create({
-      title,
-      content: description,
-      price: cost,
-      applicationLimit: 1,
-      deadline: deadline ? new Date(deadline).toISOString() : undefined,
-      postType: "REQUEST",
-      tradeType: "SUPPORT",
-      username: currentUser.username,
-      skillId: reqSkillIds,
-      projectTaskId: reqProjectTaskId
-    })
-    .then(() => {
-      setReqSkillIds([]);
-      setReqProjectId(null);
-      setReqProjectTaskId(null);
-      addNotification({
-        title: "Đăng yêu cầu hỗ trợ thành công",
-        text: `Yêu cầu "${title}" đã được đăng tuyển. Ký quỹ: -${cost} Pts.`,
-        time: "Vừa xong",
-        read: false
-      });
-      handleFetchRequests();
-
-      setTitle('');
-      setDescription('');
-      setBudget(300);
-      setDeadline('');
-      setShowRequestForm(false);
-    })
-    .catch(err => {
-      window.__appPopup("Lỗi khi tạo yêu cầu hỗ trợ: " + (err.response?.data?.message || err.message));
-    });
-  };
-
-  const handlePostOffer = (e) => {
-    e.preventDefault();
-
-    tradePostsApi.create({
-      title: provRole,
-      content: provBio,
-      price: parseInt(provCost),
-      applicationLimit: 1,
-      postType: "OFFER",
-      tradeType: "SUPPORT",
-      username: currentUser.username,
-      skillId: offerSkillIds,
-      projectTaskId: offerProjectTaskId
-    })
-    .then(() => {
-      setOfferSkillIds([]);
-      setOfferProjectId(null);
-      setOfferProjectTaskId(null);
-      addNotification({
-        title: "Đăng tin cung cấp dịch vụ hỗ trợ",
-        text: `Bạn đã đăng tin cung cấp dịch vụ "${provRole}" với mức phí ${provCost} Pts.`,
-        time: "Vừa xong",
-        read: false
-      });
-      handleFetchOffers();
-
-      setProvRole('Frontend Engineer');
-      setProvBio('');
-      setProvCost(300);
-      setShowOfferForm(false);
-    })
-    .catch(err => {
-      window.__appPopup("Lỗi khi đăng tin cung cấp: " + (err.response?.data?.message || err.message));
-    });
-  };
-
-  // (Đã bỏ các hàm parse — hiển thị trực tiếp từ các trường backend: content, skillName, deadline)
-
   if (loadingUser) {
     return (
       <div className="support-view fade-in" style={{ padding: '30px' }}>
@@ -156,7 +57,7 @@ function SupportView({ currentUser, addNotification, loadingUser }) {
         </div>
         <div style={{ display: 'flex', gap: '10px' }}>
           {
-          currentUser?.permissions?.includes('TRADE_POST_CREATE') && (
+          activeSubTab !== 'mine' && currentUser?.permissions?.includes('TRADE_POST_CREATE') && (
             activeSubTab === 'requests' ? (
               <button className="btn btn-primary" onClick={() => setShowRequestForm(!showRequestForm)}>
                 {showRequestForm ? 'Đóng Form' : 'Yêu cầu Hỗ trợ'}
@@ -173,84 +74,14 @@ function SupportView({ currentUser, addNotification, loadingUser }) {
       {showRequestForm && activeSubTab === 'requests' && (
         <div className="glass-panel" style={{ padding: '24px', marginBottom: '30px', animation: 'slideUp 0.3s ease' }}>
           <h2 style={{ fontSize: '1.3rem', marginBottom: '20px' }}>Đăng yêu cầu cần hỗ trợ kỹ thuật (Chi trả điểm)</h2>
-          <form onSubmit={handlePostRequest} style={{ display: 'grid', gap: '18px' }}>
-            <div style={{
-              background: 'rgba(255,255,255,0.02)',
-              border: '1px solid var(--border-subtle)',
-              borderRadius: '16px',
-              padding: '18px'
-            }}>
-              <div style={{ fontSize: '0.72rem', fontWeight: 700, letterSpacing: '0.08em', textTransform: 'uppercase', color: 'var(--text-muted)', marginBottom: '14px' }}>
-                Thông tin hỗ trợ
-              </div>
-              <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 2fr) minmax(220px, 1fr)', gap: '16px' }}>
-                <div>
-                  <label style={{ display: 'block', marginBottom: '8px', fontWeight: 600 }}>Tên công việc / Lỗi cần debug</label>
-                  <input 
-                    type="text" 
-                    placeholder="Ví dụ: Sửa lỗi crash component trong React Native, cấu hình SSL..." 
-                    value={title} 
-                    onChange={(e) => setTitle(e.target.value)} 
-                    required 
-                  />
-                </div>
-                <div>
-                  <label style={{ display: 'block', marginBottom: '8px', fontWeight: 600 }}>Hạn giải quyết</label>
-                  <input 
-                    type="datetime-local" 
-                    value={deadline} 
-                    onChange={(e) => setDeadline(e.target.value)} 
-                    required 
-                  />
-                </div>
-              </div>
-
-              <div style={{ marginTop: '16px', maxWidth: '320px' }}>
-                <label style={{ display: 'block', marginBottom: '8px', fontWeight: 600 }}>Ngân sách chi trả (Pts)</label>
-                <input 
-                  type="number" 
-                  min="50" 
-                  step="50"
-                  value={budget} 
-                  onChange={(e) => setBudget(e.target.value)} 
-                  required 
-                />
-              </div>
-            </div>
-
-            <div style={{
-              background: 'rgba(255,255,255,0.02)',
-              border: '1px solid var(--border-subtle)',
-              borderRadius: '16px',
-              padding: '18px'
-            }}>
-              <div style={{ fontSize: '0.72rem', fontWeight: 700, letterSpacing: '0.08em', textTransform: 'uppercase', color: 'var(--text-muted)', marginBottom: '14px' }}>
-                Mô tả chi tiết
-              </div>
-              <label style={{ display: 'block', marginBottom: '8px', fontWeight: 600 }}>Chi tiết lỗi gặp phải hoặc mô tả task cần hỗ trợ</label>
-              <textarea 
-                rows="4" 
-                placeholder="Mô tả kỹ lỗi gặp phải, log lỗi (nếu có) và mong muốn sửa lỗi..."
-                value={description}
-                onChange={(e) => setDescription(e.target.value)}
-                required
-              />
-            </div>
-
-            <TradePostFormOptions
-              selectedSkillIds={reqSkillIds}
-              onSkillChange={setReqSkillIds}
-              selectedProjectId={reqProjectId}
-              onProjectChange={setReqProjectId}
-              selectedProjectTaskId={reqProjectTaskId}
-              onProjectTaskChange={setReqProjectTaskId}
-            />
-
-            <div style={{ display: 'flex', gap: '12px', justifyContent: 'flex-end' }}>
-              <button type="button" className="btn btn-outline" onClick={() => setShowRequestForm(false)}>Hủy</button>
-              <button type="submit" className="btn btn-primary">Xác nhận Đăng tuyển</button>
-            </div>
-          </form>
+          <TradePostForm
+            tradeType="SUPPORT"
+            postType="REQUEST"
+            currentUser={currentUser}
+            addNotification={addNotification}
+            onDone={() => { setShowRequestForm(false); handleFetchRequests(); }}
+            onCancel={() => setShowRequestForm(false)}
+          />
         </div>
       )}
 
@@ -258,72 +89,14 @@ function SupportView({ currentUser, addNotification, loadingUser }) {
       {showOfferForm && activeSubTab === 'Offers' && (
         <div className="glass-panel" style={{ padding: '24px', marginBottom: '30px', animation: 'slideUp 0.3s ease' }}>
           <h2 style={{ fontSize: '1.3rem', marginBottom: '20px' }}>Đăng tin cung cấp dịch vụ hỗ trợ (Nhận điểm)</h2>
-          <form onSubmit={handlePostOffer} style={{ display: 'grid', gap: '18px' }}>
-            <div style={{
-              background: 'rgba(255,255,255,0.02)',
-              border: '1px solid var(--border-subtle)',
-              borderRadius: '16px',
-              padding: '18px'
-            }}>
-              <div style={{ fontSize: '0.72rem', fontWeight: 700, letterSpacing: '0.08em', textTransform: 'uppercase', color: 'var(--text-muted)', marginBottom: '14px' }}>
-                Thông tin gói hỗ trợ
-              </div>
-              <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 2fr) minmax(180px, 1fr)', gap: '16px' }}>
-                <div>
-                  <label style={{ display: 'block', marginBottom: '8px', fontWeight: 600 }}>Vai trò / Chuyên môn hỗ trợ</label>
-                  <input 
-                    type="text" 
-                    placeholder="Ví dụ: Chuyên gia Debug React, Setup CI/CD..." 
-                    value={provRole} 
-                    onChange={(e) => setProvRole(e.target.value)} 
-                    required 
-                  />
-                </div>
-                <div>
-                  <label style={{ display: 'block', marginBottom: '8px', fontWeight: 600 }}>Điểm phí hỗ trợ (Pts / Task hoặc Giờ)</label>
-                  <input 
-                    type="number" 
-                    min="50" 
-                    step="50"
-                    value={provCost} 
-                    onChange={(e) => setProvCost(e.target.value)} 
-                    required 
-                  />
-                </div>
-              </div>
-            </div>
-
-            <div style={{
-              background: 'rgba(255,255,255,0.02)',
-              border: '1px solid var(--border-subtle)',
-              borderRadius: '16px',
-              padding: '18px'
-            }}>
-              <div style={{ fontSize: '0.72rem', fontWeight: 700, letterSpacing: '0.08em', textTransform: 'uppercase', color: 'var(--text-muted)', marginBottom: '14px' }}>
-                Kinh nghiệm & kỹ năng
-              </div>
-              <label style={{ display: 'block', marginBottom: '8px', fontWeight: 600 }}>Giới thiệu bản thân & Kinh nghiệm hỗ trợ</label>
-              <textarea 
-                rows="4" 
-                placeholder="Giới thiệu nhanh các công nghệ bạn rành, các lỗi bạn thường fix..."
-                value={provBio}
-                onChange={(e) => setProvBio(e.target.value)}
-                required
-              />
-            </div>
-            <TradePostFormOptions
-              selectedSkillIds={offerSkillIds}
-              onSkillChange={setOfferSkillIds}
-              selectedProjectId={offerProjectId}
-              onProjectChange={setOfferProjectId}
-              selectedProjectTaskId={offerProjectTaskId}
-              onProjectTaskChange={setOfferProjectTaskId}
-            />
-            <div style={{ display: 'flex', gap: '12px', justifyContent: 'flex-end' }}>
-              <button type="button" className="btn btn-outline" onClick={() => setShowOfferForm(false)}>Hủy</button>
-              <button type="submit" className="btn btn-secondary">Đăng gói Hỗ trợ</button>
-            </div>
-          </form>
+          <TradePostForm
+            tradeType="SUPPORT"
+            postType="OFFER"
+            currentUser={currentUser}
+            addNotification={addNotification}
+            onDone={() => { setShowOfferForm(false); handleFetchOffers(); }}
+            onCancel={() => setShowOfferForm(false)}
+          />
         </div>
       )}
 
@@ -361,10 +134,28 @@ function SupportView({ currentUser, addNotification, loadingUser }) {
         >
           Cung cấp dịch vụ hỗ trợ ({supportOffers.length})
         </button>
+        <button 
+          onClick={() => { setActiveSubTab('mine'); }}
+          style={{
+            background: 'none',
+            border: 'none',
+            borderBottom: activeSubTab === 'mine' ? '2px solid var(--primary)' : '2px solid transparent',
+            color: activeSubTab === 'mine' ? 'var(--primary)' : 'var(--text-secondary)',
+            padding: '12px 6px',
+            fontSize: '1.05rem',
+            fontWeight: 600,
+            cursor: 'pointer',
+            transition: 'var(--transition-fast)'
+          }}
+        >
+          Bài của tôi
+        </button>
       </div>
 
       {/* Grid rendering */}
-      {activeSubTab === 'requests' ? (
+      {activeSubTab === 'mine' ? (
+        <MyPosts tradeType="SUPPORT" currentUser={currentUser} />
+      ) : activeSubTab === 'requests' ? (
         <>
         <div className="trade-post-grid">
           {supportRequests.map((req) => {

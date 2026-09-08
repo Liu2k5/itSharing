@@ -5,6 +5,7 @@ import java.time.LocalDateTime;
 
 import com.exe.itsharing.enums.StorageBucket;
 
+import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
@@ -36,6 +37,10 @@ public class Resource implements Serializable {
     private String name;
 
     private Long size;
+
+    /** Người dùng đã tải tệp này lên (để lọc "nội dung của tôi"). Null với dữ liệu mẫu. */
+    @Column(length = 100)
+    private String ownerUsername;
 
     private LocalDateTime createdAt;
 }

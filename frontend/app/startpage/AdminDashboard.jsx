@@ -2,6 +2,7 @@
 
 import React from 'react';
 import StaffStatCards from './StaffStatCards';
+import DashboardNotifications from './DashboardNotifications';
 
 function AdminDashboard() {
     return (
@@ -26,6 +27,11 @@ function AdminDashboard() {
 
             {/* Các con số thống kê */}
             <StaffStatCards />
+
+            {/* Thông báo cá nhân & Thông báo nhóm Quản trị */}
+            <div className="glass-panel" style={{ padding: '30px', marginTop: '30px' }}>
+                <DashboardNotifications />
+            </div>
 
         </div>
     );

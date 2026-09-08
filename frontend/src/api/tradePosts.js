@@ -102,10 +102,25 @@ const tradePostsApi = {
   },
 
   /**
+   * GET /api/trade-post/my/{typeCode} — Các bài đã đăng của chính user theo loại
+   * (dùng cho tab "Bài của tôi" trên từng trang danh sách).
+   */
+  getMine(typeCode) {
+    return apiClient.get(`/trade-post/my/${typeCode}`);
+  },
+
+  /**
    * DELETE /api/trade-post/{id} — Xóa bài đăng
    */
   delete(id) {
     return apiClient.delete(`/trade-post/${id}`);
+  },
+
+  /**
+   * POST /api/trade-post/{id}/close — Chủ bài đăng đóng bài đăng
+   */
+  close(id) {
+    return apiClient.post(`/trade-post/${id}/close`);
   },
 
   /**

@@ -17,6 +17,9 @@ public interface TaskRepository extends JpaRepository<Task, Long> {
 
     Optional<Task> findByTrade_Id(Long tradeId);
 
+    /** Công việc (task) tham chiếu tới tài nguyên (để set null khi xóa resource). */
+    List<Task> findByResource_Id(Long resourceId);
+
     List<Task> findByTrade_TradePost_Id(Long tradePostId);
 
     boolean existsByTrade_Id(Long tradeId);

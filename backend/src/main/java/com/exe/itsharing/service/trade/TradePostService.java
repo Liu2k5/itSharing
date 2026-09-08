@@ -459,17 +459,60 @@ public class TradePostService implements DtoMapping<TradePost, TradePostDto> {
         return tradePostDto;
     }
 
+    /**
+     * Chủ bài viết cập nhật nội dung bài đăng.
+     * Sau khi cập nhật: bài được mở lại (closed = false) và đặt approved = null
+     * để đưa vào hàng chờ Moderator duyệt lại.
+     */
     @Transactional
     public TradePostDto update(Long id, TradePostDto tradePostDto, Principal principal) {
         validationUtils.checkPrincipal(principal);
         TradePost existing = validationUtils.checkExists(id, tradePostRepository, "Không tìm thấy bài đăng: " + id);
-        TradePost tradePost = toEntity(tradePostDto);
-        tradePost.setId(id);
-        // Giữ nguyên trạng thái kiểm duyệt/đóng khi chỉnh sửa nội dung
-        tradePost.setApproved(existing.getApproved());
-        tradePost.setClosed(existing.getClosed());
-        tradePostRepository.save(tradePost);
-        return tradePostDto;
+        // Chỉ chủ bài đăng (hoặc quản trị viên/kiểm duyệt) được cập nhật
+        if (!validationUtils.isTradePostOwner(existing, principal)
+                && !validationUtils.isAdminOrModerator(principal.getName())) {
+            throw new IllegalStateException("Bạn không có quyền cập nhật bài đăng này");
+        }
+
+        // Chỉ áp dụng những trường người dùng chỉnh sửa, giữ nguyên các trường còn lại
+        if (tradePostDto.getTitle() != null) {
+            existing.setTitle(tradePostDto.getTitle());
+        }
+        if (tradePostDto.getContent() != null) {
+            existing.setContent(tradePostDto.getContent());
+        }
+        if (tradePostDto.getPrice() != null) {
+            existing.setPrice(tradePostDto.getPrice());
+        }
+        if (tradePostDto.getMinutes() != null) {
+            existing.setMinutes(tradePostDto.getMinutes());
+        }
+        if (tradePostDto.getApplicationLimit() != null) {
+            existing.setApplicationLimit(tradePostDto.getApplicationLimit());
+        }
+        if (tradePostDto.getDeadline() != null) {
+            existing.setDeadline(tradePostDto.getDeadline());
+        }
+        if (tradePostDto.getUrl() != null) {
+            existing.setUrl(tradePostDto.getUrl());
+        }
+        if (tradePostDto.getResultUrl() != null) {
+            existing.setResultUrl(tradePostDto.getResultUrl());
+        }
+        if (tradePostDto.getSkillId() != null) {
+            // Dùng ArrayList (mutable) — gán immutable (Stream.toList()) vào @ManyToMany
+            // của entity đang quản lí sẽ gây UnsupportedOperationException khi Hibernate flush.
+            List<Skill> updatedSkills = tradePostDto.getSkillId().stream()
+                    .map(skillService::findById)
+                    .toList();
+            existing.setSkill(new java.util.ArrayList<>(updatedSkills));
+        }
+
+        // Cập nhật nội dung → quay lại trạng thái chờ duyệt
+        existing.setClosed(false);
+        existing.setApproved(null);
+        TradePostDto saved = toDto(tradePostRepository.save(existing));
+        return saved;
     }
 
     @Transactional
@@ -478,10 +521,22 @@ public class TradePostService implements DtoMapping<TradePost, TradePostDto> {
         tradePostRepository.deleteById(id);
     }
 
-    /** Danh sách bài đăng đang chờ Moderator duyệt. */
+    /** Danh sách bài đăng chờ Moderator duyệt. */
     @Transactional
     public List<TradePostDto> findPending() {
         return tradePostRepository.findPendingByOrderByCreatedAtDescIdDesc().stream()
+                .map(this::toDto)
+                .toList();
+    }
+
+    /** Các bài đăng chính user đã đăng theo một loại giao dịch (cả REQUEST và OFFER). */
+    @Transactional
+    public List<TradePostDto> findMineByType(TradeType type, Principal principal) {
+        validationUtils.checkPrincipal(principal);
+        if (type == null) {
+            return List.of();
+        }
+        return tradePostRepository.findByUser_UsernameAndTypeOrderByCreatedAtDescIdDesc(principal.getName(), type).stream()
                 .map(this::toDto)
                 .toList();
     }
@@ -747,7 +802,7 @@ public class TradePostService implements DtoMapping<TradePost, TradePostDto> {
     }
 
     @Transactional
-    public void closeTradePost(Long tradePostId, Principal principal) {
+    public TradePostDto closeTradePost(Long tradePostId, Principal principal) {
         validationUtils.checkPrincipal(principal);
         TradePost tradePost = validationUtils.checkExists(
                 tradePostId, tradePostRepository, "Không tìm thấy bài đăng: " + tradePostId);
@@ -759,7 +814,7 @@ public class TradePostService implements DtoMapping<TradePost, TradePostDto> {
             // hoàn lại kí quỹ cho bài đăng REQUEST chưa giao dịch
             // Đánh dấu bài đăng là đã đóng
             tradePost.setClosed(true);
-            tradePostRepository.save(tradePost);
+            return toDto(tradePostRepository.save(tradePost));
         } catch (Exception e) {
             throw new RuntimeException("Lỗi khi đóng bài đăng #" + tradePostId + ": " + e.getMessage(), e);
         }

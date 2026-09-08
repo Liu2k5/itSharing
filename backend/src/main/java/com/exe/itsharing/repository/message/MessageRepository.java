@@ -16,4 +16,7 @@ public interface MessageRepository extends JpaRepository<Message, Long> {
 
     Long countByConversation_Id(Long conversationId);
 
+    /** Tin nhắn có đính kèm tài nguyên (để gỡ khỏi danh sách khi xóa resource). */
+    List<Message> findByResource_Id(Long resourceId);
+
 }

@@ -1,4 +1,4 @@
-package com.exe.itsharing.event;
+package com.exe.itsharing.event.trade;
 
 import com.exe.itsharing.enums.TradeBusinessAction;
 import com.exe.itsharing.enums.TradeBusinessStep;

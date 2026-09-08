@@ -2,8 +2,8 @@
 
 import React, { useState } from 'react';
 import AppShell, { useAppShell } from '../../AppShell';
-import { tradePostsApi } from '../../../src/api';
-import TradePostFormOptions from '../TradePostFormOptions';
+import TradePostForm from '../TradePostForm';
+import MyPosts from '../MyPosts';
 import TradePostActions from '../TradePostActions';
 import RelatedProject from '../RelatedProject';
 import { TradePostLoadMore, useTradePostPagination } from '../TradePostPagination';
@@ -36,102 +36,6 @@ function CollaborationView({ currentUser, addNotification, loadingUser }) {
   const handleFetchRequests = collaborationRequestsState.refresh;
   const handleFetchOffers = collaborationOffersState.refresh;
 
-  // New Request Form States
-  const [title, setTitle] = useState('');
-  const [description, setDescription] = useState('');
-  const [pointsReward, setPointsReward] = useState(400);
-  const [reqSkillIds, setReqSkillIds] = useState([]);
-  const [reqProjectId, setReqProjectId] = useState(null);
-  const [reqProjectTaskId, setReqProjectTaskId] = useState(null);
-
-  // New Offer Form States
-  const [provRole, setProvRole] = useState('Fullstack Developer');
-  const [provBio, setProvBio] = useState('');
-  const [provCost, setProvCost] = useState(200);
-  const [offerSkillIds, setOfferSkillIds] = useState([]);
-  const [offerProjectId, setOfferProjectId] = useState(null);
-  const [offerProjectTaskId, setOfferProjectTaskId] = useState(null);
-
-  const handlePostRequest = (e) => {
-    e.preventDefault();
-    const cost = parseInt(pointsReward);
-
-    if (currentUser.budget < cost) {
-      window.__appPopup(`Số dư điểm không đủ! Bạn cần ${cost} điểm để cam kết hợp tác nhưng chỉ có ${currentUser.budget} điểm.`);
-      return;
-    }
-
-    tradePostsApi.create({
-      title,
-      content: description,
-      price: cost,
-      applicationLimit: 1,
-      postType: "REQUEST",
-      tradeType: "COLLABORATION",
-      username: currentUser.username,
-      skillId: reqSkillIds,
-      projectTaskId: reqProjectTaskId
-    })
-    .then(() => {
-      setReqSkillIds([]);
-      setReqProjectId(null);
-      setReqProjectTaskId(null);
-      addNotification({
-        title: "Đăng tin tuyển đối tác hợp tác",
-        text: `Dự án tuyển đối tác "${title}" đã đăng tuyển. Ký quỹ: -${cost} Pts.`,
-        time: "Vừa xong",
-        read: false
-      });
-      handleFetchRequests();
-
-      setTitle('');
-      setDescription('');
-      setPointsReward(400);
-      setShowRequestForm(false);
-    })
-    .catch(err => {
-      window.__appPopup("Lỗi khi tạo yêu cầu hợp tác: " + (err.response?.data?.message || err.message));
-    });
-  };
-
-  const handlePostOffer = (e) => {
-    e.preventDefault();
-
-    tradePostsApi.create({
-      title: provRole,
-      content: provBio,
-      price: parseInt(provCost),
-      applicationLimit: 1,
-      postType: "OFFER",
-      tradeType: "COLLABORATION",
-      username: currentUser.username,
-      skillId: offerSkillIds,
-      projectTaskId: offerProjectTaskId
-    })
-    .then(() => {
-      setOfferSkillIds([]);
-      setOfferProjectId(null);
-      setOfferProjectTaskId(null);
-      addNotification({
-        title: "Đăng hồ sơ cộng tác thành công",
-        text: `Hồ sơ cộng tác "${provRole}" đã được đăng thành công.`,
-        time: "Vừa xong",
-        read: false
-      });
-      handleFetchOffers();
-
-      setProvRole('Fullstack Developer');
-      setProvBio('');
-      setProvCost(200);
-      setShowOfferForm(false);
-    })
-    .catch(err => {
-      window.__appPopup("Lỗi khi đăng hồ sơ cộng tác: " + (err.response?.data?.message || err.message));
-    });
-  };
-
-  // (Đã bỏ hàm parse — hiển thị trực tiếp từ content và skillName)
-
   if (loadingUser) {
     return (
       <div className="collaboration-view fade-in" style={{ padding: '30px' }}>
@@ -153,7 +57,7 @@ function CollaborationView({ currentUser, addNotification, loadingUser }) {
         </div>
         <div style={{ display: 'flex', gap: '10px' }}>
           {
-          currentUser?.permissions?.includes('TRADE_POST_CREATE') && (
+          activeSubTab !== 'mine' && currentUser?.permissions?.includes('TRADE_POST_CREATE') && (
             activeSubTab === 'requests' ? (
               <button className="btn btn-primary" onClick={() => setShowRequestForm(!showRequestForm)}>
                 {showRequestForm ? 'Đóng Form' : 'Tìm đối tác mới'}
@@ -170,74 +74,14 @@ function CollaborationView({ currentUser, addNotification, loadingUser }) {
       {showRequestForm && activeSubTab === 'requests' && (
         <div className="glass-panel" style={{ padding: '24px', marginBottom: '30px', animation: 'slideUp 0.3s ease' }}>
           <h2 style={{ fontSize: '1.3rem', marginBottom: '20px' }}>Đăng tin tuyển đối tác làm chung dự án (Ký quỹ thưởng mốc)</h2>
-          <form onSubmit={handlePostRequest} style={{ display: 'grid', gap: '18px' }}>
-            <div style={{
-              background: 'rgba(255,255,255,0.02)',
-              border: '1px solid var(--border-subtle)',
-              borderRadius: '16px',
-              padding: '18px'
-            }}>
-              <div style={{ fontSize: '0.72rem', fontWeight: 700, letterSpacing: '0.08em', textTransform: 'uppercase', color: 'var(--text-muted)', marginBottom: '14px' }}>
-                Thông tin chính
-              </div>
-              <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 2fr) minmax(180px, 1fr)', gap: '16px' }}>
-                <div>
-                  <label style={{ display: 'block', marginBottom: '8px', fontWeight: 600 }}>Tên dự án / Vị trí tuyển</label>
-                  <input 
-                    type="text" 
-                    placeholder="Ví dụ: Tìm Backend Developer làm Web AI, Tìm Designer làm UI app..." 
-                    value={title} 
-                    onChange={(e) => setTitle(e.target.value)} 
-                    required 
-                  />
-                </div>
-                <div>
-                  <label style={{ display: 'block', marginBottom: '8px', fontWeight: 600 }}>Điểm ký quỹ cột mốc (Pts)</label>
-                  <input 
-                    type="number" 
-                    min="100" 
-                    step="50"
-                    value={pointsReward} 
-                    onChange={(e) => setPointsReward(e.target.value)} 
-                    required 
-                  />
-                </div>
-              </div>
-            </div>
-
-            <div style={{
-              background: 'rgba(255,255,255,0.02)',
-              border: '1px solid var(--border-subtle)',
-              borderRadius: '16px',
-              padding: '18px'
-            }}>
-              <div style={{ fontSize: '0.72rem', fontWeight: 700, letterSpacing: '0.08em', textTransform: 'uppercase', color: 'var(--text-muted)', marginBottom: '14px' }}>
-                Mô tả chi tiết
-              </div>
-              <label style={{ display: 'block', marginBottom: '8px', fontWeight: 600 }}>Mô tả chi tiết dự án, quyền lợi và hình thức cộng tác</label>
-              <textarea 
-                rows="4" 
-                placeholder="Nêu rõ mục tiêu dự án, tiến độ hiện tại, vai trò đối tác cần đảm nhận và cách thức phân chia lợi ích..."
-                value={description}
-                onChange={(e) => setDescription(e.target.value)}
-                required
-              />
-            </div>
-
-            <TradePostFormOptions
-              selectedSkillIds={reqSkillIds}
-              onSkillChange={setReqSkillIds}
-              selectedProjectId={reqProjectId}
-              onProjectChange={setReqProjectId}
-              selectedProjectTaskId={reqProjectTaskId}
-              onProjectTaskChange={setReqProjectTaskId}
-            />
-
-            <div style={{ display: 'flex', gap: '12px', justifyContent: 'flex-end' }}>
-              <button type="button" className="btn btn-outline" onClick={() => setShowRequestForm(false)}>Hủy</button>
-              <button type="submit" className="btn btn-primary">Xác nhận tuyển đối tác</button>
-            </div>
-          </form>
+          <TradePostForm
+            tradeType="COLLABORATION"
+            postType="REQUEST"
+            currentUser={currentUser}
+            addNotification={addNotification}
+            onDone={() => { setShowRequestForm(false); handleFetchRequests(); }}
+            onCancel={() => setShowRequestForm(false)}
+          />
         </div>
       )}
 
@@ -245,74 +89,14 @@ function CollaborationView({ currentUser, addNotification, loadingUser }) {
       {showOfferForm && activeSubTab === 'Offers' && (
         <div className="glass-panel" style={{ padding: '24px', marginBottom: '30px', animation: 'slideUp 0.3s ease' }}>
           <h2 style={{ fontSize: '1.3rem', marginBottom: '20px' }}>Đăng hồ sơ sẵn sàng cộng tác (Tìm team)</h2>
-          <form onSubmit={handlePostOffer} style={{ display: 'grid', gap: '18px' }}>
-            <div style={{
-              background: 'rgba(255,255,255,0.02)',
-              border: '1px solid var(--border-subtle)',
-              borderRadius: '16px',
-              padding: '18px'
-            }}>
-              <div style={{ fontSize: '0.72rem', fontWeight: 700, letterSpacing: '0.08em', textTransform: 'uppercase', color: 'var(--text-muted)', marginBottom: '14px' }}>
-                Hồ sơ cộng tác
-              </div>
-              <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 2fr) minmax(180px, 1fr)', gap: '16px' }}>
-                <div>
-                  <label style={{ display: 'block', marginBottom: '8px', fontWeight: 600 }}>Vai trò muốn cộng tác</label>
-                  <input 
-                    type="text" 
-                    placeholder="Ví dụ: Frontend Developer, UI/UX Designer..." 
-                    value={provRole} 
-                    onChange={(e) => setProvRole(e.target.value)} 
-                    required 
-                  />
-                </div>
-                <div>
-                  <label style={{ display: 'block', marginBottom: '8px', fontWeight: 600 }}>Điểm cam kết trách nhiệm tối thiểu (Pts)</label>
-                  <input 
-                    type="number" 
-                    min="50" 
-                    step="50"
-                    value={provCost} 
-                    onChange={(e) => setProvCost(e.target.value)} 
-                    required 
-                  />
-                </div>
-              </div>
-            </div>
-
-            <div style={{
-              background: 'rgba(255,255,255,0.02)',
-              border: '1px solid var(--border-subtle)',
-              borderRadius: '16px',
-              padding: '18px'
-            }}>
-              <div style={{ fontSize: '0.72rem', fontWeight: 700, letterSpacing: '0.08em', textTransform: 'uppercase', color: 'var(--text-muted)', marginBottom: '14px' }}>
-                Giới thiệu
-              </div>
-              <label style={{ display: 'block', marginBottom: '8px', fontWeight: 600 }}>Giới thiệu bản thân & Định hướng dự án muốn collab</label>
-              <textarea 
-                rows="4" 
-                placeholder="Mô tả kỹ quỹ thời gian rảnh, thế mạnh của bạn và kiểu dự án (Web, AI, Mobile) bạn muốn tham gia..."
-                value={provBio}
-                onChange={(e) => setProvBio(e.target.value)}
-                required
-              />
-            </div>
-
-            <TradePostFormOptions
-              selectedSkillIds={offerSkillIds}
-              onSkillChange={setOfferSkillIds}
-              selectedProjectId={offerProjectId}
-              onProjectChange={setOfferProjectId}
-              selectedProjectTaskId={offerProjectTaskId}
-              onProjectTaskChange={setOfferProjectTaskId}
-            />
-
-            <div style={{ display: 'flex', gap: '12px', justifyContent: 'flex-end' }}>
-              <button type="button" className="btn btn-outline" onClick={() => setShowOfferForm(false)}>Hủy</button>
-              <button type="submit" className="btn btn-secondary">Đăng hồ sơ</button>
-            </div>
-          </form>
+          <TradePostForm
+            tradeType="COLLABORATION"
+            postType="OFFER"
+            currentUser={currentUser}
+            addNotification={addNotification}
+            onDone={() => { setShowOfferForm(false); handleFetchOffers(); }}
+            onCancel={() => setShowOfferForm(false)}
+          />
         </div>
       )}
 
@@ -350,10 +134,28 @@ function CollaborationView({ currentUser, addNotification, loadingUser }) {
         >
           Nhân sự tìm Team ({collaborationOffers.length})
         </button>
+        <button 
+          onClick={() => { setActiveSubTab('mine'); }}
+          style={{
+            background: 'none',
+            border: 'none',
+            borderBottom: activeSubTab === 'mine' ? '2px solid var(--primary)' : '2px solid transparent',
+            color: activeSubTab === 'mine' ? 'var(--primary)' : 'var(--text-secondary)',
+            padding: '12px 6px',
+            fontSize: '1.05rem',
+            fontWeight: 600,
+            cursor: 'pointer',
+            transition: 'var(--transition-fast)'
+          }}
+        >
+          Bài của tôi
+        </button>
       </div>
 
       {/* Rendering contents */}
-      {activeSubTab === 'requests' ? (
+      {activeSubTab === 'mine' ? (
+        <MyPosts tradeType="COLLABORATION" currentUser={currentUser} />
+      ) : activeSubTab === 'requests' ? (
         <>
         <div className="trade-post-grid">
           {collaborationRequests.map((req) => {

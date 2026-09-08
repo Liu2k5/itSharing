@@ -1,4 +1,4 @@
-package com.exe.itsharing.enums.event;
+package com.exe.itsharing.listener;
 
 import org.springframework.boot.context.event.ApplicationReadyEvent;
 import org.springframework.context.event.EventListener;
