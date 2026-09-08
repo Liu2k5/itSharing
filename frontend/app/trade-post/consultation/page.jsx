@@ -4,6 +4,7 @@ import React, { useState } from 'react';
 import AppShell, { useAppShell } from '../../AppShell';
 import TradePostForm from '../TradePostForm';
 import MyPosts from '../MyPosts';
+import SearchBox, { useDebounced } from '../../SearchBox';
 import TradePostActions from '../TradePostActions';
 import RelatedProject from '../RelatedProject';
 import { TradePostLoadMore, useTradePostPagination } from '../TradePostPagination';
@@ -24,13 +25,15 @@ function ConsultationInner() {
 
 function ConsultationView({ currentUser, addNotification, loadingUser }) {
   const [activeSubTab, setActiveSubTab] = useState('requests'); // requests, Offers
+  const [keyword, setKeyword] = useState('');
+  const searchQuery = useDebounced(keyword, 350);
   const [showRequestForm, setShowRequestForm] = useState(false);
   const [showOfferForm, setShowOfferForm] = useState(false);
   const limitedContentLength = 100; // Limit content preview length
 
 
-  const consultationRequestsState = useTradePostPagination('request', 'consultation');
-  const consultationOffersState = useTradePostPagination('offer', 'consultation');
+  const consultationRequestsState = useTradePostPagination('request', 'consultation', { q: searchQuery });
+  const consultationOffersState = useTradePostPagination('offer', 'consultation', { q: searchQuery });
   const consultationRequests = consultationRequestsState.items;
   const consultationOffers = consultationOffersState.items;
   const handleFetchRequests = consultationRequestsState.refresh;
@@ -150,6 +153,10 @@ function ConsultationView({ currentUser, addNotification, loadingUser }) {
         >
           Bài của tôi
         </button>
+      </div>
+
+      <div style={{ marginBottom: '18px', maxWidth: 560 }}>
+        <SearchBox value={keyword} onChange={setKeyword} placeholder="Tìm bài tư vấn..." />
       </div>
 
       {/* Rendering contents */}

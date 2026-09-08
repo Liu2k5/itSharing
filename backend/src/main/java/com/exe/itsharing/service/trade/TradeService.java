@@ -162,18 +162,20 @@ public class TradeService implements DtoMapping<Trade, TradeDto> {
         User toUser = validationUtils.checkExists(
                 toUsername, userRepository, "Không tìm thấy người dùng: " + toUsername);
         TradeBusinessStep businessStep = TradeBusinessStep.NEW;
+        // Ghi nhận giá giao dịch = giá niêm yết của bài đăng (sẽ được chốt lại theo đơn khi duyệt)
+        Long amount = tradePost.getPrice();
         Trade trade = Trade.builder()
                 .tradePost(tradePost)
                 .fromUser(fromUser)
                 .toUser(toUser)
                 .businessStep(businessStep)
+                .price(amount)
                 .build();
         tradeRepository.save(trade);
 
-        // ký quỹ ngay khi trade được tạo
-        Long amount = tradePost.getPrice();
+        // ký quỹ ngay khi trade được tạo (bên fromUser giữ theo giá của giao dịch)
         if (amount != null && amount > 0 && !fromUsername.equals(toUsername)) {
-            userService.keepBudget(fromUsername, amount);
+            userService.keepBudget(fromUser.getUsername(), amount, "Ký quỹ cho giao dịch với bài đăng: " + tradePost.getTitle());
         }
 
         return trade;
@@ -202,19 +204,10 @@ public class TradeService implements DtoMapping<Trade, TradeDto> {
             User fromUser = trade.getFromUser();
             User toUser = trade.getToUser();
             TradePost tradePost = trade.getTradePost();
-            Long amount = tradePost.getPrice();
+            // Giá thanh toán = giá đã chốt trên Trade (fallback về giá bài đăng)
+            Long amount = trade.getPrice() != null ? trade.getPrice() : tradePost.getPrice();
             if (amount != null && amount > 0 && !fromUser.getUsername().equals(toUser.getUsername())) {
-                if (tradePost.getPostType() == TradePostType.REQUEST) {
-                    // REQUEST: chủ bài đăng đã ký quỹ khi tạo → giải phóng ký quỹ + trả cho người làm
-                    log.info("REQUEST COMPLETION: releasing {} from owner {} to participant {}", amount, fromUser.getUsername(), toUser.getUsername());
-                    userService.releaseKeptBudget(fromUser.getUsername(), amount);
-                    userService.addBudget(toUser.getUsername(), amount);
-                } else {
-                    // OFFER: người tương tác đã ký quỹ khi tạo trade → giải phóng + trả cho chủ bài
-                    log.info("OFFER COMPLETION: transferring {} from {} to {}", amount, fromUser.getUsername(), toUser.getUsername());
-                    userService.releaseKeptBudget(fromUser.getUsername(), amount);
-                    userService.addBudget(toUser.getUsername(), amount);
-                }
+                userService.transferKeptBudget(fromUser.getUsername(), toUser.getUsername(), amount);
             }
         }
 
@@ -299,6 +292,7 @@ public class TradeService implements DtoMapping<Trade, TradeDto> {
                     .fromUser(pair[0])
                     .toUser(pair[1])
                     .businessStep(TradeBusinessStep.COMPLETION)
+                    .price(post.getPrice())
                     .build());
         }
     }

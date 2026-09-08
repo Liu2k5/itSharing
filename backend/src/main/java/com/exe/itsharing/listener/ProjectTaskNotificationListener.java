@@ -1,5 +1,6 @@
 package com.exe.itsharing.listener;
 
+import com.exe.itsharing.util.SafeUtils;
 import java.util.List;
 
 import org.springframework.stereotype.Component;
@@ -25,6 +26,7 @@ import lombok.extern.slf4j.Slf4j;
 @Slf4j
 public class ProjectTaskNotificationListener {
 
+    private final SafeUtils safeUtils;
     private final NotificationService notificationService;
     private final ProjectMemberRepository projectMemberRepository;
 
@@ -44,7 +46,7 @@ public class ProjectTaskNotificationListener {
                     event.assigneeUsername(),
                     content,
                     NotificationUrl.PROJECT_TRACKING.getPath(),
-                    event.projectId() == null ? null : String.valueOf(event.projectId()));
+                    safeUtils.safe(() -> String.valueOf(event.projectId()), null));
             log.info("Đã tạo notification giao việc cho {} (task #{})", event.assigneeUsername(), event.taskId());
         } catch (Exception ex) {
             // Không để lỗi thông báo ảnh hưởng tới luồng quản lý công việc
@@ -64,7 +66,7 @@ public class ProjectTaskNotificationListener {
                 .distinct()
                 .filter(username -> !username.equals(event.actorUsername()))
                 .toList();
-        String projectName = event.projectName() == null ? "" : event.projectName();
+        String projectName = safeUtils.orGet(event.projectName(), "");
         String content = "@" + event.actorUsername() + " đã chuyển công việc \""
                 + event.taskTitle() + "\" sang trạng thái " + labelStatus(event.newStatus())
                 + (projectName.isBlank() ? "" : " (" + projectName + ")");
@@ -74,7 +76,7 @@ public class ProjectTaskNotificationListener {
                         owner,
                         content,
                         NotificationUrl.PROJECT_TRACKING.getPath(),
-                        String.valueOf(event.projectId()));
+                        safeUtils.safe(() -> String.valueOf(event.projectId()), null));
                 log.info("Đã tạo notification đổi trạng thái task #{} cho {}", event.taskId(), owner);
             } catch (Exception ex) {
                 log.warn("Không tạo được notification cho {}: {}", owner, ex.getMessage());

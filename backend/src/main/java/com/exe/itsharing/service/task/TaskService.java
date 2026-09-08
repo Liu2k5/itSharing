@@ -223,7 +223,7 @@ public class TaskService implements DtoMapping<Task, TaskDto> {
 
     public TaskDto findTaskDtosByTradeId(Long tradeId, Principal principal) {
         validationUtils.checkPrincipal(principal);
-        return findByTrade_Id(tradeId, principal) != null ? toDto(findByTrade_Id(tradeId, principal)) : null;
+        return toDto(findByTrade_Id(tradeId, principal));
     }
 
     public List<Task> getTasksByTradeId(Long tradeId) {

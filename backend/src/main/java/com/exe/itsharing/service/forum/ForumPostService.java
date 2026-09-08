@@ -91,12 +91,12 @@ public class ForumPostService implements DtoMapping<ForumPost, ForumPostDto> {
         if (entity == null) return null;
         return CommentDto.builder()
                 .id(entity.getId())
-                .postId(entity.getPost() == null ? null : entity.getPost().getId())
+                .postId(safeUtils.safe(() -> entity.getPost().getId(), null))
                 .username(entity.getUser().getUsername())
                 .userFullName(entity.getUser().getFullname())
                 .content(entity.getContent())
                 .createdAt(entity.getCreatedAt())
-                .parentId(entity.getParent() == null ? null : entity.getParent().getId())
+                .parentId(safeUtils.safe(() -> entity.getParent().getId(), null))
                 .replyCount(commentRepository.findByParent_Id(entity.getId()).size())
                 .resources(safeUtils.safe(() -> entity.getResources().stream()
                         .map(resourceService::toDto).toList()))
@@ -104,8 +104,15 @@ public class ForumPostService implements DtoMapping<ForumPost, ForumPostDto> {
     }
 
     @Transactional
-    public List<ForumPostDto> findAll() {
-        return forumPostRepository.findAll().stream().map(this::toDto).toList();
+    public List<ForumPostDto> findAll(String q) {
+        java.util.stream.Stream<ForumPost> stream = forumPostRepository.findAll().stream();
+        if (q != null && !q.isBlank()) {
+            String term = q.trim().toLowerCase();
+            stream = stream.filter(p ->
+                    (p.getTitle() != null && p.getTitle().toLowerCase().contains(term))
+                    || (p.getContent() != null && p.getContent().toLowerCase().contains(term)));
+        }
+        return stream.map(this::toDto).toList();
     }
 
     @Transactional
@@ -155,7 +162,7 @@ public class ForumPostService implements DtoMapping<ForumPost, ForumPostDto> {
                 .mimeType(mimeType != null ? mimeType : "application/octet-stream")
                 .size(size)
                 .bucket(bucket)
-                .ownerUsername(post.getAuthor() == null ? null : post.getAuthor().getUsername())
+                .ownerUsername(safeUtils.safe(() -> post.getAuthor().getUsername(), null))
                 .key(String.valueOf(System.currentTimeMillis()))
                 .createdAt(LocalDateTime.now())
                 .build();
@@ -294,7 +301,7 @@ public class ForumPostService implements DtoMapping<ForumPost, ForumPostDto> {
                 .mimeType(mimeType != null ? mimeType : "application/octet-stream")
                 .size(size)
                 .bucket(bucket)
-                .ownerUsername(comment.getUser() == null ? null : comment.getUser().getUsername())
+                .ownerUsername(safeUtils.safe(() -> comment.getUser().getUsername()))
                 .key(String.valueOf(System.currentTimeMillis()))
                 .createdAt(LocalDateTime.now())
                 .build();

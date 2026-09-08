@@ -7,6 +7,7 @@ import org.springframework.transaction.event.TransactionalEventListener;
 import com.exe.itsharing.enums.NotificationUrl;
 import com.exe.itsharing.event.forum.ForumCommentAddedEvent;
 import com.exe.itsharing.service.notification.NotificationService;
+import com.exe.itsharing.util.SafeUtils;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -19,8 +20,8 @@ import lombok.extern.slf4j.Slf4j;
 @RequiredArgsConstructor
 @Slf4j
 public class ForumNotificationListener {
-
     private final NotificationService notificationService;
+    private final SafeUtils safeUtils;
 
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
     public void onCommentAdded(ForumCommentAddedEvent event) {
@@ -29,7 +30,7 @@ public class ForumNotificationListener {
                 || event.targetUsername().equals(event.actorUsername())) {
             return;
         }
-        String preview = event.contentPreview() == null ? "" : event.contentPreview();
+        String preview = safeUtils.safe(() -> event.contentPreview(), "");
         String content = event.isReply()
                 ? "@" + event.actorUsername() + " đã phản hồi bình luận của bạn: " + preview
                 : "@" + event.actorUsername() + " đã bình luận bài viết của bạn: " + preview;

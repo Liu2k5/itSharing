@@ -1,5 +1,6 @@
 package com.exe.itsharing.service.notification;
 
+import com.exe.itsharing.util.SafeUtils;
 import java.security.Principal;
 import java.time.LocalDateTime;
 import java.util.List;
@@ -19,6 +20,7 @@ import lombok.RequiredArgsConstructor;
 @Service
 @RequiredArgsConstructor
 public class AdminNotificationService {
+    private final SafeUtils safeUtils;
     private final AdminNotificationRepository adminNotificationRepository;
     private final UserRepository userRepository;
     private final ValidationUtils validationUtils;
@@ -54,12 +56,15 @@ public class AdminNotificationService {
     }
 
     private AdminNotificationDto toDto(AdminNotification entity) {
+        if (entity == null) {
+            return null;
+        }
         return AdminNotificationDto.builder()
                 .id(entity.getId())
                 .title(entity.getTitle())
                 .content(entity.getContent())
                 .link(entity.getLink())
-                .createdByUsername(entity.getCreatedBy() == null ? null : entity.getCreatedBy().getUsername())
+                .createdByUsername(safeUtils.safe(() -> entity.getCreatedBy().getUsername()))
                 .createdAt(entity.getCreatedAt())
                 .build();
     }

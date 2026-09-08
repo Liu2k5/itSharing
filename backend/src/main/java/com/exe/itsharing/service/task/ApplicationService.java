@@ -219,8 +219,27 @@ public class ApplicationService implements DtoMapping<Application, ApplicationDt
             applicationRepository.save(application);
 
             if (yesOrNo) {
-                Long fluctuatingAmount = application.getPrice() - tradePost.getPrice();
-                userService.adjustKeptBudget(principal.getName(), fluctuatingAmount);
+                // Chốt giá của giao dịch theo đơn ứng tuyển được duyệt (giá mới)
+                Long oldPrice = safeUtils.safe(() -> applicationTrade.getPrice(), 0L);
+                if (oldPrice == null) {
+                    oldPrice = safeUtils.safe(() -> tradePost.getPrice(), 0L);
+                }
+                Long newPrice = safeUtils.safe(() -> application.getPrice(), 0L);
+                if (oldPrice == null || !oldPrice.equals(newPrice)) {
+                    applicationTrade.setPrice(newPrice);
+                    tradeRepository.save(applicationTrade);
+                }
+                // Bên ký quỹ (fromUser của giao dịch) giữ/trả thêm theo chênh lệch giá chốt
+                var escrowUser = applicationTrade.getFromUser();
+                long diff = (safeUtils.orGet(newPrice, 0L)) - (safeUtils.orGet(oldPrice, 0L));
+                if (escrowUser != null && diff != 0) {
+                    if (diff > 0) {
+                        userService.keepBudget(escrowUser.getUsername(), diff, "Chốt giá giao dịch" + " cho bài đăng: " + tradePost.getTitle());
+                    } else {
+                        userService.releaseKeptBudget(escrowUser.getUsername(), -diff);
+                        userService.addBudget(escrowUser.getUsername(), -diff, "Chốt giá giao dịch" + " cho bài đăng: " + tradePost.getTitle());
+                    }
+                }
             }
 
             tradeService.updateTradeBusinessStep(

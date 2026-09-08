@@ -12,8 +12,10 @@ const tradePostsApi = {
    * GET /api/trade-post/{postTypeCode}/{typeCode}
    * Lấy danh sách bài đăng theo loại
    */
-  getByType(postTypeCode, typeCode, page = 0, size = 12) {
-    return apiClient.get(`/trade-post/${postTypeCode}/${typeCode}`, { params: { page, size } });
+  getByType(postTypeCode, typeCode, page = 0, size = 12, q = '') {
+    const params = { page, size };
+    if (q) params.q = q;
+    return apiClient.get(`/trade-post/${postTypeCode}/${typeCode}`, { params });
   },
 
   /**

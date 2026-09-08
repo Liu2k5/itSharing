@@ -424,7 +424,7 @@ public class UserService implements UserDetailsService, DtoMapping<User, UserDto
     }
 
     @Transactional
-    public User addBudget(String username, Long amount) {
+    public User addBudget(String username, Long amount, String reason) {
         User user = validationUtils.checkExists(
                 username, userRepository, "Không tìm thấy người dùng: " + username);
         if (amount <= 0) {
@@ -435,14 +435,14 @@ public class UserService implements UserDetailsService, DtoMapping<User, UserDto
         budgetHistoryRepository.save(BudgetHistory.builder()
                 .user(user)
                 .amount(amount)
-                .reason("Nhận điểm budget")
+                .reason(reason)
                 .createdAt(LocalDateTime.now())
                 .build());
         return saved;
     }
 
     @Transactional
-    public User keepBudget(String username, Long amount) {
+    public User keepBudget(String username, Long amount, String reason) {
         User user = validationUtils.checkExists(
                 username, userRepository, "Không tìm thấy người dùng: " + username);
         if (amount <= 0) {
@@ -457,26 +457,10 @@ public class UserService implements UserDetailsService, DtoMapping<User, UserDto
         budgetHistoryRepository.save(BudgetHistory.builder()
                 .user(user)
                 .amount(-amount)
-                .reason("Ký quỹ (tạm giữ)")
+                .reason(reason)
                 .createdAt(LocalDateTime.now())
                 .build());
         return saved;
-    }
-
-    @Transactional
-    public User adjustKeptBudget(String username, Long amount) {
-        User user = validationUtils.checkExists(
-                username, userRepository, "Không tìm thấy người dùng: " + username);
-        if (amount != 0) {
-            Long newBudget = user.getKeptBudget() + amount;
-            Long newKeptBudget = user.getKeptBudget() - amount;
-            if (newBudget < 0 || newKeptBudget < 0) {
-                throw new RuntimeException("Ngân sách cần điều chỉnh vượt quá số lượng ngân sách đang giữ");
-            }
-            user.setBudget(newBudget);
-            user.setKeptBudget(newKeptBudget);
-        }
-        return userRepository.save(user);
     }
 
     @Transactional
@@ -491,5 +475,23 @@ public class UserService implements UserDetailsService, DtoMapping<User, UserDto
         }
         user.setKeptBudget(user.getKeptBudget() - amount);
         return userRepository.save(user);
+    }
+
+    @Transactional
+    public User transferKeptBudget(String fromUsername, String toUsername, Long amount) {
+        User fromUser = validationUtils.checkExists(
+                fromUsername, userRepository, "Không tìm thấy người dùng: " + fromUsername);
+        User toUser = validationUtils.checkExists(
+                toUsername, userRepository, "Không tìm thấy người dùng: " + toUsername);
+        if (amount <= 0) {
+            throw new RuntimeException("Ngân sách cần chuyển phải lớn hơn 0");
+        }
+        if (fromUser.getKeptBudget() < amount) {
+            throw new RuntimeException("Ngân sách cần chuyển vượt quá số lượng ngân sách đang giữ");
+        }
+        releaseKeptBudget(fromUsername, amount);
+        addBudget(toUsername, amount, "Nhận ngân sách" + " từ " + fromUsername);
+        userRepository.save(fromUser);
+        return userRepository.save(toUser);
     }
 }

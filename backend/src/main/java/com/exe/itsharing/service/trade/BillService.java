@@ -104,12 +104,19 @@ public class BillService implements DtoMapping<Bill, BillDto> {
                             .fromUser(from)
                             .toUser(to)
                             .businessStep(TradeBusinessStep.COMPLETION)
+                            .price(post.getPrice())
                             .build()));
+
+            // Đảm bảo trade có giá (các trade cũ có thể chưa được gán price)
+            if (trade.getPrice() == null) {
+                trade.setPrice(post.getPrice());
+                tradeRepository.save(trade);
+            }
 
             Bill bill = billRepository.save(Bill.builder()
                     .trade(trade)
                     .tradePostTitle(post.getTitle())
-                    .amount(post.getPrice())
+                    .amount(trade.getPrice())
                     .createdAt(LocalDateTime.now().minusDays(3L - i))
                     .build());
 

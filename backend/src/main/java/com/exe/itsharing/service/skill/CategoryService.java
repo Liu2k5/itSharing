@@ -22,6 +22,9 @@ public class CategoryService implements DtoMapping<Category, CategoryDto> {
     @Override
     @Transactional
     public CategoryDto toDto(Category entity) {
+        if (entity == null) {
+            return null;
+        }
         return CategoryDto.builder()
                 .id(entity.getId())
                 .name(entity.getName())

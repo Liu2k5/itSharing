@@ -31,8 +31,8 @@ public class ForumPostController {
     private final ForumPostService forumPostService;
 
     @GetMapping
-    public List<ForumPostDto> getAll() {
-        return forumPostService.findAll();
+    public List<ForumPostDto> getAll(@RequestParam(required = false) String q) {
+        return forumPostService.findAll(q);
     }
 
     @GetMapping("/{id}")

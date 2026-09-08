@@ -177,7 +177,7 @@ public class EvidenceService implements DtoMapping<Evidence, EvidenceDto> {
 
     public EvidenceDto findDto(Long tradeId, Principal principal) {
         validationUtils.checkPrincipal(principal);
-        return findByTradeId(tradeId, principal) != null ? toDto(findByTradeId(tradeId, principal)) : null;
+        return toDto(findByTradeId(tradeId, principal));
     }
 
     public Evidence findByTradeId(Long tradeId) {

@@ -90,7 +90,7 @@ public class TradePostService implements DtoMapping<TradePost, TradePostDto> {
 
         List<Skill> skills = entity.getSkill();
 
-        ResourceDto resourceDto = entity.getResource() == null ? null : resourceService.toDto(entity.getResource());
+        ResourceDto resourceDto = resourceService.toDto(entity.getResource());
         return TradePostDto.builder()
                 .id(entity.getId())
                 .postType(safeUtils.safe(() -> entity.getPostType()))
@@ -555,7 +555,7 @@ public class TradePostService implements DtoMapping<TradePost, TradePostDto> {
         // Phát sự kiện để listener thông báo cho tác giả bài đăng
         applicationEventPublisher.publishEvent(new TradePostModeratedEvent(
                 post.getId(),
-                post.getUser() == null ? null : post.getUser().getUsername(),
+                safeUtils.safe(() -> post.getUser().getUsername()),
                 post.getTitle(),
                 true));
         return saved;
@@ -572,7 +572,7 @@ public class TradePostService implements DtoMapping<TradePost, TradePostDto> {
         // Phát sự kiện để listener thông báo cho tác giả bài đăng
         applicationEventPublisher.publishEvent(new TradePostModeratedEvent(
                 post.getId(),
-                post.getUser() == null ? null : post.getUser().getUsername(),
+                safeUtils.safe(() -> post.getUser().getUsername()),
                 post.getTitle(),
                 false));
         return saved;
@@ -580,9 +580,14 @@ public class TradePostService implements DtoMapping<TradePost, TradePostDto> {
 
     @Transactional
     public Page<TradePostDto> findByPostType_CodeAndType_Code(
-            String postTypeCode, String typeCode, Pageable pageable, Principal principal) {
+            String postTypeCode, String typeCode, String q, Pageable pageable, Principal principal) {
         TradePostType postType = TradePostType.valueOf(postTypeCode.toUpperCase());
         TradeType type = TradeType.valueOf(typeCode.toUpperCase());
+        // Có từ khóa → tìm kiếm theo tên/nội dung (chỉ bài đã duyệt)
+        if (q != null && !q.isBlank()) {
+            return tradePostRepository.searchByPostTypeAndType(postType, type, q.trim(), pageable)
+                    .map(this::toDto);
+        }
         if (principal == null) {
             return tradePostRepository.findByPostTypeAndTypeAndApprovedTrue(postType, type, pageable)
                     .map(this::toDto);
@@ -766,8 +771,6 @@ public class TradePostService implements DtoMapping<TradePost, TradePostDto> {
         }
         
         try {
-            Long amount = tradePost.getPrice();
-
             // chu bai viet va nguoi quan li / quan tri vien khong can kiem tra
             if (!(fromUsername.equals(toUsername) || validationUtils.isAdminOrModerator(principal.getName()))) {
                 Trade trade = tradeRepository.findByTradePost_IdAndFromUser_UsernameAndToUser_Username(tradePostId, fromUsername, toUsername)
@@ -783,10 +786,11 @@ public class TradePostService implements DtoMapping<TradePost, TradePostDto> {
     
                     if (trade.getBusinessStep() != TradeBusinessStep.COMPLETION) {
                         trade.setBusinessStep(TradeBusinessStep.COMPLETION);
-                        // Giải ngân: giải phóng ký quỹ của fromUser + trả tiền cho toUser
+                        // Giải ngân theo giá đã chốt trên Trade (fallback về giá bài đăng)
+                        Long amount = trade.getPrice() != null ? trade.getPrice() : tradePost.getPrice();
+                        // Giải phóng ký quỹ của fromUser + trả tiền cho toUser
                         if (amount != null && amount > 0 && !fromUsername.equals(toUsername)) {
-                            userService.releaseKeptBudget(fromUsername, amount);
-                            userService.addBudget(toUsername, amount);
+                            userService.transferKeptBudget(fromUsername, toUsername, amount);
                         }
                         tradeRepository.save(trade);
                     }

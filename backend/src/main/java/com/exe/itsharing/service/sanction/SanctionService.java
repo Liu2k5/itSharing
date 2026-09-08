@@ -19,6 +19,7 @@ import com.exe.itsharing.enums.entity.SanctionType;
 import com.exe.itsharing.event.sanction.SanctionChangedEvent;
 import com.exe.itsharing.repository.sanction.SanctionRepository;
 import com.exe.itsharing.repository.user.UserRepository;
+import com.exe.itsharing.util.SafeUtils;
 import com.exe.itsharing.util.ValidationUtils;
 
 import jakarta.transaction.Transactional;
@@ -34,6 +35,7 @@ public class SanctionService {
     private final UserRepository userRepository;
     private final ValidationUtils validationUtils;
     private final ApplicationEventPublisher applicationEventPublisher;
+    private final SafeUtils safeUtils;
 
     public SanctionDto toDto(Sanction s) {
         if (s == null) {
@@ -41,11 +43,11 @@ public class SanctionService {
         }
         return SanctionDto.builder()
                 .id(s.getId())
-                .username(s.getUser() == null ? null : s.getUser().getUsername())
+                .username(safeUtils.safe(() -> s.getUser().getUsername()))
                 .type(s.getType())
                 .status(s.getStatus())
                 .reason(s.getReason())
-                .createdByUsername(s.getCreatedBy() == null ? null : s.getCreatedBy().getUsername())
+                .createdByUsername(safeUtils.safe(() -> s.getCreatedBy().getUsername()))
                 .createdAt(s.getCreatedAt())
                 .expiresAt(s.getExpiresAt())
                 .build();

@@ -4,6 +4,7 @@ import React, { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import AppShell, { useAppShell } from '../AppShell';
 import ReportButton from '../report/ReportDialog';
+import SearchBox from '../SearchBox';
 
 export default function ForumPage() {
   return (
@@ -25,6 +26,7 @@ function ForumContent() {
   const [selectedCategoryIds, setSelectedCategoryIds] = useState([]);
   const [files, setFiles] = useState([]);
   const [uploading, setUploading] = useState(false);
+  const [search, setSearch] = useState('');
 
   const fetchPosts = () => {
     setLoading(true);
@@ -82,6 +84,13 @@ function ForumContent() {
     }
   };
 
+  const term = search.trim().toLowerCase();
+  const visiblePosts = term
+    ? posts.filter(p =>
+        (p.title || '').toLowerCase().includes(term) ||
+        (p.content || '').toLowerCase().includes(term))
+    : posts;
+
   return (
     <div className="forum-view fade-in" style={{ padding: '30px' }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '24px' }}>
@@ -91,6 +100,10 @@ function ForumContent() {
             {showForm ? 'Đóng' : '➕ Bài viết mới'}
           </button>
         )}
+      </div>
+
+      <div style={{ marginBottom: '18px', maxWidth: 560 }}>
+        <SearchBox value={search} onChange={setSearch} placeholder="Tìm bài viết diễn đàn..." />
       </div>
 
       {showForm && (
@@ -147,11 +160,11 @@ function ForumContent() {
 
       {loading ? (
         <div style={{ textAlign: 'center', padding: '40px', color: 'var(--text-muted)' }}>Đang tải...</div>
-      ) : posts.length === 0 ? (
-        <div style={{ textAlign: 'center', padding: '60px', color: 'var(--text-muted)' }}>Chưa có bài viết nào.</div>
+      ) : visiblePosts.length === 0 ? (
+        <div style={{ textAlign: 'center', padding: '60px', color: 'var(--text-muted)' }}>{search.trim() ? 'Không tìm thấy bài viết phù hợp.' : 'Chưa có bài viết nào.'}</div>
       ) : (
         <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-          {posts.map(post => (
+          {visiblePosts.map(post => (
             <div key={post.id} className="glass-panel" style={{ padding: '20px' }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
                 <div style={{ flex: 1, cursor: 'pointer' }} onClick={() => router.push(`/forum/${post.id}`)}>

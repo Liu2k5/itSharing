@@ -63,12 +63,14 @@ public class TradePostController {
             @PathVariable String postTypeCode,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "12") int size,
+            @RequestParam(required = false) String q,
             Principal principal) {
         int safePage = Math.max(page, 0);
         int safeSize = Math.min(Math.max(size, 1), 50);
         return tradePostService.findByPostType_CodeAndType_Code(
                 postTypeCode,
                 typeCode,
+                q,
                 PageRequest.of(safePage, safeSize, Sort.by(Sort.Direction.DESC, "createdAt")),
                 principal);
     }
@@ -92,7 +94,7 @@ public class TradePostController {
     }
 
     @PostMapping
-    public TradePostDto Post(@RequestBody TradePostDto tradePostDto, Principal principal) {
+    public TradePostDto createTradePost(@RequestBody TradePostDto tradePostDto, Principal principal) {
         return tradePostService.create(tradePostDto, principal);
     }
 

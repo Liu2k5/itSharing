@@ -39,6 +39,8 @@ public class Trade implements Serializable {
     @JoinColumn(name = "to_username")
     private User toUser;
 
+    private Long price;
+
     @ManyToOne
     @JoinColumn(name = "trade_post_id")
     private TradePost tradePost;

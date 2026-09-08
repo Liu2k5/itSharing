@@ -5,7 +5,8 @@ import { tradePostsApi } from '../../src/api';
 
 const PAGE_SIZE = 12;
 
-export function useTradePostPagination(postType, tradeType) {
+export function useTradePostPagination(postType, tradeType, opts = {}) {
+  const { q = '' } = opts;
   const [items, setItems] = useState([]);
   const [page, setPage] = useState(0);
   const [hasMore, setHasMore] = useState(true);
@@ -14,7 +15,7 @@ export function useTradePostPagination(postType, tradeType) {
   const fetchPage = useCallback(async (pageNumber, replace = false) => {
     setLoading(true);
     try {
-      const response = await tradePostsApi.getByType(postType, tradeType, pageNumber, PAGE_SIZE);
+      const response = await tradePostsApi.getByType(postType, tradeType, pageNumber, PAGE_SIZE, q);
       const pageData = response.data || {};
       const nextItems = pageData.content || [];
       setItems(previous => replace ? nextItems : [...previous, ...nextItems]);
@@ -23,7 +24,7 @@ export function useTradePostPagination(postType, tradeType) {
     } finally {
       setLoading(false);
     }
-  }, [postType, tradeType]);
+  }, [postType, tradeType, q]);
 
   useEffect(() => {
     // Initial data is synchronized with the API when the category changes.

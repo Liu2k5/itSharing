@@ -79,4 +79,27 @@ public interface TradePostRepository extends JpaRepository<TradePost, Long> {
             """)
     long countActiveByType(@Param("type") TradeType type);
 
+    /** Tìm kiếm bài đăng đã duyệt theo loại & từ khóa (title hoặc content). */
+    @Query(value = """
+            SELECT post
+            FROM TradePost post
+            WHERE post.postType = :postType
+                AND post.type = :type
+                AND post.approved = true
+                AND (LOWER(post.title) LIKE LOWER(CONCAT('%', :q, '%'))
+                    OR LOWER(post.content) LIKE LOWER(CONCAT('%', :q, '%')))
+            ORDER BY post.createdAt DESC, post.id DESC
+            """,
+            countQuery = """
+            SELECT COUNT(post)
+            FROM TradePost post
+            WHERE post.postType = :postType
+                AND post.type = :type
+                AND post.approved = true
+                AND (LOWER(post.title) LIKE LOWER(CONCAT('%', :q, '%'))
+                    OR LOWER(post.content) LIKE LOWER(CONCAT('%', :q, '%')))
+            """)
+    Page<TradePost> searchByPostTypeAndType(
+            TradePostType postType, TradeType type, @Param("q") String q, Pageable pageable);
+
 }

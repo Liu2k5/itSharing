@@ -4,6 +4,7 @@ import React, { useState } from 'react';
 import AppShell, { useAppShell } from '../../AppShell';
 import TradePostForm from '../TradePostForm';
 import MyPosts from '../MyPosts';
+import SearchBox, { useDebounced } from '../../SearchBox';
 import TradePostActions from '../TradePostActions';
 import RelatedProject from '../RelatedProject';
 import { TradePostLoadMore, useTradePostPagination } from '../TradePostPagination';
@@ -24,13 +25,15 @@ function SupportInner() {
 
 function SupportView({ currentUser, addNotification, loadingUser }) {
   const [activeSubTab, setActiveSubTab] = useState('requests'); // requests, Offers
+  const [keyword, setKeyword] = useState('');
+  const searchQuery = useDebounced(keyword, 350);
   const [showRequestForm, setShowRequestForm] = useState(false);
   const [showOfferForm, setShowOfferForm] = useState(false);
   const limitedContentLength = 100; // Limit content preview length
 
 
-  const supportRequestsState = useTradePostPagination('request', 'support');
-  const supportOffersState = useTradePostPagination('offer', 'support');
+  const supportRequestsState = useTradePostPagination('request', 'support', { q: searchQuery });
+  const supportOffersState = useTradePostPagination('offer', 'support', { q: searchQuery });
   const supportRequests = supportRequestsState.items;
   const supportOffers = supportOffersState.items;
   const handleFetchRequests = supportRequestsState.refresh;
@@ -150,6 +153,10 @@ function SupportView({ currentUser, addNotification, loadingUser }) {
         >
           Bài của tôi
         </button>
+      </div>
+
+      <div style={{ marginBottom: '18px', maxWidth: 560 }}>
+        <SearchBox value={keyword} onChange={setKeyword} placeholder="Tìm bài hỗ trợ..." />
       </div>
 
       {/* Grid rendering */}

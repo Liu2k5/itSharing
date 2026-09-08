@@ -4,6 +4,7 @@ import React, { useState } from 'react';
 import AppShell, { useAppShell } from '../../AppShell';
 import TradePostForm from '../TradePostForm';
 import MyPosts from '../MyPosts';
+import SearchBox, { useDebounced } from '../../SearchBox';
 import TradePostActions from '../TradePostActions';
 import RelatedProject from '../RelatedProject';
 import { TradePostLoadMore, useTradePostPagination } from '../TradePostPagination';
@@ -24,12 +25,14 @@ function SurveyInner() {
 
 function SurveyView({ currentUser, addNotification, loadingUser }) {
   const [activeSubTab, setActiveSubTab] = useState('requests'); // requests, Offers
+  const [keyword, setKeyword] = useState('');
+  const searchQuery = useDebounced(keyword, 350);
   const [showRequestForm, setShowRequestForm] = useState(false);
   const [showOfferForm, setShowOfferForm] = useState(false);
   const limitedContentLength = 100; // Limit content preview length
 
-  const surveyRequestsState = useTradePostPagination('request', 'survey');
-  const surveyOffersState = useTradePostPagination('offer', 'survey');
+  const surveyRequestsState = useTradePostPagination('request', 'survey', { q: searchQuery });
+  const surveyOffersState = useTradePostPagination('offer', 'survey', { q: searchQuery });
   const surveyRequests = surveyRequestsState.items;
   const surveyOffers = surveyOffersState.items;
   const [completedSurveyIds] = useState(() => {
@@ -158,6 +161,10 @@ function SurveyView({ currentUser, addNotification, loadingUser }) {
         >
           Bài của tôi
         </button>
+      </div>
+
+      <div style={{ marginBottom: '18px', maxWidth: 560 }}>
+        <SearchBox value={keyword} onChange={setKeyword} placeholder="Tìm bài khảo sát..." />
       </div>
 
       {/* Sub-tab view render */}

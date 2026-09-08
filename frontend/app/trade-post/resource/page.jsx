@@ -5,6 +5,7 @@ import AppShell, { useAppShell } from '../../AppShell';
 import { tradePostsApi } from '../../../src/api';
 import TradePostForm from '../TradePostForm';
 import MyPosts from '../MyPosts';
+import SearchBox, { useDebounced } from '../../SearchBox';
 import TradePostContactButton from '../TradePostContactButton';
 import TradePostActions from '../TradePostActions';
 import RelatedProject from '../RelatedProject';
@@ -26,13 +27,15 @@ function ResourceInner() {
 
 function ResourceView({ currentUser, addNotification, loadingUser }) {
   const [activeSubTab, setActiveSubTab] = useState('requests'); // requests, Offers
+  const [keyword, setKeyword] = useState('');
+  const searchQuery = useDebounced(keyword, 350);
   const [showUploadForm, setShowUploadForm] = useState(false);
   const [showRequestForm, setShowRequestForm] = useState(false);
   const limitedContentLength = 100; // Limit content preview length
 
 
-  const resourceRequestsState = useTradePostPagination('request', 'resource');
-  const resourceOffersState = useTradePostPagination('offer', 'resource');
+  const resourceRequestsState = useTradePostPagination('request', 'resource', { q: searchQuery });
+  const resourceOffersState = useTradePostPagination('offer', 'resource', { q: searchQuery });
   const resourceRequests = resourceRequestsState.items;
   const resourceOffers = resourceOffersState.items;
 
@@ -227,6 +230,10 @@ function ResourceView({ currentUser, addNotification, loadingUser }) {
         >
           Bài của tôi
         </button>
+      </div>
+
+      <div style={{ marginBottom: '18px', maxWidth: 560 }}>
+        <SearchBox value={keyword} onChange={setKeyword} placeholder="Tìm tài nguyên..." />
       </div>
 
       {/* Grid rendering based on active sub tab */}

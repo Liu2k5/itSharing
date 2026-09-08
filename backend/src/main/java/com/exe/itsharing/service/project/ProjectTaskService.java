@@ -25,6 +25,7 @@ import com.exe.itsharing.repository.project.ProjectRepository;
 import com.exe.itsharing.repository.project.ProjectTaskRepository;
 import com.exe.itsharing.repository.trade.TradePostRepository;
 import com.exe.itsharing.repository.user.UserRepository;
+import com.exe.itsharing.util.SafeUtils;
 import com.exe.itsharing.util.ValidationUtils;
 
 import jakarta.transaction.Transactional;
@@ -42,6 +43,7 @@ public class ProjectTaskService implements DtoMapping<ProjectTask, ProjectTaskDt
     private final TradePostRepository tradePostRepository;
     private final ValidationUtils validationUtils;
     private final ApplicationEventPublisher applicationEventPublisher;
+    private final SafeUtils safeUtils;
 
     @Override
     @Transactional
@@ -51,8 +53,8 @@ public class ProjectTaskService implements DtoMapping<ProjectTask, ProjectTaskDt
         }
         return ProjectTaskDto.builder()
                 .id(entity.getId())
-                .projectId(entity.getProject() != null ? entity.getProject().getId() : null)
-                .assigneeUsername(entity.getAssignee() != null ? entity.getAssignee().getUsername() : null)
+                .projectId(safeUtils.safe(() -> entity.getProject().getId()))
+                .assigneeUsername(safeUtils.safe(() -> entity.getAssignee().getUsername()))
                 .title(entity.getTitle())
                 .description(entity.getDescription())
                 .stage(entity.getStage())
@@ -60,9 +62,9 @@ public class ProjectTaskService implements DtoMapping<ProjectTask, ProjectTaskDt
                 .startDate(entity.getStartDate())
                 .endDate(entity.getEndDate())
                 .completedDate(entity.getCompletedDate())
-                .projectName(entity.getProject() != null ? entity.getProject().getName() : null)
-                .statusString(entity.getStatus() != null ? entity.getStatus().name() : null)
-                .stageString(entity.getStage() != null ? entity.getStage().name() : null)
+                .projectName(safeUtils.safe(() -> entity.getProject().getName()))
+                .statusString(safeUtils.safe(() -> entity.getStatus().name()))
+                .stageString(safeUtils.safe(() -> entity.getStage().name()))
                 .build();
     }
 
@@ -258,11 +260,11 @@ public class ProjectTaskService implements DtoMapping<ProjectTask, ProjectTaskDt
 
         // Phát sự kiện để listener thông báo cho chủ dự án khi người được giao cập nhật trạng thái
         applicationEventPublisher.publishEvent(new ProjectTaskStatusChangedEvent(
-                task.getProject() == null ? null : task.getProject().getId(),
+                safeUtils.safe(() -> task.getProject().getId()),
                 task.getId(),
                 principal.getName(),
                 task.getTitle(),
-                task.getProject() == null ? "" : task.getProject().getName(),
+                safeUtils.safe(() -> task.getProject().getName(), ""),
                 newStatus));
         return toDtoWithTradePost(task);
     }
@@ -339,12 +341,12 @@ public class ProjectTaskService implements DtoMapping<ProjectTask, ProjectTaskDt
                     && !newAssignee.getUsername().equals(principal.getName())
                     && (oldAssignee == null || !oldAssignee.getUsername().equals(newAssignee.getUsername()))) {
                 applicationEventPublisher.publishEvent(new ProjectTaskAssignedEvent(
-                        task.getProject() == null ? null : task.getProject().getId(),
+                        safeUtils.safe(() -> task.getProject().getId()),
                         task.getId(),
                         newAssignee.getUsername(),
                         principal.getName(),
                         task.getTitle(),
-                        task.getProject() == null ? "" : task.getProject().getName()));
+                        safeUtils.safe(() -> task.getProject().getName(), "")));
             }
             return saved;
         }

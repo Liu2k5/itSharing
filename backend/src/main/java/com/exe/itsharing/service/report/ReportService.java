@@ -25,6 +25,7 @@ import com.exe.itsharing.repository.report.ReportRepository;
 import com.exe.itsharing.repository.trade.TradePostRepository;
 import com.exe.itsharing.repository.trade.TradeRepository;
 import com.exe.itsharing.repository.user.UserRepository;
+import com.exe.itsharing.util.SafeUtils;
 import com.exe.itsharing.util.ValidationUtils;
 
 import jakarta.transaction.Transactional;
@@ -44,6 +45,7 @@ public class ReportService {
     private final CommentRepository commentRepository;
     private final ValidationUtils validationUtils;
     private final ApplicationEventPublisher applicationEventPublisher;
+    private final SafeUtils safeUtils;
 
     public ReportDto toDto(Report report) {
         if (report == null) {
@@ -51,7 +53,7 @@ public class ReportService {
         }
         return ReportDto.builder()
                 .id(report.getId())
-                .reporterUsername(report.getReporter() == null ? null : report.getReporter().getUsername())
+                .reporterUsername(safeUtils.safe(() -> report.getReporter().getUsername()))
                 .contentType(report.getContentType())
                 .contentId(report.getContentId())
                 .contentSnapshot(report.getContentSnapshot())
@@ -60,7 +62,7 @@ public class ReportService {
                 .reason(report.getReason())
                 .note(report.getNote())
                 .status(report.getStatus())
-                .handledByUsername(report.getHandledBy() == null ? null : report.getHandledBy().getUsername())
+                .handledByUsername(safeUtils.safe(() -> report.getHandledBy().getUsername()))
                 .createdAt(report.getCreatedAt())
                 .resolvedAt(report.getResolvedAt())
                 .build();
@@ -160,47 +162,47 @@ public class ReportService {
             case TRADE -> {
                 Trade trade = validationUtils.checkExists(
                         contentId, tradeRepository, "Không tìm thấy giao dịch cần báo cáo");
-                String from = trade.getFromUser() == null ? null : trade.getFromUser().getUsername();
-                String to = trade.getToUser() == null ? null : trade.getToUser().getUsername();
+                String from = safeUtils.safe(() -> trade.getFromUser().getUsername());
+                String to = safeUtils.safe(() -> trade.getToUser().getUsername());
                 // Người vi phạm = bên còn lại của giao dịch (không phải người gửi báo cáo)
                 String target = (from != null && from.equals(reporterUsername)) ? to : from;
-                String postTitle = trade.getTradePost() == null ? null : trade.getTradePost().getTitle();
+                String postTitle = safeUtils.safe(() -> trade.getTradePost().getTitle());
                 String snapshot = "Giao dịch #" + contentId
                         + (postTitle == null || postTitle.isBlank() ? "" : " — " + postTitle);
                 yield new ContentRef(snapshot,
-                        "/trade-post/detail?id=" + (trade.getTradePost() == null ? null : trade.getTradePost().getId()),
+                        "/trade-post/detail?id=" + (safeUtils.safe(() -> trade.getTradePost().getId())),
                         target);
             }
             case TRADE_POST -> {
                 TradePost tp = validationUtils.checkExists(
                         contentId, tradePostRepository, "Không tìm thấy bài đăng cần báo cáo");
-                String title = tp.getTitle() == null ? "" : tp.getTitle();
-                String body = tp.getContent() == null ? "" : tp.getContent();
+                String title = safeUtils.orGet(tp.getTitle(), "");
+                String body = safeUtils.orGet(tp.getContent(), "");
                 yield new ContentRef(join(title, body),
-                        "/trade-post/detail?id=" + tp.getId(),
-                        tp.getUser() == null ? null : tp.getUser().getUsername());
+                        "/trade-post/detail?id=" + (safeUtils.safe(() -> tp.getId())),
+                        safeUtils.safe(() -> tp.getUser().getUsername()));
             }
             case MESSAGE -> {
                 Message msg = validationUtils.checkExists(
                         contentId, messageRepository, "Không tìm thấy tin nhắn cần báo cáo");
                 yield new ContentRef(msg.getContent(),
-                        "/conversation?id=" + (msg.getConversation() == null ? null : msg.getConversation().getId()),
-                        msg.getUser() == null ? null : msg.getUser().getUsername());
+                        "/conversation?id=" + (safeUtils.safe(() -> msg.getConversation().getId())),
+                        safeUtils.safe(() -> msg.getUser().getUsername()));
             }
             case FORUM_POST -> {
                 ForumPost fp = validationUtils.checkExists(
                         contentId, forumPostRepository, "Không tìm thấy bài viết diễn đàn cần báo cáo");
-                String title = fp.getTitle() == null ? "" : fp.getTitle();
-                String body = fp.getContent() == null ? "" : fp.getContent();
-                yield new ContentRef(join(title, body), "/forum/" + fp.getId(),
-                        fp.getAuthor() == null ? null : fp.getAuthor().getUsername());
+                String title = safeUtils.orGet(fp.getTitle(), "");
+                String body = safeUtils.orGet(fp.getContent(), "");
+                yield new ContentRef(join(title, body), "/forum/" + (safeUtils.safe(() -> fp.getId())),
+                        safeUtils.safe(() -> fp.getAuthor().getUsername()));
             }
             case COMMENT -> {
                 Comment cm = validationUtils.checkExists(
                         contentId, commentRepository, "Không tìm thấy bình luận cần báo cáo");
-                Long postId = cm.getPost() == null ? null : cm.getPost().getId();
-                yield new ContentRef(cm.getContent(), postId == null ? "/forum" : "/forum/" + postId,
-                        cm.getUser() == null ? null : cm.getUser().getUsername());
+                Long postId = safeUtils.safe(() -> cm.getPost().getId());
+                yield new ContentRef(cm.getContent(), "/forum" + safeUtils.orGet(postId, ""),
+                        safeUtils.safe(() -> cm.getUser().getUsername()));
             }
         };
     }

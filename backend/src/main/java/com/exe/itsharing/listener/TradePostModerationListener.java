@@ -7,6 +7,7 @@ import org.springframework.transaction.event.TransactionalEventListener;
 import com.exe.itsharing.enums.NotificationUrl;
 import com.exe.itsharing.event.trade.TradePostModeratedEvent;
 import com.exe.itsharing.service.notification.NotificationService;
+import com.exe.itsharing.util.SafeUtils;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -19,7 +20,7 @@ import lombok.extern.slf4j.Slf4j;
 @RequiredArgsConstructor
 @Slf4j
 public class TradePostModerationListener {
-
+    private final SafeUtils safeUtils;
     private final NotificationService notificationService;
 
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
@@ -30,7 +31,7 @@ public class TradePostModerationListener {
         String content = event.approved()
                 ? "Bài đăng của bạn đã được duyệt và hiển thị công khai."
                 : "Bài đăng của bạn đã bị từ chối và không hiển thị công khai.";
-        String title = event.postTitle() == null ? "" : event.postTitle();
+        String title =  safeUtils.orGet(event.postTitle(), "");
         if (!title.isBlank()) {
             content += " (\"" + title + "\")";
         }
@@ -39,7 +40,7 @@ public class TradePostModerationListener {
                     event.authorUsername(),
                     content,
                     NotificationUrl.TRADE_POST.getPath(),
-                    String.valueOf(event.postId()));
+                    safeUtils.safe(() -> String.valueOf(event.postId()), null));
             log.info("Đã tạo notification cho {} sau khi {} bài đăng #{}",
                     event.authorUsername(), event.approved() ? "duyệt" : "từ chối", event.postId());
         } catch (Exception ex) {
