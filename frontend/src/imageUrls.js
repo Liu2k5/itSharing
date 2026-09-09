@@ -15,9 +15,9 @@ export const bannerUrl = (username) =>
 export const resourceDownloadUrl = (resource) =>
   resource?.id ? `/api/resource/${resource.id}/download` : null;
 
-export const PLACEHOLDER_AVATAR = 'https://via.placeholder.com/120';
-export const PLACEHOLDER_BANNER = 'https://via.placeholder.com/800x200';
-export const PLACEHOLDER_SMALL_AVATAR = 'https://via.placeholder.com/40';
+export const PLACEHOLDER_AVATAR = null;
+export const PLACEHOLDER_BANNER = null;
+export const PLACEHOLDER_SMALL_AVATAR = null;
 
 /** Render img src cho avatar, tự fallback về placeholder nếu chưa có ảnh */
 export const avatarSrc = (username, hasAvatar = true) =>

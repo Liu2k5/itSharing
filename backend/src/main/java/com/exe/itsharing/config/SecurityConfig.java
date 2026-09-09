@@ -23,7 +23,8 @@ public class SecurityConfig {
         Urls.LOGIN + "/**", 
         Urls.API + Urls.LOGIN + "/**", 
         Urls.API + Urls.AUTH + "/**",
-        Urls.API + Urls.VIETQR + "/**",
+        Urls.API + Urls.PAYOS + "/**",
+        Urls.API + Urls.PAYOS_WEBHOOK + "/**",
         Urls.API + Urls.BANK + "/**",
     };
 

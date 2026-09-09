@@ -13,8 +13,6 @@ import com.exe.itsharing.entity.user.User;
 import com.exe.itsharing.enums.PaymentStatus;
 import com.exe.itsharing.interfaces.DtoMapping;
 import com.exe.itsharing.repository.payment.PaymentRepository;
-import com.exe.itsharing.repository.trade.TradeRepository;
-import com.exe.itsharing.repository.user.UserRepository;
 import com.exe.itsharing.service.bank.BankService;
 
 import jakarta.transaction.Transactional;
@@ -23,16 +21,17 @@ import lombok.extern.slf4j.Slf4j;
 
 /**
  * Quản lý thanh toán (Payment) của một giao dịch.
- * - Khi giao dịch hoàn thành (COMPLETION): tạo Payment PENDING, sinh QR cho tài khoản người nhận.
- * - Callback biến động số dư từ VietQR (hoặc cập nhật thủ công) sẽ đưa Payment về PAID.
+ * - Khi giao dịch hoàn thành (COMPLETION): tạo Payment PENDING kèm mã QR VietQR
+ *   để bên trả (fromUser) chuyển khoản trực tiếp tới tài khoản ngân hàng của người nhận (toUser).
+ * - Xác nhận thủ công (nút "Tôi đã chuyển khoản") hoặc webhook đối soát đưa Payment về PAID.
+ *
+ * PayOS hiện KHÔNG dùng cho thanh toán giao dịch (để dành cho gói thành viên sau này).
  */
 @Service
 @RequiredArgsConstructor
 @Slf4j
 public class PaymentService implements DtoMapping<Payment, PaymentDto> {
     private final PaymentRepository paymentRepository;
-    private final TradeRepository tradeRepository;
-    private final UserRepository userRepository;
     private final BankService bankService;
     private final VietQrService vietQrService;
 
@@ -53,6 +52,9 @@ public class PaymentService implements DtoMapping<Payment, PaymentDto> {
                 .accountNumber(entity.getAccountNumber())
                 .accountName(entity.getAccountName())
                 .content(entity.getContent())
+                .payosOrderCode(entity.getPayosOrderCode())
+                .payosLinkId(entity.getPayosLinkId())
+                .checkoutUrl(entity.getCheckoutUrl())
                 .qrImageUrl(entity.getQrImageUrl())
                 .status(entity.getStatus())
                 .createdAt(entity.getCreatedAt())
@@ -77,6 +79,9 @@ public class PaymentService implements DtoMapping<Payment, PaymentDto> {
                 .accountNumber(dto.getAccountNumber())
                 .accountName(dto.getAccountName())
                 .content(dto.getContent())
+                .payosOrderCode(dto.getPayosOrderCode())
+                .payosLinkId(dto.getPayosLinkId())
+                .checkoutUrl(dto.getCheckoutUrl())
                 .qrImageUrl(dto.getQrImageUrl())
                 .status(dto.getStatus())
                 .createdAt(dto.getCreatedAt())
@@ -112,7 +117,7 @@ public class PaymentService implements DtoMapping<Payment, PaymentDto> {
     /**
      * Tạo (hoặc trả về nếu đã có) Payment PENDING cho một giao dịch hoàn thành.
      * Người trả tiền = trade.fromUser; người nhận = trade.toUser.
-     * QR được sinh từ tài khoản ngân hàng của NGƯỜI NHẬN.
+     * QR VietQR được sinh từ tài khoản ngân hàng của NGƯỜI NHẬN — tiền chuyển thẳng tới NH người nhận.
      */
     @Transactional
     public PaymentDto createForCompletedTrade(Trade trade) {
@@ -188,56 +193,37 @@ public class PaymentService implements DtoMapping<Payment, PaymentDto> {
         return toDto(payment);
     }
 
-    /** Cập nhật Payment từ sự kiện webhook (đã xác thực bên ngoài). */
+    /**
+     * Xử lý webhook PayOS (đã xác thực chữ ký ở controller): khớp theo payosOrderCode
+     * rồi đưa Payment về PAID. Trả về PaymentDto nếu xử lý được, ngược lại null.
+     */
     @Transactional
-    public void applyWebhookTransaction(Long tradeId, String bankTransactionId) {
-        Payment payment = findByTradeId(tradeId);
-        if (payment == null) {
-            throw new IllegalArgumentException("Không tìm thấy Payment cho trade #" + tradeId);
+    public PaymentDto handlePayOsWebhook(PayOsService.PayOsWebhook webhook) {
+        if (webhook == null || webhook.orderCode() == null) {
+            log.warn("PayOS webhook bỏ qua: thiếu orderCode");
+            return null;
         }
-        payment.setBankTransactionId(bankTransactionId);
+        Payment payment = paymentRepository.findByPayosOrderCode(webhook.orderCode()).orElse(null);
+        if (payment == null) {
+            log.info("PayOS webhook không tìm thấy Payment với orderCode {}", webhook.orderCode());
+            return null;
+        }
+        boolean success = "00".equals(webhook.code()) && "PAID".equalsIgnoreCase(webhook.status());
+        if (!success) {
+            log.info("PayOS webhook: Payment #{} của trade #{} chưa PAID (code={}, status={})",
+                    payment.getId(), payment.getTradeId(), webhook.code(), webhook.status());
+            return null;
+        }
+        if (payment.getStatus() == PaymentStatus.PAID) {
+            return toDto(payment);
+        }
+        payment.setBankTransactionId(webhook.reference());
         payment.setStatus(PaymentStatus.PAID);
         payment.setPaidAt(LocalDateTime.now());
         paymentRepository.save(payment);
-    }
-
-    /**
-     * Xử lý callback biến động số dư từ VietQR (webhook): đối soát theo
-     * accountNumber + amount + nội dung (content chứa mã refCode) rồi đánh dấu PAID.
-     * Trả về PaymentDto nếu tìm thấy & đã xử lý, ngược lại null.
-     */
-    @Transactional
-    public PaymentDto handleCallback(String accountNumber, Long amount, String content, String bankTransactionId) {
-        if (accountNumber == null || accountNumber.isBlank() || amount == null || amount <= 0) {
-            log.warn("VietQR callback bỏ qua: thiếu accountNumber/amount");
-            return null;
-        }
-        List<Payment> candidates = paymentRepository
-                .findByAccountNumberAndAmountAndStatusOrderByIdDesc(accountNumber, amount, PaymentStatus.PENDING);
-        if (candidates.isEmpty()) {
-            log.info("VietQR callback không khớp Payment PENDING nào: {} ({})", accountNumber, amount);
-            return null;
-        }
-        Payment match = null;
-        if (content != null && !content.isBlank()) {
-            String norm = content.replaceAll("\\s+", "").toLowerCase();
-            for (Payment p : candidates) {
-                if (p.getContent() != null && norm.contains(p.getContent().toLowerCase())) {
-                    match = p;
-                    break;
-                }
-            }
-        }
-        if (match == null) {
-            match = candidates.get(0);
-        }
-        match.setBankTransactionId(bankTransactionId);
-        match.setStatus(PaymentStatus.PAID);
-        match.setPaidAt(LocalDateTime.now());
-        paymentRepository.save(match);
-        log.info("VietQR callback: Payment #{} của trade #{} đã PAID ({} VND)",
-                match.getId(), match.getTradeId(), match.getAmount());
-        return toDto(match);
+        log.info("PayOS webhook: Payment #{} của trade #{} đã PAID ({} VND)",
+                payment.getId(), payment.getTradeId(), payment.getAmount());
+        return toDto(payment);
     }
 
     public List<PaymentDto> findByStatus(PaymentStatus status) {

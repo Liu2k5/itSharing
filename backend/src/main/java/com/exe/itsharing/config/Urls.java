@@ -21,7 +21,8 @@ public class Urls {
     public static final String TRADE = "/trade";
     public static final String BANK = "/bank";
     public static final String PAYMENT = "/payment";
-    public static final String VIETQR = "/vietqr";
+    public static final String PAYOS = "/payos";
+    public static final String PAYOS_WEBHOOK = "/payos/webhook";
     public static final String CATEGORY_SKILL = "/category-skill";
     public static final String USER = "/user";
     public static final String MEMBER = "/member";

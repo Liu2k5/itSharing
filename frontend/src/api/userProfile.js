@@ -36,6 +36,16 @@ const userProfileApi = {
     return apiClient.delete(`/user/skill/${skillId}`);
   },
 
+  /** PUT /api/user/bank — Cập nhật tài khoản ngân hàng (xác minh qua VietQR) */
+  updateBank(data) {
+    return apiClient.put('/user/bank', data);
+  },
+
+  /** DELETE /api/user/bank — Xóa thông tin tài khoản ngân hàng */
+  clearBank() {
+    return apiClient.delete('/user/bank');
+  },
+
   /** GET /api/user/member/{username} — Xem hồ sơ thành viên khác */
   getMemberProfile(username) {
     return apiClient.get(`/user/member/${username}`);

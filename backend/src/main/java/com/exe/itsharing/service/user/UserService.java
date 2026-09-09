@@ -20,7 +20,6 @@ import com.exe.itsharing.enums.entity.Role;
 import com.exe.itsharing.interfaces.DtoMapping;
 import com.exe.itsharing.repository.resource.ResourceRepository;
 import com.exe.itsharing.repository.user.UserRepository;
-import com.exe.itsharing.service.payment.VietQrService;
 import com.exe.itsharing.service.sanction.SanctionService;
 
 import com.exe.itsharing.util.ValidationUtils;
@@ -40,7 +39,6 @@ public class UserService implements UserDetailsService, DtoMapping<User, UserDto
     private final ValidationUtils validationUtils;
     private final EmailService emailService;
     private final SanctionService sanctionService;
-    private final VietQrService vietQrService;
 
     private ResourceDto toResourceDto(Resource resource) {
         if (resource == null) return null;
@@ -403,10 +401,8 @@ public class UserService implements UserDetailsService, DtoMapping<User, UserDto
     }
 
     /**
-     * Cập nhật thông tin tài khoản ngân hàng của người dùng.
-     * Khi đổi {@code bankBin} hoặc {@code bankAccountNumber}: xác minh qua VietQR
-     * (https://api.vietqr.io/v2/lookup) và lưu lại tên chủ tài khoản (bankAccountName)
-     * trả về từ lookup — không cho phép tự nhập tên chủ tài khoản.
+     * Cập nhật thông tin tài khoản ngân hàng của người dùng (chỉ lưu ngân hàng + số tài khoản).
+     * Không xác minh chủ tài khoản qua dịch vụ bên ngoài nữa.
      */
     @Transactional
     public User updateBankInfo(String username, String bankBin, String bankAccountNumber) {
@@ -422,11 +418,10 @@ public class UserService implements UserDetailsService, DtoMapping<User, UserDto
             throw new IllegalArgumentException("Vui lòng chọn ngân hàng và nhập số tài khoản");
         }
 
-        // Xác minh (bin, accountNumber) qua VietQR; chỉ lưu khi lookup thành công
-        VietQrService.BankLookup verified = vietQrService.lookup(bankBin, bankAccountNumber);
         user.setBankBin(bankBin);
         user.setBankAccountNumber(bankAccountNumber);
-        user.setBankAccountName(verified.accountName());
+        // Không còn xác minh chủ tài khoản bên ngoài → chỉ đánh dấu đã lưu, xoá tên cũ nếu có.
+        user.setBankAccountName(null);
         user.setBankVerified(true);
         return userRepository.save(user);
     }

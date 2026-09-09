@@ -26,6 +26,9 @@ public class PaymentDto {
     private String accountNumber;
     private String accountName;
     private String content;
+    private Long payosOrderCode;
+    private String payosLinkId;
+    private String checkoutUrl;
     private String qrImageUrl;
     private PaymentStatus status;
     private LocalDateTime createdAt;

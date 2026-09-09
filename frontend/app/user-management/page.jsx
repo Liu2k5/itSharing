@@ -239,7 +239,7 @@ function UserView({ currentUser, loadingUser }) {
                     <td style={{ padding: '14px 20px' }}>
                       <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
                         <img src={avatarSrc(user.username, !!user.avatar?.id)} alt="" style={{ width: '36px', height: '36px', borderRadius: '50%', objectFit: 'cover', border: '1px solid var(--border-subtle)' }}
-                          onError={e => { e.target.src = 'https://via.placeholder.com/40'; }} />
+                          onError={e => { e.target.src = null; }} />
                         <div>
                           <div style={{ fontWeight: '600' }}>{user.fullname}</div>
                         </div>

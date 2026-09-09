@@ -111,7 +111,7 @@ function HeaderActions({ currentUser, setCurrentUser, loadingUser, setLoadingUse
       </div>
 
       <img src={avatarSrc(currentUser?.username, !!currentUser?.avatar?.id)} alt="User profile" className="header-avatar"
-        onError={e => { e.target.src = 'https://via.placeholder.com/40'; }} />
+        onError={e => { e.target.src = null; }} />
     </>
   );
 }

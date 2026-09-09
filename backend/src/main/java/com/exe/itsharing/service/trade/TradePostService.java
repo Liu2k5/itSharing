@@ -44,6 +44,7 @@ import com.exe.itsharing.repository.task.ApplicationRepository;
 import com.exe.itsharing.repository.task.EvidenceRepository;
 import com.exe.itsharing.repository.task.TaskRepository;
 import com.exe.itsharing.service.FileStorageService;
+import com.exe.itsharing.service.notification.NotificationService;
 import com.exe.itsharing.service.project.ProjectService;
 import com.exe.itsharing.service.project.ProjectTaskService;
 import com.exe.itsharing.service.resource.ResourceService;
@@ -81,6 +82,7 @@ public class TradePostService implements DtoMapping<TradePost, TradePostDto> {
     private final SanctionService sanctionService;
     private final ApplicationEventPublisher applicationEventPublisher;
     private final com.exe.itsharing.service.payment.PaymentService paymentService;
+    private final NotificationService notificationService;
 
     @Override
     @Transactional
@@ -440,14 +442,70 @@ public class TradePostService implements DtoMapping<TradePost, TradePostDto> {
             // Bài đăng mới cần Moderator duyệt trước khi hiển thị công khai
             tradePost.setApproved(false);
 
-            tradePostRepository.save(tradePost);
+            TradePost saved = tradePostRepository.save(tradePost);
 
             // Gắn ProjectTask: assignee = người tạo TradePost, status = PROCESSING
             projectTaskService.assignToCreator(tradePostDto.getProjectTaskId(), principal.getName());
+
+            // Nội dung thông báo do BACKEND quyết định (không phụ thuộc frontend).
+            String content = buildCreatedNotificationContent(
+                    tradePostDto.getPostType(),
+                    tradePostDto.getTradeType(),
+                    tradePostDto.getTitle(),
+                    tradePostDto.getPrice(),
+                    tradePostDto.getApplicationLimit());
+            try {
+                notificationService.create(
+                        principal.getName(), content,
+                        com.exe.itsharing.enums.NotificationUrl.TRADE_POST.getPath(),
+                        String.valueOf(saved.getId()));
+            } catch (Exception ex) {
+                log.warn("Không tạo được notification khi đăng bài #{}: {}", saved.getId(), ex.getMessage());
+            }
         } catch (Exception e) {
             throw new RuntimeException("Lỗi khi tạo bài đăng: " + e.getMessage());
         }
         return tradePostDto;
+    }
+
+    /**
+     * Quy định NỘI DUNG THÔNG BÁO khi tạo bài đăng — theo loại giao dịch (TradeType)
+     * và chiều REQUEST/OFFER. Toàn bộ logic này nằm ở BACKEND.
+     */
+    private String buildCreatedNotificationContent(TradePostType postType, TradeType tradeType,
+            String title, Long price, Integer applicationLimit) {
+        boolean isOffer = postType == TradePostType.OFFER;
+        long cost = (price == null ? 0 : price)
+                * ((!isOffer && tradeType == TradeType.SURVEY && applicationLimit != null) ? applicationLimit : 1);
+        String t = title != null ? title : "bài đăng";
+        String costTxt = String.format("%,d", cost).replace(',', '.');
+
+        if (tradeType == TradeType.SURVEY) {
+            return isOffer
+                    ? "Bạn đã đăng tin cung cấp dịch vụ khảo sát \"" + t + "\" thành công."
+                    : "Bạn đã tạo thành công yêu cầu khảo sát \"" + t + "\" với tổng chi phí " + costTxt + "đ.";
+        }
+        if (tradeType == TradeType.SUPPORT) {
+            return isOffer
+                    ? "Bạn đã đăng tin cung cấp dịch vụ \"" + t + "\" với mức phí " + costTxt + "đ."
+                    : "Yêu cầu \"" + t + "\" đã được đăng tuyển. Giá thanh toán: " + costTxt + "đ.";
+        }
+        if (tradeType == TradeType.CONSULTATION) {
+            return isOffer
+                    ? "Gói tư vấn chuyên gia \"" + t + "\" của bạn đã được đăng với giá " + costTxt + "đ."
+                    : "Yêu cầu tư vấn \"" + t + "\" đã được đăng. Giá thanh toán: " + costTxt + "đ.";
+        }
+        if (tradeType == TradeType.COLLABORATION) {
+            return isOffer
+                    ? "Hồ sơ cộng tác \"" + t + "\" đã được đăng thành công."
+                    : "Dự án tuyển đối tác \"" + t + "\" đã đăng tuyển. Giá thanh toán khi hoàn thành: " + costTxt + "đ.";
+        }
+        if (tradeType == TradeType.RESOURCE) {
+            return isOffer
+                    ? "Bạn đã chia sẻ tài nguyên \"" + t + "\" thành công."
+                    : "Bạn đã đăng yêu cầu \"" + t + "\" với giá thanh toán " + costTxt + "đ.";
+        }
+        return "Bạn đã đăng bài \"" + t + "\" thành công.";
     }
 
     /**

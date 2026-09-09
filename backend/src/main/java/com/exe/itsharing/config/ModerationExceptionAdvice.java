@@ -14,6 +14,7 @@ import com.exe.itsharing.controller.ForumPostController;
 import com.exe.itsharing.controller.ReportController;
 import com.exe.itsharing.controller.SanctionController;
 import com.exe.itsharing.controller.TradePostController;
+import com.exe.itsharing.controller.UserController;
 
 /**
  * Xử lý lỗi cho riêng các controller kiểm duyệt/thống kê để trả về
@@ -26,7 +27,8 @@ import com.exe.itsharing.controller.TradePostController;
         TradePostController.class,
         ForumPostController.class,
         ConversationController.class,
-        SanctionController.class
+        SanctionController.class,
+        UserController.class
 })
 public class ModerationExceptionAdvice {
 

@@ -21,10 +21,6 @@ const FORM_CONFIG = {
       priceLabel: 'Giá trả / mỗi phản hồi (đ)', priceMin: 10000, priceStep: 5000, priceDefault: 50000,
       showQty: true, qtyLabel: 'Số lượng phản hồi cần', qtyMin: 5, qtyDefault: 50,
       submitLabel: 'Xác nhận & Đăng yêu cầu',
-      notify: (title, cost) => ({
-        title: 'Đã đăng yêu cầu khảo sát',
-        text: `Bạn đã tạo thành công yêu cầu khảo sát "${title}" với tổng chi phí ${cost}đ.`,
-      }),
     },
     offer: {
       titleLabel: 'Tên dịch vụ / Panel khảo sát',
@@ -34,10 +30,6 @@ const FORM_CONFIG = {
       priceLabel: 'Giá yêu cầu (đ)', priceMin: 50000, priceStep: 50000, priceDefault: 200000,
       showLimit: true, limitLabel: 'Giới hạn lượng phản hồi có thể cung cấp', limitMin: 10, limitDefault: 100,
       submitLabel: 'Đăng tin Cung cấp',
-      notify: (title) => ({
-        title: 'Đăng tin cung cấp khảo sát',
-        text: `Bạn đã đăng tin cung cấp dịch vụ khảo sát "${title}" thành công.`,
-      }),
     },
   },
   SUPPORT: {
@@ -49,10 +41,6 @@ const FORM_CONFIG = {
       priceLabel: 'Giá chi trả (đ)', priceMin: 50000, priceStep: 50000, priceDefault: 300000,
       showDeadline: true, deadlineLabel: 'Hạn giải quyết',
       submitLabel: 'Xác nhận Đăng tuyển',
-      notify: (title, cost) => ({
-        title: 'Đăng yêu cầu hỗ trợ thành công',
-        text: `Yêu cầu "${title}" đã được đăng tuyển. Giá thanh toán: ${cost}đ.`,
-      }),
     },
     offer: {
       titleLabel: 'Vai trò / Chuyên môn hỗ trợ',
@@ -61,10 +49,6 @@ const FORM_CONFIG = {
       contentPh: 'Giới thiệu nhanh các công nghệ bạn rành, các lỗi bạn thường fix...',
       priceLabel: 'Giá phí hỗ trợ (đ / Task hoặc Giờ)', priceMin: 50000, priceStep: 50000, priceDefault: 300000,
       submitLabel: 'Đăng gói Hỗ trợ',
-      notify: (title, cost) => ({
-        title: 'Đăng tin cung cấp dịch vụ hỗ trợ',
-        text: `Bạn đã đăng tin cung cấp dịch vụ "${title}" với mức phí ${cost}đ.`,
-      }),
     },
   },
   CONSULTATION: {
@@ -75,10 +59,6 @@ const FORM_CONFIG = {
       contentPh: 'Mô tả kỹ các vấn đề bạn đang gặp phải, stack công nghệ hiện tại và mong muốn chuyên gia tư vấn giải pháp gì...',
       priceLabel: 'Giá thưởng (đ)', priceMin: 100000, priceStep: 50000, priceDefault: 200000,
       submitLabel: 'Xác nhận Đăng yêu cầu',
-      notify: (title, cost) => ({
-        title: 'Đăng yêu cầu tư vấn thành công',
-        text: `Yêu cầu tư vấn "${title}" đã được đăng. Giá thanh toán: ${cost}đ.`,
-      }),
     },
     offer: {
       titleLabel: 'Lĩnh vực / Chuyên môn tư vấn',
@@ -87,10 +67,6 @@ const FORM_CONFIG = {
       contentPh: 'Mô tả kinh nghiệm thực chiến của bạn, các hệ thống lớn bạn từng làm để người thuê tin tưởng...',
       priceLabel: 'Giá phí tư vấn (đ / buổi 60p)', priceMin: 100000, priceStep: 50000, priceDefault: 200000,
       submitLabel: 'Đăng ký Chuyên gia',
-      notify: (title, cost) => ({
-        title: 'Đăng hồ sơ tư vấn thành công',
-        text: `Gói tư vấn chuyên gia "${title}" của bạn đã được đăng với giá ${cost}đ.`,
-      }),
     },
   },
   COLLABORATION: {
@@ -101,10 +77,6 @@ const FORM_CONFIG = {
       contentPh: 'Nêu rõ mục tiêu dự án, tiến độ hiện tại, vai trò đối tác cần đảm nhận và cách thức phân chia lợi ích...',
       priceLabel: 'Giá cam kết cột mốc (đ)', priceMin: 100000, priceStep: 50000, priceDefault: 400000,
       submitLabel: 'Xác nhận tuyển đối tác',
-      notify: (title, cost) => ({
-        title: 'Đăng tin tuyển đối tác hợp tác',
-        text: `Dự án tuyển đối tác "${title}" đã đăng tuyển. Giá thanh toán khi hoàn thành: ${cost}đ.`,
-      }),
     },
     offer: {
       titleLabel: 'Vai trò / Hồ sơ cộng tác',
@@ -113,10 +85,6 @@ const FORM_CONFIG = {
       contentPh: 'Mô tả kỹ năng, kinh nghiệm và hình thức cộng tác bạn mong muốn...',
       priceLabel: 'Giá cam kết (đ)', priceMin: 50000, priceStep: 50000, priceDefault: 200000,
       submitLabel: 'Đăng hồ sơ cộng tác',
-      notify: (title) => ({
-        title: 'Đăng hồ sơ cộng tác thành công',
-        text: `Hồ sơ cộng tác "${title}" đã được đăng thành công.`,
-      }),
     },
   },
   RESOURCE: {
@@ -127,10 +95,6 @@ const FORM_CONFIG = {
       contentPh: 'Mô tả rõ loại dữ liệu / file cần, định dạng, mục đích sử dụng...',
       priceLabel: 'Giá thưởng (đ)', priceMin: 50000, priceStep: 50000, priceDefault: 150000,
       submitLabel: 'Xác nhận Đăng yêu cầu',
-      notify: (title, cost) => ({
-        title: 'Đã đăng yêu cầu tài nguyên',
-        text: `Bạn đã đăng yêu cầu "${title}" với giá thanh toán ${cost}đ.`,
-      }),
     },
     offer: {
       titleLabel: 'Tiêu đề Tài nguyên',
@@ -141,10 +105,6 @@ const FORM_CONFIG = {
       showLimit: true, limitLabel: 'Giới hạn số lượt tải', limitMin: 1, limitDefault: 10,
       isFileOffer: true, fileLabel: 'Tệp tài nguyên',
       submitLabel: 'Chia sẻ Tài nguyên',
-      notify: (title) => ({
-        title: 'Đã đăng tải tài nguyên',
-        text: `Bạn đã chia sẻ tài nguyên "${title}" thành công.`,
-      }),
     },
   },
 };
@@ -182,7 +142,7 @@ function Panel({ heading, children, style }) {
  *  - mode       : 'create' | 'edit' (mặc định create)
  *  - initial    : dữ liệu bài đăng hiện có (chế độ edit)
  *  - currentUser: user đang đăng nhập
- *  - addNotification / onDone (create) / onSaved (edit) / onCancel
+ *  - onDone (create) / onSaved (edit) / onCancel
  */
 export default function TradePostForm({
   tradeType,
@@ -190,7 +150,6 @@ export default function TradePostForm({
   mode = 'create',
   initial = null,
   currentUser,
-  addNotification,
   onDone,
   onSaved,
   onCancel,
@@ -289,8 +248,7 @@ export default function TradePostForm({
         ...(resourcePayload ? { resource: resourcePayload } : {}),
       };
       await tradePostsApi.create(payload);
-      const msg = cfg.notify(title.trim(), cost);
-      if (addNotification) addNotification({ ...msg, time: 'Vừa xong', read: false });
+      // Nội dung thông báo "đã đăng bài" do BACKEND tạo (xem TradePostService.buildCreatedNotificationContent)
       if (onDone) onDone();
     } catch (err) {
       window.__appPopup('Lỗi khi đăng: ' + (err.response?.data?.message || err.message));

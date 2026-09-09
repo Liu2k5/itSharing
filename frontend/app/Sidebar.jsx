@@ -143,7 +143,7 @@ export default function Sidebar(props) {
                                 src={avatarSrc(currentUser.username, !!currentUser.avatar?.id)}
                                 alt="User Avatar" 
                                 className="user-profile-avatar"
-                                onError={e => { e.target.src = 'https://via.placeholder.com/40'; }}
+                                onError={e => { e.target.src = null; }}
                             />
                             <div className="user-profile-info">
                                 <div className="user-name">{currentUser.fullName || currentUser.fullname}</div>

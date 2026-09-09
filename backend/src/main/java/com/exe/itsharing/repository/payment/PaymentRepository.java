@@ -11,8 +11,7 @@ import com.exe.itsharing.enums.PaymentStatus;
 public interface PaymentRepository extends JpaRepository<Payment, Long> {
     Optional<Payment> findByTradeId(Long tradeId);
 
-    List<Payment> findByAccountNumberAndAmountAndStatusOrderByIdDesc(
-            String accountNumber, Long amount, PaymentStatus status);
+    Optional<Payment> findByPayosOrderCode(Long payosOrderCode);
 
     List<Payment> findByFromUsernameOrderByCreatedAtDesc(String username);
 

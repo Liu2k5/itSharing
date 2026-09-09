@@ -19,9 +19,9 @@ import lombok.NoArgsConstructor;
 
 /**
  * Yêu cầu thanh toán của một giao dịch (Trade).
- * Khi giao dịch hoàn thành (COMPLETION), hệ thống sinh một Payment PENDING kèm mã QR
- * để bên trả tiền (fromUser) chuyển khoản trực tiếp tới tài khoản ngân hàng của người nhận (toUser).
- * Callback biến động số dư từ VietQR (hoặc nút xác nhận thủ công) sẽ đưa trạng thái về PAID.
+ * Khi giao dịch hoàn thành (COMPLETION), hệ thống sinh một Payment PENDING và tạo
+ * link thanh toán PayOS (checkoutUrl + mã QR) để bên trả tiền (fromUser) thanh toán.
+ * Webhook PayOS (đã xác thực chữ ký) hoặc nút xác nhận thủ công sẽ đưa trạng thái về PAID.
  */
 @Entity
 @Data
@@ -55,13 +55,23 @@ public class Payment implements Serializable {
     /** Số tài khoản người nhận. */
     private String accountNumber;
 
-    /** Tên chủ tài khoản người nhận (từ VietQR lookup). */
+    /** Tên chủ tài khoản người nhận. */
     private String accountName;
 
     /** Nội dung chuyển khoản (refCode) dùng để đối soát khi callback. */
     private String content;
 
-    /** URL ảnh mã QR để người trả quét. */
+    /** Mã đơn hàng duy nhất bên PayOS (orderCode) để khớp webhook. */
+    private Long payosOrderCode;
+
+    /** Id link thanh toán PayOS (paymentLinkId). */
+    private String payosLinkId;
+
+    /** URL trang thanh toán PayOS (hosted checkout) để mở cho bên trả. */
+    @jakarta.persistence.Column(length = 1000)
+    private String checkoutUrl;
+
+    /** Mã QR PayOS trả về (data URL hoặc chuỗi EMV) — để hiển thị/quét. */
     @jakarta.persistence.Column(length = 1000)
     private String qrImageUrl;
 

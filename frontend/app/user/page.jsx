@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect } from 'react';
 import AppShell, { useAppShell } from '../AppShell';
-import { userProfileApi, categorySkillsApi, resourcesApi } from '../../src/api';
+import { userProfileApi, categorySkillsApi, resourcesApi, banksApi } from '../../src/api';
 import { avatarSrc, bannerSrc, PLACEHOLDER_AVATAR, PLACEHOLDER_BANNER } from '../../src/imageUrls';
 
 export default function SettingsPage() {
@@ -14,11 +14,11 @@ export default function SettingsPage() {
 }
 
 function SettingsInner() {
-  const { currentUser, loadingUser } = useAppShell();
-  return <SettingsView currentUser={currentUser} loadingUser={loadingUser} />;
+  const { currentUser, loadingUser, retryFetchUser } = useAppShell();
+  return <SettingsView currentUser={currentUser} loadingUser={loadingUser} retryFetchUser={retryFetchUser} />;
 }
 
-function SettingsView({ currentUser, loadingUser }) {
+function SettingsView({ currentUser, loadingUser, retryFetchUser }) {
   const [activeSection, setActiveSection] = useState('profile');
 
   if (loadingUser) {
@@ -41,6 +41,7 @@ function SettingsView({ currentUser, loadingUser }) {
     { key: 'profile', label: 'Thông tin tài khoản', icon: '👤' },
     { key: 'password', label: 'Đổi mật khẩu', icon: '🔒' },
     { key: 'skills', label: 'Kỹ năng', icon: '⚡' },
+    { key: 'bank', label: 'Tài khoản ngân hàng', icon: '🏦' },
   ];
 
   return (
@@ -80,6 +81,7 @@ function SettingsView({ currentUser, loadingUser }) {
       {activeSection === 'profile' && <ProfileSection currentUser={currentUser} />}
       {activeSection === 'password' && <PasswordSection />}
       {activeSection === 'skills' && <SkillsSection />}
+      {activeSection === 'bank' && <BankSection currentUser={currentUser} retryFetchUser={retryFetchUser} />}
     </div>
   );
 }
@@ -596,6 +598,159 @@ function SkillsSection() {
           ))}
         </div>
       )}
+    </div>
+  );
+}
+
+/* ─── Bank Account Section ─────────────────────────────── */
+function BankSection({ currentUser, retryFetchUser }) {
+  const [banks, setBanks] = useState([]);
+  const [loadingBanks, setLoadingBanks] = useState(true);
+  const [bankBin, setBankBin] = useState(currentUser?.bankBin || '');
+  const [accountNumber, setAccountNumber] = useState(currentUser?.bankAccountNumber || '');
+  const [saving, setSaving] = useState(false);
+  const [message, setMessage] = useState(null);
+
+  useEffect(() => {
+    banksApi.getBanks()
+      .then(res => {
+        const list = Array.isArray(res.data) ? res.data : [];
+        setBanks(list);
+        // Nếu user đã lưu NH nhưng chưa có trong danh sách (bin thủ công) thì vẫn hiển thị
+        if (currentUser?.bankBin && !list.find(b => b.bin === currentUser.bankBin)) {
+          setBanks(prev => [{ bin: currentUser.bankBin, code: '', shortName: currentUser.bankBin, name: `Ngân hàng ${currentUser.bankBin}`, logo: '' }, ...prev]);
+        }
+      })
+      .catch(err => setMessage({ type: 'error', text: 'Lỗi tải danh sách ngân hàng: ' + (err.response?.data?.message || err.message) }))
+      .finally(() => setLoadingBanks(false));
+  }, [currentUser?.bankBin]);
+
+  const selectedBank = banks.find(b => b.bin === bankBin);
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    if (!bankBin) { setMessage({ type: 'error', text: 'Vui lòng chọn ngân hàng.' }); return; }
+    if (!accountNumber || !accountNumber.trim()) { setMessage({ type: 'error', text: 'Vui lòng nhập số tài khoản.' }); return; }
+    setSaving(true);
+    setMessage(null);
+    try {
+      const res = await userProfileApi.updateBank({ bankBin, bankAccountNumber: accountNumber.trim() });
+      void res;
+      // Làm mới currentUser trên toàn app (header/bell)
+      if (retryFetchUser) retryFetchUser();
+      setMessage({
+        type: 'success',
+        text: 'Đã lưu thông tin tài khoản ngân hàng.',
+      });
+    } catch (err) {
+      setMessage({ type: 'error', text: 'Lỗi: ' + (err.response?.data?.message || err.message) });
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleClear = async () => {
+    if (!window.confirm('Bạn có chắc muốn gỡ thông tin tài khoản ngân hàng?')) return;
+    setSaving(true);
+    setMessage(null);
+    try {
+      await userProfileApi.clearBank();
+      setBankBin('');
+      setAccountNumber('');
+      if (retryFetchUser) retryFetchUser();
+      setMessage({ type: 'success', text: 'Đã xóa thông tin tài khoản ngân hàng.' });
+    } catch (err) {
+      setMessage({ type: 'error', text: 'Lỗi: ' + (err.response?.data?.message || err.message) });
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <div className="glass-panel" style={{ padding: '28px' }}>
+      <h3 style={{ margin: '0 0 6px 0', fontSize: '1.1rem' }}>Tài khoản ngân hàng</h3>
+      <p style={{ color: 'var(--text-secondary)', fontSize: '0.85rem', margin: '0 0 20px 0' }}>
+        Thông tin này dùng để nhận thanh toán khi giao dịch hoàn thành. Hãy đảm bảo số tài khoản
+        thuộc về chính bạn.
+      </p>
+
+      {currentUser?.bankVerified && (
+        <div style={{
+          padding: '12px 16px', borderRadius: '10px', marginBottom: '18px', fontSize: '0.85rem',
+          background: 'rgba(34,197,94,0.1)', border: '1px solid rgba(34,197,94,0.25)', color: 'var(--success)',
+        }}>
+          ✅ Đã lưu tài khoản ngân hàng nhận thanh toán.
+        </div>
+      )}
+
+      {message && (
+        <div style={{
+          padding: '12px 16px', borderRadius: '10px', marginBottom: '16px', fontSize: '0.85rem',
+          background: message.type === 'success' ? 'rgba(34,197,94,0.12)' : 'rgba(244,63,94,0.12)',
+          border: `1px solid ${message.type === 'success' ? 'rgba(34,197,94,0.25)' : 'rgba(244,63,94,0.25)'}`,
+          color: message.type === 'success' ? 'var(--success)' : 'var(--error)',
+        }}>
+          {message.text}
+        </div>
+      )}
+
+      <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '18px', maxWidth: '520px' }}>
+        {/* Chọn ngân hàng */}
+        <div>
+          <label style={{ display: 'block', fontSize: '0.85rem', color: 'var(--text-secondary)', marginBottom: '6px' }}>
+            Ngân hàng *
+          </label>
+          <div style={{ display: 'flex', gap: '10px', alignItems: 'center' }}>
+            {selectedBank?.logo && (
+              <img
+                src={selectedBank.logo}
+                alt={selectedBank.shortName}
+                style={{ width: '40px', height: '40px', borderRadius: '8px', objectFit: 'contain', background: '#fff', padding: '4px', border: '1px solid var(--border-subtle)' }}
+                onError={e => { e.target.style.display = 'none'; }}
+              />
+            )}
+            <select
+              value={bankBin}
+              onChange={e => setBankBin(e.target.value)}
+              style={{ flex: 1, padding: '10px 14px', borderRadius: '10px', border: '1px solid var(--border-subtle)', background: 'rgba(255,255,255,0.03)', color: 'var(--text-primary)', fontSize: '0.9rem' }}
+              disabled={loadingBanks}
+            >
+              <option value="">{loadingBanks ? 'Đang tải danh sách ngân hàng…' : '— Chọn ngân hàng —'}</option>
+              {banks.map(b => (
+                <option key={b.bin} value={b.bin}>{b.shortName} ({b.name})</option>
+              ))}
+            </select>
+          </div>
+        </div>
+
+        {/* Số tài khoản */}
+        <div>
+          <label style={{ display: 'block', fontSize: '0.85rem', color: 'var(--text-secondary)', marginBottom: '6px' }}>
+            Số tài khoản *
+          </label>
+          <input
+            value={accountNumber}
+            onChange={e => setAccountNumber(e.target.value.replace(/\s+/g, ''))}
+            placeholder="Nhập số tài khoản ngân hàng"
+            style={{ width: '100%', padding: '10px 14px', borderRadius: '10px', border: '1px solid var(--border-subtle)', background: 'rgba(255,255,255,0.03)', color: 'var(--text-primary)', fontSize: '0.9rem', boxSizing: 'border-box' }}
+          />
+          <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)', marginTop: '6px' }}>
+            Số tài khoản nhận thanh toán của bạn (chỉ chữ số, không dấu cách).
+          </div>
+        </div>
+
+        {/* Nút lưu / xóa */}
+        <div style={{ display: 'flex', gap: '12px', justifyContent: 'flex-end' }}>
+          {currentUser?.bankAccountNumber && (
+            <button type="button" className="btn btn-outline" onClick={handleClear} disabled={saving} style={{ color: 'var(--error)' }}>
+              Gỡ tài khoản
+            </button>
+          )}
+          <button type="submit" className="btn btn-primary" disabled={saving}>
+            {saving ? 'Đang lưu…' : 'Lưu thông tin'}
+          </button>
+        </div>
+      </form>
     </div>
   );
 }
