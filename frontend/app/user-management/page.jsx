@@ -218,7 +218,6 @@ function UserView({ currentUser, loadingUser }) {
                 <th style={{ padding: '16px 20px', textAlign: 'left', fontWeight: '600' }}>Tên đăng nhập</th>
                 <th style={{ padding: '16px 20px', textAlign: 'left', fontWeight: '600' }}>Vai trò</th>
                 <th style={{ padding: '16px 20px', textAlign: 'center', fontWeight: '600' }}>Trạng thái</th>
-                <th style={{ padding: '16px 20px', textAlign: 'right', fontWeight: '600' }}>Điểm</th>
                 <th style={{ padding: '16px 20px', textAlign: 'center', fontWeight: '600' }}>Thao tác</th>
               </tr>
             </thead>
@@ -286,9 +285,6 @@ function UserView({ currentUser, loadingUser }) {
                         <span style={{ width: '6px', height: '6px', borderRadius: '50%', background: 'currentColor' }}></span>
                         {user.enabled ? 'Hoạt động' : 'Đã khóa'}
                       </span>
-                    </td>
-                    <td style={{ padding: '14px 20px', textAlign: 'right', fontWeight: '600' }}>
-                      {user.budget?.toLocaleString()} <span style={{ color: 'var(--primary)', fontSize: '0.8rem' }}>Pts</span>
                     </td>
                     <td style={{ padding: '14px 20px', textAlign: 'center' }}>
                       <div style={{ display: 'flex', gap: '8px', justifyContent: 'center' }}>

@@ -23,7 +23,7 @@ public enum NotificationUrl {
     RESOURCE(Urls.RESOURCE),
     FILE_STORAGE(Urls.FILE_STORAGE),
     FORUM(Urls.FORUM),
-    BUDGET_HISTORY(Urls.BUDGET_HISTORY);
+    BUDGET_HISTORY(Urls.NOTIFICATION); // Giữ enum để đọc dữ liệu cũ; dẫn về trang thông báo
 
 
     private final String path;

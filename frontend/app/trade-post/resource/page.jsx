@@ -52,15 +52,10 @@ function ResourceView({ currentUser, addNotification, loadingUser }) {
   const handleDownloadResource = async (res) => {
     const isOwner = res.username === currentUser.username;
 
-    if (!isOwner && currentUser.budget < res.price) {
-      window.__appPopup(`Không đủ điểm! Tải tài nguyên này cần ${res.price} điểm nhưng bạn chỉ có ${currentUser.budget} điểm.`);
-      return;
-    }
-
     const confirmDownload = window.confirm(
       isOwner
         ? `Bạn là tác giả. Tải xuống tài nguyên "${res.title}" miễn phí?`
-        : `Tải xuống tài nguyên "${res.title}" sẽ tiêu tốn của bạn ${res.price} điểm. Bạn có muốn tiếp tục?`
+        : `Tải xuống tài nguyên "${res.title}" sẽ tiêu tốn của bạn ${res.price}đ. Bạn có muốn tiếp tục?`
     );
     if (!confirmDownload) return;
 
@@ -85,7 +80,7 @@ function ResourceView({ currentUser, addNotification, loadingUser }) {
       if (!isOwner) {
         addNotification({
           title: "Tải xuống tài nguyên thành công",
-          text: `Tải xuống "${res.title}" thành công. -${res.price} Pts.`,
+          text: `Tải xuống "${res.title}" thành công. -${res.price}đ.`,
           time: "Vừa xong",
           read: false
         });
@@ -97,7 +92,7 @@ function ResourceView({ currentUser, addNotification, loadingUser }) {
   };
 
   const handleApplyRequest = (req) => {
-    const fileSubmit = window.confirm(`Bạn muốn nộp tài nguyên để giải quyết yêu cầu "${req.title}"? Tài nguyên của bạn sẽ được tác giả đánh giá trước khi giải ngân ${req.price} Pts.`);
+    const fileSubmit = window.confirm(`Bạn muốn nộp tài nguyên để giải quyết yêu cầu "${req.title}"? Tài nguyên của bạn sẽ được tác giả đánh giá trước khi giải ngân ${req.price}đ.`);
     if (!fileSubmit) return;
 
     tradePostsApi.apply(req.id, {
@@ -153,7 +148,7 @@ function ResourceView({ currentUser, addNotification, loadingUser }) {
       {/* Form Yêu cầu (REQUEST) */}
       {showRequestForm && activeSubTab === 'requests' && (
         <div className="glass-panel" style={{ padding: '24px', marginBottom: '30px', animation: 'slideUp 0.3s ease' }}>
-          <h2 style={{ fontSize: '1.3rem', marginBottom: '20px' }}>Yêu cầu tài nguyên cần mua / cấu trúc dữ liệu mới (Trả điểm)</h2>
+          <h2 style={{ fontSize: '1.3rem', marginBottom: '20px' }}>Yêu cầu tài nguyên cần mua / cấu trúc dữ liệu mới</h2>
           <TradePostForm
             tradeType="RESOURCE"
             postType="REQUEST"
@@ -168,7 +163,7 @@ function ResourceView({ currentUser, addNotification, loadingUser }) {
       {/* Form Chia sẻ (Cung cấp - OFFER) */}
       {showUploadForm && activeSubTab === 'Offers' && (
         <div className="glass-panel" style={{ padding: '24px', marginBottom: '30px', animation: 'slideUp 0.3s ease' }}>
-          <h2 style={{ fontSize: '1.3rem', marginBottom: '20px' }}>Đăng tin chia sẻ tài nguyên có sẵn (Thu điểm)</h2>
+          <h2 style={{ fontSize: '1.3rem', marginBottom: '20px' }}>Đăng tin chia sẻ tài nguyên có sẵn</h2>
           <TradePostForm
             tradeType="RESOURCE"
             postType="OFFER"
@@ -255,7 +250,7 @@ function ResourceView({ currentUser, addNotification, loadingUser }) {
 
                 {/* 2. Price */}
                 <div style={{ display: 'flex', gap: '12px', alignItems: 'center', marginBottom: '10px', flexWrap: 'wrap' }}>
-                  <span style={{ fontSize: '1rem', fontWeight: 'bold', color: 'var(--primary)' }}>+{req.price} Pts</span>
+                  <span style={{ fontSize: '1rem', fontWeight: 'bold', color: 'var(--primary)' }}>+{req.price}đ</span>
                 </div>
                 <TradePostSkills skills={req.skillName} />
 
@@ -322,7 +317,7 @@ function ResourceView({ currentUser, addNotification, loadingUser }) {
 
                 {/* 2. Price + File info */}
                 <div style={{ display: 'flex', gap: '12px', alignItems: 'center', marginBottom: '10px', flexWrap: 'wrap' }}>
-                  <span style={{ fontSize: '1rem', fontWeight: 'bold', color: 'var(--primary)' }}>{dataset.price} Pts</span>
+                  <span style={{ fontSize: '1rem', fontWeight: 'bold', color: 'var(--primary)' }}>{dataset.price}đ</span>
                   {dataset.resource?.name && <span style={{ color: 'var(--text-muted)', fontSize: '0.8rem' }}>📦 {dataset.resource.name}</span>}
                   {dataset.resource?.size != null && <span style={{ color: 'var(--text-muted)', fontSize: '0.8rem' }}>({formatFileSize(dataset.resource.size)})</span>}
                 </div>
@@ -369,7 +364,7 @@ function ResourceView({ currentUser, addNotification, loadingUser }) {
                     <>
                       <div style={{ display: 'flex', gap: '8px' }}>
                         <button className="btn btn-primary btn-sm" style={{ flex: 1 }} onClick={() => handleDownloadResource(dataset)}>
-                          {isOwner ? 'Tải xuống (Free)' : `Tải xuống (${dataset.price} Pts)`}
+                          {isOwner ? 'Tải xuống (Free)' : `Tải xuống (${dataset.price}đ)`}
                         </button>
                         <TradePostContactButton tradePost={dataset} currentUser={currentUser} onActionDone={handleFetchOffers} />
                       </div>

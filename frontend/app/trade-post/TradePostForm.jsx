@@ -18,12 +18,12 @@ const FORM_CONFIG = {
       showUrl: true, urlLabel: 'Link khảo sát', urlPh: 'Nhập link khảo sát (ví dụ: Google Form, Typeform, SurveyMonkey...)',
       showResultUrl: true, resultUrlLabel: 'Link kết quả khảo sát', resultUrlPh: 'Nhập link kết quả khảo sát...',
       showMinutes: true, minutesLabel: 'Thời gian ước lượng (phút)', minutesMin: 1,
-      priceLabel: 'Điểm thưởng / mỗi phản hồi (Pts)', priceMin: 10, priceStep: 10, priceDefault: 50,
+      priceLabel: 'Giá trả / mỗi phản hồi (đ)', priceMin: 10000, priceStep: 5000, priceDefault: 50000,
       showQty: true, qtyLabel: 'Số lượng phản hồi cần', qtyMin: 5, qtyDefault: 50,
       submitLabel: 'Xác nhận & Đăng yêu cầu',
       notify: (title, cost) => ({
         title: 'Đã đăng yêu cầu khảo sát',
-        text: `Bạn đã tạo thành công yêu cầu khảo sát "${title}" và chi ${cost} điểm thưởng.`,
+        text: `Bạn đã tạo thành công yêu cầu khảo sát "${title}" với tổng chi phí ${cost}đ.`,
       }),
     },
     offer: {
@@ -31,7 +31,7 @@ const FORM_CONFIG = {
       titlePh: 'Ví dụ: Nhận điền khảo sát target ngành Y tế, CNTT...',
       contentLabel: 'Mô tả chi tiết năng lực & tệp đối tượng có sẵn',
       contentPh: 'Mô tả kỹ network khảo sát bạn sở hữu, cách thức phân phối link và cam kết độ tin cậy của phản hồi...',
-      priceLabel: 'Số điểm yêu cầu (Pts)', priceMin: 50, priceStep: 50, priceDefault: 200,
+      priceLabel: 'Giá yêu cầu (đ)', priceMin: 50000, priceStep: 50000, priceDefault: 200000,
       showLimit: true, limitLabel: 'Giới hạn lượng phản hồi có thể cung cấp', limitMin: 10, limitDefault: 100,
       submitLabel: 'Đăng tin Cung cấp',
       notify: (title) => ({
@@ -46,12 +46,12 @@ const FORM_CONFIG = {
       titlePh: 'Ví dụ: Sửa lỗi crash component trong React Native, cấu hình SSL...',
       contentLabel: 'Chi tiết lỗi gặp phải hoặc mô tả task cần hỗ trợ',
       contentPh: 'Mô tả kỹ lỗi gặp phải, log lỗi (nếu có) và mong muốn sửa lỗi...',
-      priceLabel: 'Ngân sách chi trả (Pts)', priceMin: 50, priceStep: 50, priceDefault: 300,
+      priceLabel: 'Giá chi trả (đ)', priceMin: 50000, priceStep: 50000, priceDefault: 300000,
       showDeadline: true, deadlineLabel: 'Hạn giải quyết',
       submitLabel: 'Xác nhận Đăng tuyển',
       notify: (title, cost) => ({
         title: 'Đăng yêu cầu hỗ trợ thành công',
-        text: `Yêu cầu "${title}" đã được đăng tuyển. Ký quỹ: -${cost} Pts.`,
+        text: `Yêu cầu "${title}" đã được đăng tuyển. Giá thanh toán: ${cost}đ.`,
       }),
     },
     offer: {
@@ -59,11 +59,11 @@ const FORM_CONFIG = {
       titlePh: 'Ví dụ: Chuyên gia Debug React, Setup CI/CD...',
       contentLabel: 'Giới thiệu bản thân & Kinh nghiệm hỗ trợ',
       contentPh: 'Giới thiệu nhanh các công nghệ bạn rành, các lỗi bạn thường fix...',
-      priceLabel: 'Điểm phí hỗ trợ (Pts / Task hoặc Giờ)', priceMin: 50, priceStep: 50, priceDefault: 300,
+      priceLabel: 'Giá phí hỗ trợ (đ / Task hoặc Giờ)', priceMin: 50000, priceStep: 50000, priceDefault: 300000,
       submitLabel: 'Đăng gói Hỗ trợ',
       notify: (title, cost) => ({
         title: 'Đăng tin cung cấp dịch vụ hỗ trợ',
-        text: `Bạn đã đăng tin cung cấp dịch vụ "${title}" với mức phí ${cost} Pts.`,
+        text: `Bạn đã đăng tin cung cấp dịch vụ "${title}" với mức phí ${cost}đ.`,
       }),
     },
   },
@@ -73,11 +73,11 @@ const FORM_CONFIG = {
       titlePh: 'Ví dụ: Thiết kế hệ thống chat real-time, tư vấn định hướng công việc...',
       contentLabel: 'Chi tiết câu hỏi hoặc bối cảnh cần tư vấn',
       contentPh: 'Mô tả kỹ các vấn đề bạn đang gặp phải, stack công nghệ hiện tại và mong muốn chuyên gia tư vấn giải pháp gì...',
-      priceLabel: 'Điểm thưởng giải ngân (Pts)', priceMin: 100, priceStep: 50, priceDefault: 200,
+      priceLabel: 'Giá thưởng (đ)', priceMin: 100000, priceStep: 50000, priceDefault: 200000,
       submitLabel: 'Xác nhận Đăng yêu cầu',
       notify: (title, cost) => ({
         title: 'Đăng yêu cầu tư vấn thành công',
-        text: `Yêu cầu tư vấn "${title}" đã được đăng. Ký quỹ: -${cost} Pts.`,
+        text: `Yêu cầu tư vấn "${title}" đã được đăng. Giá thanh toán: ${cost}đ.`,
       }),
     },
     offer: {
@@ -85,11 +85,11 @@ const FORM_CONFIG = {
       titlePh: 'Ví dụ: Tư vấn thiết kế Microservices, Review Code Frontend...',
       contentLabel: 'Giới thiệu hồ sơ & Kinh nghiệm làm việc thực tế',
       contentPh: 'Mô tả kinh nghiệm thực chiến của bạn, các hệ thống lớn bạn từng làm để người thuê tin tưởng...',
-      priceLabel: 'Mức phí tư vấn (Pts / buổi 60p)', priceMin: 100, priceStep: 50, priceDefault: 200,
+      priceLabel: 'Giá phí tư vấn (đ / buổi 60p)', priceMin: 100000, priceStep: 50000, priceDefault: 200000,
       submitLabel: 'Đăng ký Chuyên gia',
       notify: (title, cost) => ({
         title: 'Đăng hồ sơ tư vấn thành công',
-        text: `Gói tư vấn chuyên gia "${title}" của bạn đã được đăng với giá ${cost} Pts.`,
+        text: `Gói tư vấn chuyên gia "${title}" của bạn đã được đăng với giá ${cost}đ.`,
       }),
     },
   },
@@ -99,11 +99,11 @@ const FORM_CONFIG = {
       titlePh: 'Ví dụ: Tìm Backend Developer làm Web AI, Tìm Designer làm UI app...',
       contentLabel: 'Mô tả chi tiết dự án, quyền lợi và hình thức cộng tác',
       contentPh: 'Nêu rõ mục tiêu dự án, tiến độ hiện tại, vai trò đối tác cần đảm nhận và cách thức phân chia lợi ích...',
-      priceLabel: 'Điểm ký quỹ cột mốc (Pts)', priceMin: 100, priceStep: 50, priceDefault: 400,
+      priceLabel: 'Giá cam kết cột mốc (đ)', priceMin: 100000, priceStep: 50000, priceDefault: 400000,
       submitLabel: 'Xác nhận tuyển đối tác',
       notify: (title, cost) => ({
         title: 'Đăng tin tuyển đối tác hợp tác',
-        text: `Dự án tuyển đối tác "${title}" đã đăng tuyển. Ký quỹ: -${cost} Pts.`,
+        text: `Dự án tuyển đối tác "${title}" đã đăng tuyển. Giá thanh toán khi hoàn thành: ${cost}đ.`,
       }),
     },
     offer: {
@@ -111,7 +111,7 @@ const FORM_CONFIG = {
       titlePh: 'Ví dụ: Fullstack Developer, Designer, PM...',
       contentLabel: 'Giới thiệu hồ sơ & kinh nghiệm',
       contentPh: 'Mô tả kỹ năng, kinh nghiệm và hình thức cộng tác bạn mong muốn...',
-      priceLabel: 'Mức phí cam kết (Pts)', priceMin: 50, priceStep: 50, priceDefault: 200,
+      priceLabel: 'Giá cam kết (đ)', priceMin: 50000, priceStep: 50000, priceDefault: 200000,
       submitLabel: 'Đăng hồ sơ cộng tác',
       notify: (title) => ({
         title: 'Đăng hồ sơ cộng tác thành công',
@@ -125,11 +125,11 @@ const FORM_CONFIG = {
       titlePh: 'Ví dụ: Xin template dashboard Admin đẹp chạy React...',
       contentLabel: 'Mô tả chi tiết tài nguyên cần tìm',
       contentPh: 'Mô tả rõ loại dữ liệu / file cần, định dạng, mục đích sử dụng...',
-      priceLabel: 'Điểm thưởng giải ngân (Pts)', priceMin: 50, priceStep: 50, priceDefault: 150,
+      priceLabel: 'Giá thưởng (đ)', priceMin: 50000, priceStep: 50000, priceDefault: 150000,
       submitLabel: 'Xác nhận Đăng yêu cầu',
       notify: (title, cost) => ({
         title: 'Đã đăng yêu cầu tài nguyên',
-        text: `Bạn đã đăng yêu cầu "${title}" và đóng băng ${cost} Pts.`,
+        text: `Bạn đã đăng yêu cầu "${title}" với giá thanh toán ${cost}đ.`,
       }),
     },
     offer: {
@@ -137,7 +137,7 @@ const FORM_CONFIG = {
       titlePh: 'Ví dụ: Landing Page Tailwind CSS đẹp, Dataset CSV 2000 dev...',
       contentLabel: 'Mô tả tài nguyên',
       contentPh: 'Mô tả nội dung, chất lượng, hướng dẫn sử dụng tài nguyên...',
-      priceLabel: 'Số điểm tải xuống (Pts)', priceMin: 0, priceStep: 50, priceDefault: 100,
+      priceLabel: 'Giá tải xuống (đ)', priceMin: 0, priceStep: 50000, priceDefault: 100000,
       showLimit: true, limitLabel: 'Giới hạn số lượt tải', limitMin: 1, limitDefault: 10,
       isFileOffer: true, fileLabel: 'Tệp tài nguyên',
       submitLabel: 'Chia sẻ Tài nguyên',
@@ -181,7 +181,7 @@ function Panel({ heading, children, style }) {
  *  - postType   : 'REQUEST' | 'OFFER'
  *  - mode       : 'create' | 'edit' (mặc định create)
  *  - initial    : dữ liệu bài đăng hiện có (chế độ edit)
- *  - currentUser: user đang đăng nhập (để kiểm tra điểm)
+ *  - currentUser: user đang đăng nhập
  *  - addNotification / onDone (create) / onSaved (edit) / onCancel
  */
 export default function TradePostForm({
@@ -260,10 +260,6 @@ export default function TradePostForm({
     }
 
     // ── CREATE ──
-    if (!isOffer && currentUser?.budget < cost) {
-      window.__appPopup(`Số dư điểm không đủ! Bạn cần ${cost} điểm nhưng hiện tại chỉ có ${currentUser.budget} điểm.`);
-      return;
-    }
     if (cfg.isFileOffer && !file) {
       window.__appPopup('Vui lòng chọn tệp tài nguyên để tải lên.');
       return;
@@ -409,7 +405,7 @@ export default function TradePostForm({
         onProjectTaskChange={setProjectTaskId}
       />
 
-      {/* Tổng chi phí (chỉ REQUEST) */}
+      {/* Tổng giá trị (chỉ REQUEST) */}
       {!isEdit && !isOffer && (
         <div style={{
           background: 'rgba(255,255,255,0.02)', padding: '16px', borderRadius: '12px',
@@ -417,11 +413,8 @@ export default function TradePostForm({
           alignItems: 'center', gap: '12px', flexWrap: 'wrap',
         }}>
           <div>
-            <span style={{ color: 'var(--text-secondary)' }}>Tổng chi phí ký quỹ:</span>{' '}
-            <strong style={{ fontSize: '1.2rem', color: 'var(--primary)' }}>{cost} Pts</strong>
-          </div>
-          <div style={{ fontSize: '0.85rem', color: 'var(--text-muted)' }}>
-            Số dư hiện tại của bạn: <span style={{ color: 'var(--text-primary)' }}>{currentUser?.budget} Pts</span>
+            <span style={{ color: 'var(--text-secondary)' }}>Tổng giá trị cần thanh toán:</span>{' '}
+            <strong style={{ fontSize: '1.2rem', color: 'var(--primary)' }}>{cost.toLocaleString('vi-VN')}đ</strong>
           </div>
         </div>
       )}

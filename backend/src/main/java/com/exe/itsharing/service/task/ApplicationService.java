@@ -143,12 +143,6 @@ public class ApplicationService implements DtoMapping<Application, ApplicationDt
         validationUtils.checkNotNull(applicationDto, "Đơn ứng tuyển không được null");
         validationUtils.checkPositive(applicationDto.getPrice(), "Giá ứng tuyển phải lớn hơn 0");
 
-        // kiểm tra còn đủ ngân sách để ứng tuyển hay không
-        User applicant = validationUtils.checkExists(principal.getName(), userRepository, "Không tìm thấy người dùng");
-        if (applicant.getBudget() == null || applicant.getBudget() < applicationDto.getPrice()) {
-            throw new RuntimeException("Ngân sách còn lại không đủ để ứng tuyển");
-        }
-
         // truong hop trade chua co, kiem tra xem co vuot qua gioi han ung tuyen hay khong
         if (tradeId == null && !validationUtils.hasMoreInteractions(tradePostId)) {
             throw new RuntimeException("Hết lượt ứng tuyển cho bài đăng này");
@@ -219,26 +213,14 @@ public class ApplicationService implements DtoMapping<Application, ApplicationDt
             applicationRepository.save(application);
 
             if (yesOrNo) {
-                // Chốt giá của giao dịch theo đơn ứng tuyển được duyệt (giá mới)
-                Long oldPrice = safeUtils.safe(() -> applicationTrade.getPrice(), 0L);
-                if (oldPrice == null) {
-                    oldPrice = safeUtils.safe(() -> tradePost.getPrice(), 0L);
-                }
+                // Chốt giá của giao dịch theo đơn ứng tuyển được duyệt (giá mới).
+                // Không còn ký quỹ: tiền sẽ được chuyển qua QR ngân hàng khi giao dịch hoàn thành.
                 Long newPrice = safeUtils.safe(() -> application.getPrice(), 0L);
-                if (oldPrice == null || !oldPrice.equals(newPrice)) {
+                Long currentPrice = safeUtils.safe(() -> applicationTrade.getPrice(),
+                        safeUtils.safe(() -> tradePost.getPrice(), 0L));
+                if (newPrice == null || !newPrice.equals(currentPrice)) {
                     applicationTrade.setPrice(newPrice);
                     tradeRepository.save(applicationTrade);
-                }
-                // Bên ký quỹ (fromUser của giao dịch) giữ/trả thêm theo chênh lệch giá chốt
-                var escrowUser = applicationTrade.getFromUser();
-                long diff = (safeUtils.orGet(newPrice, 0L)) - (safeUtils.orGet(oldPrice, 0L));
-                if (escrowUser != null && diff != 0) {
-                    if (diff > 0) {
-                        userService.keepBudget(escrowUser.getUsername(), diff, "Chốt giá giao dịch" + " cho bài đăng: " + tradePost.getTitle());
-                    } else {
-                        userService.releaseKeptBudget(escrowUser.getUsername(), -diff);
-                        userService.addBudget(escrowUser.getUsername(), -diff, "Chốt giá giao dịch" + " cho bài đăng: " + tradePost.getTitle());
-                    }
                 }
             }
 

@@ -144,7 +144,7 @@ function ModerationContent() {
               </p>
 
               <div style={{ display: 'flex', gap: '16px', flexWrap: 'wrap', fontSize: '0.85rem', color: 'var(--text-secondary)', marginBottom: '14px' }}>
-                <span>💰 <strong>{post.price}</strong> Pts</span>
+                <span>💰 <strong>{post.price}</strong>đ</span>
                 <span>👥 Giới hạn: <strong>{post.applicationLimit}</strong></span>
                 {post.minutes && <span>⏱ {post.minutes} phút</span>}
               </div>

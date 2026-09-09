@@ -76,7 +76,7 @@ function SupportView({ currentUser, addNotification, loadingUser }) {
       {/* Form Đăng Yêu cầu */}
       {showRequestForm && activeSubTab === 'requests' && (
         <div className="glass-panel" style={{ padding: '24px', marginBottom: '30px', animation: 'slideUp 0.3s ease' }}>
-          <h2 style={{ fontSize: '1.3rem', marginBottom: '20px' }}>Đăng yêu cầu cần hỗ trợ kỹ thuật (Chi trả điểm)</h2>
+          <h2 style={{ fontSize: '1.3rem', marginBottom: '20px' }}>Đăng yêu cầu cần hỗ trợ kỹ thuật</h2>
           <TradePostForm
             tradeType="SUPPORT"
             postType="REQUEST"
@@ -91,7 +91,7 @@ function SupportView({ currentUser, addNotification, loadingUser }) {
       {/* Form Đăng tin Cung cấp */}
       {showOfferForm && activeSubTab === 'Offers' && (
         <div className="glass-panel" style={{ padding: '24px', marginBottom: '30px', animation: 'slideUp 0.3s ease' }}>
-          <h2 style={{ fontSize: '1.3rem', marginBottom: '20px' }}>Đăng tin cung cấp dịch vụ hỗ trợ (Nhận điểm)</h2>
+          <h2 style={{ fontSize: '1.3rem', marginBottom: '20px' }}>Đăng tin cung cấp dịch vụ hỗ trợ</h2>
           <TradePostForm
             tradeType="SUPPORT"
             postType="OFFER"
@@ -178,7 +178,7 @@ function SupportView({ currentUser, addNotification, loadingUser }) {
 
                 {/* 2. Price + Hạn + Kỹ năng */}
                 <div style={{ display: 'flex', gap: '12px', alignItems: 'center', marginBottom: '10px', flexWrap: 'wrap' }}>
-                  <span style={{ fontSize: '1rem', fontWeight: 'bold', color: 'var(--primary)' }}>{req.price} Pts</span>
+                  <span style={{ fontSize: '1rem', fontWeight: 'bold', color: 'var(--primary)' }}>{req.price}đ</span>
                   {reqDeadline && <span style={{ color: 'var(--text-muted)', fontSize: '0.85rem' }}>⏰ Hạn: {reqDeadline}</span>}
                 </div>
                 <TradePostSkills skills={req.skillName} />
@@ -244,7 +244,7 @@ function SupportView({ currentUser, addNotification, loadingUser }) {
 
                 {/* 2. Price */}
                 <div style={{ display: 'flex', gap: '12px', alignItems: 'center', marginBottom: '10px', flexWrap: 'wrap' }}>
-                  <span style={{ fontSize: '1rem', fontWeight: 'bold', color: 'var(--primary)' }}>{dev.price} Pts</span>
+                  <span style={{ fontSize: '1rem', fontWeight: 'bold', color: 'var(--primary)' }}>{dev.price}đ</span>
                 </div>
                 <TradePostSkills skills={dev.skillName} />
 

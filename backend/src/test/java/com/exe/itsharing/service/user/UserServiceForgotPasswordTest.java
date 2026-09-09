@@ -21,7 +21,6 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 
 import com.exe.itsharing.entity.user.User;
 import com.exe.itsharing.repository.resource.ResourceRepository;
-import com.exe.itsharing.repository.user.BudgetHistoryRepository;
 import com.exe.itsharing.repository.user.UserRepository;
 import com.exe.itsharing.util.ValidationUtils;
 
@@ -39,9 +38,6 @@ class UserServiceForgotPasswordTest {
 
     @Mock
     private RolePermissionService rolePermissionService;
-
-    @Mock
-    private BudgetHistoryRepository budgetHistoryRepository;
 
     @Mock
     private ValidationUtils validationUtils;

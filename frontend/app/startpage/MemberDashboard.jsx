@@ -57,10 +57,10 @@ function MemberDashboard({ currentUser, setTab }) {
             Chào mừng quay trở lại, <span className="gradient-text">{currentUser?.fullname || 'Guest'}</span>!
           </h1>
           <p style={{ color: 'var(--text-secondary)', fontSize: '1.1rem', marginBottom: '24px' }}>
-            ITSharing là nơi kết nối và chia sẻ nguồn lực công nghệ. Điền khảo sát tích lũy điểm thưởng, xin và đóng góp dữ liệu mẫu, thuê ngoài thiết kế frontend hoặc trao đổi kinh nghiệm hữu ích.
+            ITSharing là nơi kết nối và chia sẻ nguồn lực công nghệ. Điền khảo sát để nhận thù lao, xin và đóng góp dữ liệu mẫu, thuê ngoài thiết kế frontend hoặc trao đổi kinh nghiệm hữu ích.
           </p>
           <div style={{ display: 'flex', gap: '12px', flexWrap: 'wrap' }}>
-            <button className="btn btn-primary" onClick={() => setTab('surveys')}>Làm Khảo Sát kiếm Điểm</button>
+            <button className="btn btn-primary" onClick={() => setTab('surveys')}>Làm Khảo Sát nhận Thù lao</button>
             <button className="btn btn-outline" onClick={() => setTab('gigs')}>Tìm Dự Án Code</button>
           </div>
         </div>
@@ -135,7 +135,7 @@ function MemberDashboard({ currentUser, setTab }) {
               </div>
               <div style={{ flex: 1 }}>
                 <h4 style={{ fontSize: '1.05rem', fontWeight: 600 }}>Tạo khảo sát nhờ thực hiện</h4>
-                <p style={{ fontSize: '0.85rem', color: 'var(--text-secondary)' }}>Chi tiền thưởng để lấy ý kiến và khảo sát nhanh từ cộng đồng dev.</p>
+                <p style={{ fontSize: '0.85rem', color: 'var(--text-secondary)' }}>Chi thù lao để lấy ý kiến và khảo sát nhanh từ cộng đồng dev.</p>
               </div>
             </div>
 
@@ -145,7 +145,7 @@ function MemberDashboard({ currentUser, setTab }) {
               </div>
               <div style={{ flex: 1 }}>
                 <h4 style={{ fontSize: '1.05rem', fontWeight: 600 }}>Yêu cầu dữ liệu kiểm thử</h4>
-                <p style={{ fontSize: '0.85rem', color: 'var(--text-secondary)' }}>Mô tả loại data, định dạng mong muốn và đặt điểm thưởng tương xứng.</p>
+                <p style={{ fontSize: '0.85rem', color: 'var(--text-secondary)' }}>Mô tả loại data, định dạng mong muốn và mức giá tương xứng.</p>
               </div>
             </div>
 

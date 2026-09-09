@@ -64,18 +64,6 @@ export default function Sidebar(props) {
 
                     {currentUser && roles.includes('MEMBER') && (
                         <>
-                            {/* Budget (Budget History) link - for all logged-in users */}
-                            {currentUser && (
-                                <Link href={"/budget"} className={`nav-item ${activeTab === 'budget' ? 'active' : ''}`}>
-                                    <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10"></circle><path d="M12 8v8M8 12h8"></path></svg>
-                                    <span>Lịch sử điểm</span>
-                                </Link>
-                            )}
-                        </>
-                    )}
-
-                    {currentUser && roles.includes('MEMBER') && (
-                        <>
                             <div style={{ height: '1px', background: 'var(--border-subtle)', margin: '12px 8px' }}></div>
                             <div style={{ padding: '4px 16px 8px', fontSize: '0.7rem', textTransform: 'uppercase', letterSpacing: '0.1em', color: 'var(--text-muted)', fontWeight: '600' }}>
                                 Khác

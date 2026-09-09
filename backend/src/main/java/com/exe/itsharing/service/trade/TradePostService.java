@@ -80,6 +80,7 @@ public class TradePostService implements DtoMapping<TradePost, TradePostDto> {
     private final SafeUtils safeUtils;
     private final SanctionService sanctionService;
     private final ApplicationEventPublisher applicationEventPublisher;
+    private final com.exe.itsharing.service.payment.PaymentService paymentService;
 
     @Override
     @Transactional
@@ -431,18 +432,8 @@ public class TradePostService implements DtoMapping<TradePost, TradePostDto> {
         if (tradePostDto.getApplicationLimit() <= 0) {
             throw new IllegalArgumentException("Giới hạn tham gia phải là số nguyên dương");
         }
-        User user = userService.findById(principal.getName());
-        Long budget = user.getBudget();
-        Long keptBudget = user.getKeptBudget();
-        Long requiredBudget = tradePostDto.getPrice() * tradePostDto.getApplicationLimit();
-
-        if ((budget - keptBudget) < requiredBudget) {
-            throw new IllegalArgumentException("Kinh phí còn lại không đủ, kha dung: " + (budget - keptBudget) + ", yeu cau: " + requiredBudget);
-        }
 
         try {
-            user.setKeptBudget(keptBudget + requiredBudget);
-
             TradePost tradePost = toEntity(tradePostDto);
             tradePost.setId(null);
             tradePost.setClosed(false);
@@ -786,11 +777,12 @@ public class TradePostService implements DtoMapping<TradePost, TradePostDto> {
     
                     if (trade.getBusinessStep() != TradeBusinessStep.COMPLETION) {
                         trade.setBusinessStep(TradeBusinessStep.COMPLETION);
-                        // Giải ngân theo giá đã chốt trên Trade (fallback về giá bài đăng)
-                        Long amount = trade.getPrice() != null ? trade.getPrice() : tradePost.getPrice();
-                        // Giải phóng ký quỹ của fromUser + trả tiền cho toUser
-                        if (amount != null && amount > 0 && !fromUsername.equals(toUsername)) {
-                            userService.transferKeptBudget(fromUsername, toUsername, amount);
+                        // Không còn ký quỹ điểm ảo: tạo Payment kèm QR yêu cầu bên trả
+                        // chuyển khoản trực tiếp cho tài khoản ngân hàng của người nhận.
+                        try {
+                            paymentService.createForCompletedTrade(trade);
+                        } catch (Exception e) {
+                            log.warn("downloadAttachment: chưa tạo được Payment cho trade #{}: {}", trade.getId(), e.getMessage());
                         }
                         tradeRepository.save(trade);
                     }

@@ -60,7 +60,7 @@ export default function SendApplicationForm({ tradePostId, tradeId, onSuccess, o
           required
         />
         <div style={{ display: 'flex', gap: '8px' }}>
-          <input type="number" placeholder="Giá chào (Pts)" value={price} onChange={e => setPrice(e.target.value)}
+          <input type="number" placeholder="Giá chào (đ)" value={price} onChange={e => setPrice(e.target.value)}
             style={{ ...inputStyle, maxWidth: '180px' }} min="0" />
         </div>
         <div style={{ display: 'flex', gap: '8px', justifyContent: 'flex-end' }}>

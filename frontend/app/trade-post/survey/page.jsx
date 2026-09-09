@@ -65,7 +65,7 @@ function SurveyView({ currentUser, addNotification, loadingUser }) {
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '30px' }}>
         <div>
           <h1 style={{ fontSize: '2rem', marginBottom: '6px' }}>Khảo Sát Cộng Đồng (SURVEY)</h1>
-          <p style={{ color: 'var(--text-secondary)' }}>Thực hiện khảo sát tích lũy điểm thưởng hoặc trả điểm thuê cộng đồng điền khảo sát của bạn.</p>
+          <p style={{ color: 'var(--text-secondary)' }}>Thực hiện khảo sát để nhận thù lao hoặc thuê cộng đồng điền khảo sát của bạn.</p>
         </div>
         <div style={{ display: 'flex', gap: '10px' }}>
           {activeSubTab !== 'mine' && currentUser?.permissions?.includes('TRADE_POST_CREATE') && (
@@ -84,7 +84,7 @@ function SurveyView({ currentUser, addNotification, loadingUser }) {
       {/* Form Đăng Yêu cầu */}
       {showRequestForm && activeSubTab === 'requests' && (
         <div className="glass-panel" style={{ padding: '24px', marginBottom: '30px', animation: 'slideUp 0.3s ease' }}>
-          <h2 style={{ fontSize: '1.3rem', marginBottom: '20px' }}>Yêu cầu cộng đồng điền khảo sát (Chi trả điểm)</h2>
+          <h2 style={{ fontSize: '1.3rem', marginBottom: '20px' }}>Yêu cầu cộng đồng điền khảo sát</h2>
           <TradePostForm
             tradeType="SURVEY"
             postType="REQUEST"
@@ -99,7 +99,7 @@ function SurveyView({ currentUser, addNotification, loadingUser }) {
       {/* Form Đăng tin Cung cấp */}
       {showOfferForm && activeSubTab === 'Offers' && (
         <div className="glass-panel" style={{ padding: '24px', marginBottom: '30px', animation: 'slideUp 0.3s ease' }}>
-          <h2 style={{ fontSize: '1.3rem', marginBottom: '20px' }}>Đăng tin cung cấp dịch vụ / panel khảo sát (Nhận điểm)</h2>
+          <h2 style={{ fontSize: '1.3rem', marginBottom: '20px' }}>Đăng tin cung cấp dịch vụ / panel khảo sát</h2>
           <TradePostForm
             tradeType="SURVEY"
             postType="OFFER"
@@ -191,7 +191,7 @@ function SurveyView({ currentUser, addNotification, loadingUser }) {
 
                   {/* 2. Price + Duration + Deadline */}
                   <div style={{ display: 'flex', gap: '12px', alignItems: 'center', marginBottom: '10px', flexWrap: 'wrap' }}>
-                    <span style={{ fontSize: '1rem', fontWeight: 'bold', color: 'var(--primary)' }}>+{survey.price} Pts</span>
+                    <span style={{ fontSize: '1rem', fontWeight: 'bold', color: 'var(--primary)' }}>+{survey.price}đ</span>
                     <span style={{ color: 'var(--text-muted)', fontSize: '0.85rem' }}>⏱ {parsedTime} phút</span>
                   </div>
                   <TradePostSkills skills={survey.skillName} />
@@ -260,7 +260,7 @@ function SurveyView({ currentUser, addNotification, loadingUser }) {
 
                 {/* 2. Price + Deadline */}
                 <div style={{ display: 'flex', gap: '12px', alignItems: 'center', marginBottom: '10px', flexWrap: 'wrap' }}>
-                  <span style={{ fontSize: '1rem', fontWeight: 'bold', color: 'var(--primary)' }}>{prov.price} Pts</span>
+                  <span style={{ fontSize: '1rem', fontWeight: 'bold', color: 'var(--primary)' }}>{prov.price}đ</span>
                 </div>
                 <TradePostSkills skills={prov.skillName} />
 

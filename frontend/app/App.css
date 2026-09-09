@@ -430,37 +430,6 @@ a {
   gap: 20px;
 }
 
-/* Points Badge Widget */
-.points-widget {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  background: rgba(6, 182, 212, 0.08);
-  border: 1px solid rgba(6, 182, 212, 0.2);
-  padding: 6px 14px;
-  border-radius: var(--radius-xl);
-  font-family: var(--font-display);
-  font-weight: 600;
-}
-
-.points-icon-badge {
-  display: flex;
-  align-items: center;
-  color: var(--primary);
-}
-
-.points-value {
-  color: var(--text-primary);
-  font-size: 0.95rem;
-}
-
-.points-label {
-  color: var(--primary);
-  font-size: 0.8rem;
-  font-weight: 700;
-  margin-left: 2px;
-}
-
 /* Bell and Notifications Center */
 .notification-bell-wrapper {
   position: relative;
@@ -660,9 +629,6 @@ a {
   }
   .header-title { font-size: 1.05rem; }
   .header-actions { gap: 10px; flex-wrap: wrap; }
-  .points-widget { padding: 4px 10px; }
-  .points-value { font-size: 0.8rem; }
-  .points-label { font-size: 0.7rem; }
   .notification-dropdown { right: 0; left: auto; width: 320px; max-width: 92vw; }
 
   /* Collapse các grid form cố định (inline style) xuống 1 cột */
@@ -705,12 +671,6 @@ a {
   .main-header { padding: 8px 10px; }
   .header-title { font-size: 0.95rem; }
   .header-actions { gap: 8px; }
-  .points-widget { padding: 3px 8px; }
-  .points-icon-badge { display: none; }
   .nav-item { font-size: 0.75rem; padding: 7px 10px; }
   .logo-text { font-size: 0.9rem; }
-}
-
-@media (max-width: 360px) {
-  .points-widget { display: none; }
 }

@@ -77,8 +77,8 @@ public class NotificationService implements DtoMapping<Notification, Notificatio
                     .build(),
                     Notification.builder()
                     .user(admin)
-                    .content("Bạn đã nhận được 1000 bucket từ Nguyễn Văn Đài.")
-                    .url(NotificationUrl.BUDGET_HISTORY)
+                    .content("Bạn có một thông báo mới từ hệ thống IT Sharing.")
+                    .url(NotificationUrl.HOME)
                     .isRead(false)
                     .createdAt(LocalDateTime.now().minusHours(1).minusMinutes(15))
                     .build(),
@@ -102,8 +102,8 @@ public class NotificationService implements DtoMapping<Notification, Notificatio
                     .build(),
                     Notification.builder()
                     .user(userService.findById("member"))
-                    .content("Bài đăng \"Trao đổi kinh nghiệm cùng chuyên gia Nhện Đa Giác\" của bạn đã nhận 50 lượt thích")
-                    .url(NotificationUrl.BUDGET_HISTORY)
+                    .content("Bạn có một thông báo mới từ hệ thống IT Sharing.")
+                    .url(NotificationUrl.HOME)
                     .isRead(false)
                     .createdAt(LocalDateTime.now().minusHours(1).minusMinutes(0))
                     .build(),
@@ -127,8 +127,8 @@ public class NotificationService implements DtoMapping<Notification, Notificatio
                     .build(),
                     Notification.builder()
                     .user(userService.findById("moderator"))
-                    .content("Bạn đã tặng 1000 bucket cho Nguyễn Thành Nam.")
-                    .url(NotificationUrl.BUDGET_HISTORY)
+                    .content("Bạn có một thông báo mới từ hệ thống IT Sharing.")
+                    .url(NotificationUrl.HOME)
                     .isRead(false)
                     .createdAt(LocalDateTime.now().minusHours(1).minusMinutes(15))
                     .build(),

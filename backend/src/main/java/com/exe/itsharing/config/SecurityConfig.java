@@ -23,6 +23,8 @@ public class SecurityConfig {
         Urls.LOGIN + "/**", 
         Urls.API + Urls.LOGIN + "/**", 
         Urls.API + Urls.AUTH + "/**",
+        Urls.API + Urls.VIETQR + "/**",
+        Urls.API + Urls.BANK + "/**",
     };
 
     private final String[] LOGGED_IN_ALLOWED = {

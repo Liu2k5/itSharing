@@ -262,14 +262,6 @@ function ProfileSection({ currentUser }) {
                 // placeholder="Nhập email"
             />
           </div>
-          <div>
-            <label style={{ display: 'block', fontSize: '0.85rem', color: 'var(--text-secondary)', marginBottom: '6px' }}>Điểm Bucket</label>
-            <input
-              disabled
-              style={{ width: '100%', padding: '10px 14px', borderRadius: '10px', border: '1px solid var(--border-subtle)', background: 'rgba(255,255,255,0.03)', color: 'var(--text-muted)', fontSize: '0.9rem', opacity: 0.6 }}
-              value={currentUser?.budget?.toLocaleString() + ' Pts' || ''}
-            />
-          </div>
         </div>
 
         <div style={{ display: 'flex', justifyContent: 'flex-end' }}>

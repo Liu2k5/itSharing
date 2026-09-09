@@ -120,7 +120,7 @@ public class BillService implements DtoMapping<Bill, BillDto> {
                     .createdAt(LocalDateTime.now().minusDays(3L - i))
                     .build());
 
-            log.info("BillService.init: tạo hóa đơn mẫu #{} — '{}' ({} Pts)",
+            log.info("BillService.init: tạo hóa đơn mẫu #{} — '{}' ({} đ)",
                     bill.getId(), post.getTitle(), post.getPrice());
         }
     }

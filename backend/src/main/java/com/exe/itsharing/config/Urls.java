@@ -19,6 +19,9 @@ public class Urls {
     public static final String STATS = "/stats";
     public static final String USER_MANAGEMENT = "/user-management";
     public static final String TRADE = "/trade";
+    public static final String BANK = "/bank";
+    public static final String PAYMENT = "/payment";
+    public static final String VIETQR = "/vietqr";
     public static final String CATEGORY_SKILL = "/category-skill";
     public static final String USER = "/user";
     public static final String MEMBER = "/member";
@@ -29,7 +32,6 @@ public class Urls {
     public static final String RESOURCE = "/resource";
     public static final String FILE_STORAGE = "/file-storage";
     public static final String FORUM = "/forum";
-    public static final String BUDGET_HISTORY = "/budget-history";
     public static final String WS = "/ws";
 
     public static final String LOGIN = "/login";

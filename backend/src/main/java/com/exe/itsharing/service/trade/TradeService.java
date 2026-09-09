@@ -21,6 +21,7 @@ import com.exe.itsharing.interfaces.DtoMapping;
 import com.exe.itsharing.repository.trade.TradePostRepository;
 import com.exe.itsharing.repository.trade.TradeRepository;
 import com.exe.itsharing.repository.user.UserRepository;
+import com.exe.itsharing.service.payment.PaymentService;
 import com.exe.itsharing.service.user.UserService;
 import com.exe.itsharing.util.SafeUtils;
 import com.exe.itsharing.util.ValidationUtils;
@@ -41,6 +42,7 @@ public class TradeService implements DtoMapping<Trade, TradeDto> {
     private final UserRepository userRepository;
     private final SafeUtils safeUtils;
     private final ApplicationEventPublisher applicationEventPublisher;
+    private final PaymentService paymentService;
 
     @Override
     @Transactional
@@ -173,11 +175,6 @@ public class TradeService implements DtoMapping<Trade, TradeDto> {
                 .build();
         tradeRepository.save(trade);
 
-        // ký quỹ ngay khi trade được tạo (bên fromUser giữ theo giá của giao dịch)
-        if (amount != null && amount > 0 && !fromUsername.equals(toUsername)) {
-            userService.keepBudget(fromUser.getUsername(), amount, "Ký quỹ cho giao dịch với bài đăng: " + tradePost.getTitle());
-        }
-
         return trade;
     }
 
@@ -199,15 +196,14 @@ public class TradeService implements DtoMapping<Trade, TradeDto> {
         validationUtils.checkNotNull(nextStep, "Thao tác không hợp lệ hoặc không được phép: " + action);
         trade.setBusinessStep(nextStep);
 
-        // Khi chuyển sang COMPLETION: thực hiện giải ngân
+        // Khi chuyển sang COMPLETION: sinh mã QR yêu cầu bên trả (fromUser) chuyển khoản
+        // cho người nhận (toUser) — thay thế hoàn toàn cơ chế ký quỹ điểm ảo trước đây.
         if (nextStep == TradeBusinessStep.COMPLETION) {
-            User fromUser = trade.getFromUser();
-            User toUser = trade.getToUser();
-            TradePost tradePost = trade.getTradePost();
-            // Giá thanh toán = giá đã chốt trên Trade (fallback về giá bài đăng)
-            Long amount = trade.getPrice() != null ? trade.getPrice() : tradePost.getPrice();
-            if (amount != null && amount > 0 && !fromUser.getUsername().equals(toUser.getUsername())) {
-                userService.transferKeptBudget(fromUser.getUsername(), toUser.getUsername(), amount);
+            try {
+                paymentService.createForCompletedTrade(trade);
+            } catch (Exception e) {
+                // Không làm chặn luồng: log cảnh báo nếu người nhận chưa có tài khoản ngân hàng
+                log.warn("updateTradeBusinessStep: chưa tạo được Payment cho trade #{}: {}", tradeId, e.getMessage());
             }
         }
 

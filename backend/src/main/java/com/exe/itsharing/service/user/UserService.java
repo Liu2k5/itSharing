@@ -15,13 +15,12 @@ import org.springframework.stereotype.Service;
 import com.exe.itsharing.dto.resource.ResourceDto;
 import com.exe.itsharing.dto.user.UserDto;
 import com.exe.itsharing.entity.resource.Resource;
-import com.exe.itsharing.entity.user.BudgetHistory;
 import com.exe.itsharing.entity.user.User;
 import com.exe.itsharing.enums.entity.Role;
 import com.exe.itsharing.interfaces.DtoMapping;
 import com.exe.itsharing.repository.resource.ResourceRepository;
-import com.exe.itsharing.repository.user.BudgetHistoryRepository;
 import com.exe.itsharing.repository.user.UserRepository;
+import com.exe.itsharing.service.payment.VietQrService;
 import com.exe.itsharing.service.sanction.SanctionService;
 
 import com.exe.itsharing.util.ValidationUtils;
@@ -38,10 +37,10 @@ public class UserService implements UserDetailsService, DtoMapping<User, UserDto
     private final UserRepository userRepository;
     private final ResourceRepository resourceRepository;
     private final RolePermissionService rolePermissionService;
-    private final BudgetHistoryRepository budgetHistoryRepository;
     private final ValidationUtils validationUtils;
     private final EmailService emailService;
     private final SanctionService sanctionService;
+    private final VietQrService vietQrService;
 
     private ResourceDto toResourceDto(Resource resource) {
         if (resource == null) return null;
@@ -74,8 +73,10 @@ public class UserService implements UserDetailsService, DtoMapping<User, UserDto
                 .avatar(toResourceDto(entity.getAvatar()))
                 .banner(toResourceDto(entity.getBanner()))
                 .enabled(entity.getEnabled())
-                .budget(entity.getBudget())
-                .keptBudget(entity.getKeptBudget())
+                .bankBin(entity.getBankBin())
+                .bankAccountNumber(entity.getBankAccountNumber())
+                .bankAccountName(entity.getBankAccountName())
+                .bankVerified(entity.getBankVerified())
                 .createdAt(entity.getCreatedAt())
                 .roles(entity.getRole())
                 .permissions(entity.getRole().stream()
@@ -99,8 +100,10 @@ public class UserService implements UserDetailsService, DtoMapping<User, UserDto
                 .avatar(toResourceEntity(dto.getAvatar()))
                 .banner(toResourceEntity(dto.getBanner()))
                 .enabled(dto.getEnabled())
-                .budget(dto.getBudget())
-                .keptBudget(dto.getKeptBudget())
+                .bankBin(dto.getBankBin())
+                .bankAccountNumber(dto.getBankAccountNumber())
+                .bankAccountName(dto.getBankAccountName())
+                .bankVerified(dto.getBankVerified())
                 .createdAt(dto.getCreatedAt())
                 .role(dto.getRoles())
                 .build();
@@ -115,8 +118,6 @@ public class UserService implements UserDetailsService, DtoMapping<User, UserDto
                     .fullname("Lê Bron James")
                     .email("member@example.com")
                     .enabled(true)
-                    .budget(1000000L)
-                    .keptBudget(0L)
                     .build();
             userRepository.save(member);
             User member2 = User.builder()
@@ -126,8 +127,6 @@ public class UserService implements UserDetailsService, DtoMapping<User, UserDto
                     .fullname("Donald Duck")
                     .email("member2@example.com")
                     .enabled(true)
-                    .budget(1000000L)
-                    .keptBudget(0L)
                     .build();
             userRepository.save(member2);
             User member3 = User.builder()
@@ -137,8 +136,6 @@ public class UserService implements UserDetailsService, DtoMapping<User, UserDto
                     .fullname("Megahard")
                     .email("member3@example.com")
                     .enabled(true)
-                    .budget(1000000L)
-                    .keptBudget(0L)
                     .build();
             userRepository.save(member3);
             User moderator = User.builder()
@@ -148,8 +145,6 @@ public class UserService implements UserDetailsService, DtoMapping<User, UserDto
                     .fullname("Nguyễn van Dijk")
                     .email("moderator@example.com")
                     .enabled(true)
-                    .budget(1000000L)
-                    .keptBudget(0L)
                     .build();
             userRepository.save(moderator);
         }
@@ -170,8 +165,6 @@ public class UserService implements UserDetailsService, DtoMapping<User, UserDto
                     .fullname("Nguyễn Thành Nam")
                     .email("admin@example.com")
                     .enabled(true)
-                    .budget(1000000L)
-                    .keptBudget(0L)
                     .build();
             userRepository.save(admin);
         }
@@ -245,19 +238,13 @@ public class UserService implements UserDetailsService, DtoMapping<User, UserDto
         if (user.getEnabled() == null) {
             user.setEnabled(true);
         }
-        if (user.getBudget() == null) {
-            user.setBudget(0L);
-        }
-        if (user.getKeptBudget() == null) {
-            user.setKeptBudget(0L);
-        }
         if (user.getRole() == null || user.getRole().isEmpty()) {
             user.setRole(List.of(Role.MEMBER));
         }
         return userRepository.save(user);
     }
 
-    /** Đăng ký user mới (tự động gán role MEMBER + budget 0) */
+    /** Đăng ký user mới (tự động gán role MEMBER) */
     @Transactional
     public User register(String username, String password, String fullname, String email) {
         if (userRepository.existsById(username)) {
@@ -277,8 +264,6 @@ public class UserService implements UserDetailsService, DtoMapping<User, UserDto
                 .fullname(fullname != null ? fullname : "")
                 .email(email)
                 .enabled(false)
-                .budget(0L)
-                .keptBudget(0L)
                 .verificationToken(verificationToken)
                 .verificationTokenExpiresAt(LocalDateTime.now().plusHours(24))
                 .role(List.of(Role.MEMBER))
@@ -377,12 +362,6 @@ public class UserService implements UserDetailsService, DtoMapping<User, UserDto
         if (userDto.getRoles() != null) {
             user.setRole(userDto.getRoles());
         }
-        if (userDto.getBudget() != null) {
-            user.setBudget(userDto.getBudget());
-        }
-        if (userDto.getKeptBudget() != null) {
-            user.setKeptBudget(userDto.getKeptBudget());
-        }
         return userRepository.save(user);
     }
 
@@ -423,75 +402,44 @@ public class UserService implements UserDetailsService, DtoMapping<User, UserDto
         return userRepository.save(user);
     }
 
+    /**
+     * Cập nhật thông tin tài khoản ngân hàng của người dùng.
+     * Khi đổi {@code bankBin} hoặc {@code bankAccountNumber}: xác minh qua VietQR
+     * (https://api.vietqr.io/v2/lookup) và lưu lại tên chủ tài khoản (bankAccountName)
+     * trả về từ lookup — không cho phép tự nhập tên chủ tài khoản.
+     */
     @Transactional
-    public User addBudget(String username, Long amount, String reason) {
+    public User updateBankInfo(String username, String bankBin, String bankAccountNumber) {
         User user = validationUtils.checkExists(
                 username, userRepository, "Không tìm thấy người dùng: " + username);
-        if (amount <= 0) {
-            throw new RuntimeException("Ngân sách cần thêm phải lớn hơn 0");
-        }
-        user.setBudget(user.getBudget() + amount);
-        User saved = userRepository.save(user);
-        budgetHistoryRepository.save(BudgetHistory.builder()
-                .user(user)
-                .amount(amount)
-                .reason(reason)
-                .createdAt(LocalDateTime.now())
-                .build());
-        return saved;
-    }
 
-    @Transactional
-    public User keepBudget(String username, Long amount, String reason) {
-        User user = validationUtils.checkExists(
-                username, userRepository, "Không tìm thấy người dùng: " + username);
-        if (amount <= 0) {
-            throw new RuntimeException("Ngân sách cần giữ phải lớn hơn 0");
+        boolean changed = (bankBin != null && !bankBin.equals(user.getBankBin()))
+                || (bankAccountNumber != null && !bankAccountNumber.equals(user.getBankAccountNumber()));
+        if (!changed) {
+            return user;
         }
-        if (user.getBudget() < amount) {
-            throw new RuntimeException("Ngân sách không đủ");
+        if (bankBin == null || bankBin.isBlank() || bankAccountNumber == null || bankAccountNumber.isBlank()) {
+            throw new IllegalArgumentException("Vui lòng chọn ngân hàng và nhập số tài khoản");
         }
-        user.setBudget(user.getBudget() - amount);
-        user.setKeptBudget(user.getKeptBudget() + amount);
-        User saved = userRepository.save(user);
-        budgetHistoryRepository.save(BudgetHistory.builder()
-                .user(user)
-                .amount(-amount)
-                .reason(reason)
-                .createdAt(LocalDateTime.now())
-                .build());
-        return saved;
-    }
 
-    @Transactional
-    public User releaseKeptBudget(String username, Long amount) {
-        User user = validationUtils.checkExists(
-                username, userRepository, "Không tìm thấy người dùng: " + username);
-        if (amount <= 0) {
-            throw new RuntimeException("Ngân sách cần giải phóng phải lớn hơn 0");
-        }
-        if (user.getKeptBudget() < amount) {
-            throw new RuntimeException("Ngân sách cần giải phóng vượt quá số lượng ngân sách đang giữ");
-        }
-        user.setKeptBudget(user.getKeptBudget() - amount);
+        // Xác minh (bin, accountNumber) qua VietQR; chỉ lưu khi lookup thành công
+        VietQrService.BankLookup verified = vietQrService.lookup(bankBin, bankAccountNumber);
+        user.setBankBin(bankBin);
+        user.setBankAccountNumber(bankAccountNumber);
+        user.setBankAccountName(verified.accountName());
+        user.setBankVerified(true);
         return userRepository.save(user);
     }
 
+    /** Xóa thông tin tài khoản ngân hàng đã lưu của người dùng. */
     @Transactional
-    public User transferKeptBudget(String fromUsername, String toUsername, Long amount) {
-        User fromUser = validationUtils.checkExists(
-                fromUsername, userRepository, "Không tìm thấy người dùng: " + fromUsername);
-        User toUser = validationUtils.checkExists(
-                toUsername, userRepository, "Không tìm thấy người dùng: " + toUsername);
-        if (amount <= 0) {
-            throw new RuntimeException("Ngân sách cần chuyển phải lớn hơn 0");
-        }
-        if (fromUser.getKeptBudget() < amount) {
-            throw new RuntimeException("Ngân sách cần chuyển vượt quá số lượng ngân sách đang giữ");
-        }
-        releaseKeptBudget(fromUsername, amount);
-        addBudget(toUsername, amount, "Nhận ngân sách" + " từ " + fromUsername);
-        userRepository.save(fromUser);
-        return userRepository.save(toUser);
+    public User clearBankInfo(String username) {
+        User user = validationUtils.checkExists(
+                username, userRepository, "Không tìm thấy người dùng: " + username);
+        user.setBankBin(null);
+        user.setBankAccountNumber(null);
+        user.setBankAccountName(null);
+        user.setBankVerified(false);
+        return userRepository.save(user);
     }
 }

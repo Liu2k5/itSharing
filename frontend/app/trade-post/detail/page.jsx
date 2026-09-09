@@ -134,7 +134,7 @@ function DetailView() {
         <h1 style={{ fontSize: '1.5rem', marginBottom: '8px' }}>{tradePost.title}</h1>
 
         <div style={{ display: 'flex', gap: '16px', flexWrap: 'wrap', marginBottom: '12px', fontSize: '0.9rem', color: 'var(--text-secondary)' }}>
-          <span>💰 <strong>{tradePost.price}</strong> Pts</span>
+          <span>💰 <strong>{tradePost.price}</strong>đ</span>
           {tradePost.minutes && <span>⏱ {tradePost.minutes} phút</span>}
           <a href={`/member/${tradePost.username}`} style={{ color: 'var(--text-secondary)', textDecoration: 'none' }}>👤 @{tradePost.username}</a>
         </div>
@@ -375,7 +375,7 @@ function ParticipantCard({ participant, tradePostId, tradePostUsername, currentU
                   {participant.application.createdAt && <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)', marginLeft: '8px' }}> Tạo: {new Date(participant.application.createdAt).toLocaleString('vi-VN')}</span>}
                 <p style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', margin: 0 }}>{participant.application.message || 'Không có lời nhắn'}</p>
                 {participant.application.price != null && (
-                  <span  style={{ display: 'flex', gap: '12px', flexWrap: 'wrap', fontSize: '0.8rem', color: 'var(--text-muted)', marginBottom: '4px' }}>💰 {participant.application.price} Pts</span>
+                  <span  style={{ display: 'flex', gap: '12px', flexWrap: 'wrap', fontSize: '0.8rem', color: 'var(--text-muted)', marginBottom: '4px' }}>💰 {participant.application.price}đ</span>
                   
                 )}
                 {participant.application.approved === false && participant.application.rejectedReason && (

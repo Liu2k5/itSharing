@@ -18,7 +18,6 @@ export { default as adminNotificationsApi } from './adminNotifications';
 export { default as reportsApi } from './reports';
 export { default as sanctionsApi } from './sanctions';
 export { default as dashboardStatsApi } from './dashboardStats';
-export { default as budgetHistoryApi } from './budgetHistory';
 export { default as rolePermissionsApi } from './rolePermissions';
 export { default as categorySkillsApi } from './categorySkills';
 export { default as userProfileApi } from './userProfile';

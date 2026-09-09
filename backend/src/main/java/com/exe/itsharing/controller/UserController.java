@@ -60,6 +60,24 @@ public class UserController {
         return userService.toDto(userService.updateProfile(principal.getName(), userDto));
     }
 
+    /**
+     * PUT /api/user/bank — Cập nhật tài khoản ngân hàng (bin + số tài khoản).
+     * Xác minh qua VietQR lookup và lưu tên chủ tài khoản trả về.
+     */
+    @PutMapping("/bank")
+    public UserDto updateBank(@RequestBody UserDto userDto, Principal principal) {
+        validationUtils.checkPrincipal(principal);
+        return userService.toDto(userService.updateBankInfo(
+                principal.getName(), userDto.getBankBin(), userDto.getBankAccountNumber()));
+    }
+
+    /** DELETE /api/user/bank — Xóa thông tin ngân hàng (gỡ liên kết). */
+    @DeleteMapping("/bank")
+    public UserDto clearBank(Principal principal) {
+        validationUtils.checkPrincipal(principal);
+        return userService.toDto(userService.clearBankInfo(principal.getName()));
+    }
+
     // ─── Password ──────────────────────────────────────────────
     @PutMapping("/password")
     public void changePassword(@RequestBody PasswordChangeDto dto, Principal principal) {

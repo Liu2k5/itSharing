@@ -49,9 +49,17 @@ public class User implements Serializable {
 
     private Boolean enabled;
 
-    private Long budget;
+    /** Mã BIN ngân hàng của người dùng (dùng để nhận thanh toán qua QR). */
+    private String bankBin;
 
-    private Long keptBudget;
+    /** Số tài khoản ngân hàng của người dùng. */
+    private String bankAccountNumber;
+
+    /** Tên chủ tài khoản ngân hàng (lấy từ VietQR lookup khi cập nhật, không sửa tay). */
+    private String bankAccountName;
+
+    /** Có phải đã xác minh tài khoản ngân hàng qua VietQR hay không. */
+    private Boolean bankVerified;
 
     @Column(length = 255)
     private String verificationToken;

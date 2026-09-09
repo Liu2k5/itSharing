@@ -26,8 +26,10 @@ public class UserDto {
     private ResourceDto banner;
     private String password;
     private Boolean enabled;
-    private Long budget;
-    private Long keptBudget;
+    private String bankBin;
+    private String bankAccountNumber;
+    private String bankAccountName;
+    private Boolean bankVerified;
     private LocalDateTime createdAt;
     private List<Role> roles;
     private List<Permission> permissions;

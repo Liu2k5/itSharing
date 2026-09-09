@@ -74,13 +74,6 @@ function HeaderActions({ currentUser, setCurrentUser, loadingUser, setLoadingUse
         <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path><polyline points="16 17 21 12 16 7"></polyline><line x1="21" y1="12" x2="9" y2="12"></line></svg>
       </button>
 
-      <div className="points-widget" title="Điểm thưởng (Bucket points) dùng để thuê mướn/trao đổi tài nguyên">
-        <span className="points-icon-badge">
-          <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10"></circle><path d="M12 8v8M8 12h8"></path></svg>
-        </span>
-        <span className="points-value">{currentUser?.budget} <span className="points-label">Pts</span></span>
-      </div>
-
       <div className="notification-bell-wrapper">
         <button
           className={`header-bell-btn ${unreadCount > 0 ? 'has-unread' : ''}`}
@@ -145,7 +138,6 @@ const pathToTab = {
   '/admin-notification': 'admin-notification',
   '/report': 'report',
   '/sanction': 'sanction',
-  '/budget': 'budget',
 };
 
 // Handle dynamic routes like /member/username
@@ -177,7 +169,6 @@ const tabTitles = {
   'admin-notification': 'Thông báo quản trị',
   'report': 'Xử lý báo cáo',
   'sanction': 'Quản lý xử phạt',
-  'budget': 'Lịch sử điểm (BUDGET)',
 };
 
 /* ─── AppShell ────────────────────────────────────────── */

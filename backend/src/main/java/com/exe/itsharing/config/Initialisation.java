@@ -16,8 +16,8 @@ import com.exe.itsharing.service.trade.TradeBusinessService;
 import com.exe.itsharing.service.trade.TradeService;
 import com.exe.itsharing.service.forum.ForumPostService;
 import com.exe.itsharing.service.trade.TradePostService;
+import com.exe.itsharing.service.bank.BankService;
 import com.exe.itsharing.service.user.RolePermissionService;
-import com.exe.itsharing.service.user.BudgetHistoryService;
 import com.exe.itsharing.service.user.UserService;
 
 import lombok.RequiredArgsConstructor;
@@ -27,7 +27,6 @@ import lombok.RequiredArgsConstructor;
 public class Initialisation implements CommandLineRunner {
     private final UserService userService;
     private final NotificationService notificationService;
-    private final BudgetHistoryService budgetHistoryService;
     private final RolePermissionService rolePermissionService;
     private final CategoryService categoryService;
     private final SkillService skillService;
@@ -41,13 +40,13 @@ public class Initialisation implements CommandLineRunner {
     private final ForumPostService forumPostService;
     private final BillService billService;
     private final TradeService tradeService;
+    private final BankService bankService;
 
     @Override
     public void run(String... args) throws Exception {
         userService.init();
         userService.initAdmin();
         notificationService.init();
-        budgetHistoryService.init();
         rolePermissionService.init();
         categoryService.init();
         skillService.init();
@@ -61,5 +60,6 @@ public class Initialisation implements CommandLineRunner {
         resourceService.init();
         forumPostService.init();
         billService.init();
+        bankService.init();
     }
 }

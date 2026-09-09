@@ -51,7 +51,7 @@ function Introduction() {
                     <FeatureCard
                         icon={<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>}
                         title="Khảo sát & Nghiên cứu"
-                        desc="Tạo khảo sát để thu thập dữ liệu cho đồ án hoặc kiếm điểm thưởng bằng cách giúp đỡ người khác."
+                        desc="Tạo khảo sát để thu thập dữ liệu cho đồ án hoặc nhận thù lao bằng cách giúp đỡ người khác."
                         color="#06b6d4"
                     />
                     <FeatureCard
@@ -92,7 +92,7 @@ function Introduction() {
                     <FeatureRow
                         icon="📋"
                         title="Khảo sát"
-                        desc="Tạo và tham gia các khảo sát nghiên cứu. Người tạo khảo sát thu thập dữ liệu phục vụ đồ án, luận văn; người tham gia nhận điểm thưởng (budget) cho mỗi khảo sát hoàn thành."
+                        desc="Tạo và tham gia các khảo sát nghiên cứu. Người tạo khảo sát thu thập dữ liệu phục vụ đồ án, luận văn; người tham gia được thanh toán qua chuyển khoản ngân hàng (QR) sau khi hoàn thành."
                         color="#06b6d4"
                     />
                     <FeatureRow
@@ -104,7 +104,7 @@ function Introduction() {
                     <FeatureRow
                         icon="🛠️"
                         title="Hỗ trợ"
-                        desc="Đăng bài cần sự trợ giúp kỹ thuật (sửa lỗi, cài đặt môi trường, review code...) hoặc nhận các công việc ngắn hạn được trả công bằng điểm thưởng."
+                        desc="Đăng bài cần sự trợ giúp kỹ thuật (sửa lỗi, cài đặt môi trường, review code...) hoặc nhận các công việc ngắn hạn được thanh toán qua chuyển khoản."
                         color="#6366f1"
                     />
                     <FeatureRow
@@ -145,7 +145,7 @@ function Introduction() {
                 <div style={{ maxWidth: '1000px', margin: '0 auto' }}>
                     <div style={{ textAlign: 'center', marginBottom: '40px' }}>
                         <h2 style={{ fontSize: '2.5rem', fontWeight: '700' }}>🔄 Các loại bài đăng trao đổi dịch vụ</h2>
-                        <p style={{ color: 'var(--text-secondary)', marginTop: '10px' }}>Hệ thống trao đổi dịch vụ vận hành theo quy trình rõ ràng với điểm thưởng (budget).</p>
+                        <p style={{ color: 'var(--text-secondary)', marginTop: '10px' }}>Hệ thống trao đổi dịch vụ vận hành theo quy trình rõ ràng, thanh toán qua chuyển khoản ngân hàng (VietQR).</p>
                     </div>
 
                     <div className="glass-panel" style={{ padding: '30px' }}>
@@ -153,22 +153,22 @@ function Introduction() {
                             <TradeTypeRow
                                 icon="📊"
                                 title="Khảo sát (Survey)"
-                                desc="Đăng khảo sát hoặc tham gia trả lời. Người trả lời hoàn thành sẽ được nhận điểm thưởng từ người đăng."
+                                desc="Đăng khảo sát hoặc tham gia trả lời. Người trả lời hoàn thành sẽ được thanh toán từ người đăng sau khi nghiệm thu."
                             />
                             <TradeTypeRow
                                 icon="📦"
                                 title="Trao đổi tài nguyên (Resource)"
-                                desc="Đăng tải hoặc tải xuống tài nguyên số. Người tải xuống trả một khoản điểm thưởng, số điểm sẽ chuyển cho người sở hữu tài nguyên."
+                                desc="Đăng tải hoặc tải xuống tài nguyên số. Người tải xuống thanh toán cho người sở hữu tài nguyên qua chuyển khoản QR."
                             />
                             <TradeTypeRow
                                 icon="🧩"
                                 title="Hỗ trợ (Support)"
-                                desc="Nhận hoặc cung cấp trợ giúp kỹ thuật. Công việc được chia thành các nhiệm vụ (task) nhỏ, hoàn thành và được duyệt mới nhận điểm."
+                                desc="Nhận hoặc cung cấp trợ giúp kỹ thuật. Công việc được chia thành các nhiệm vụ (task) nhỏ, hoàn thành và được duyệt mới được thanh toán."
                             />
                             <TradeTypeRow
                                 icon="🎓"
                                 title="Tư vấn (Consultation)"
-                                desc="Mua bán thời gian tư vấn chuyên môn. Cuộc tư vấn diễn ra qua hội thoại, thanh toán điểm thưởng sau khi hoàn tất buổi tư vấn."
+                                desc="Mua bán thời gian tư vấn chuyên môn. Cuộc tư vấn diễn ra qua hội thoại, thanh toán sau khi hoàn tất buổi tư vấn."
                             />
                             <TradeTypeRow
                                 icon="🚀"
@@ -185,8 +185,8 @@ function Introduction() {
                                 <div style={{ fontWeight: 700, fontSize: '1.05rem', marginBottom: '6px' }}>Quy trình giao dịch</div>
                                 <div style={{ fontSize: '0.95rem', color: 'var(--text-secondary)', lineHeight: '1.7' }}>
                                     Đăng bài → Người khác gửi ứng tuyển → Chủ bài duyệt và tạo giao dịch → Thực hiện công việc theo các bước
-                                    (nộp nhiệm vụ / bằng chứng) → Chủ bài nghiệm thu → Hoàn tất và thanh toán điểm thưởng.
-                                    <br />Một khoản điểm giữ (keep budget) được tạm khóa khi bắt đầu giao dịch nhằm đảm bảo quyền lợi hai bên và được giải phóng khi giao dịch hoàn tất.
+                                    (nộp nhiệm vụ / bằng chứng) → Chủ bài nghiệm thu → Hoàn tất và thanh toán.
+                                    <br />Khi giao dịch hoàn tất, hệ thống sinh mã QR để bên trả tiền chuyển khoản trực tiếp tới tài khoản ngân hàng của người nhận; thanh toán được xác nhận khi có biến động số dư (callback VietQR).
                                 </div>
                             </div>
                         </div>
@@ -217,7 +217,7 @@ function Introduction() {
                     <RuleItem
                         number="03"
                         title="Trung thực trong giao dịch"
-                        desc="Cung cấp thông tin chính xác về sản phẩm, dịch vụ và năng lực của mình. Không gian lận điểm thưởng, tạo tài khoản ảo hoặc lừa đảo người khác."
+                        desc="Cung cấp thông tin chính xác về sản phẩm, dịch vụ và năng lực của mình. Không gian lận thanh toán, tạo tài khoản ảo hoặc lừa đảo người khác."
                         danger={false}
                     />
                     <RuleItem

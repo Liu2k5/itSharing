@@ -176,7 +176,7 @@ function CollaborationView({ currentUser, addNotification, loadingUser }) {
 
                 {/* 2. Price */}
                 <div style={{ display: 'flex', gap: '12px', alignItems: 'center', marginBottom: '10px', flexWrap: 'wrap' }}>
-                  <span style={{ fontSize: '1rem', fontWeight: 'bold', color: 'var(--primary)' }}>{req.price} Pts</span>
+                  <span style={{ fontSize: '1rem', fontWeight: 'bold', color: 'var(--primary)' }}>{req.price}đ</span>
                 </div>
                 <TradePostSkills skills={req.skillName} />
 
@@ -241,7 +241,7 @@ function CollaborationView({ currentUser, addNotification, loadingUser }) {
 
                 {/* 2. Price + Skills */}
                 <div style={{ display: 'flex', gap: '12px', alignItems: 'center', marginBottom: '10px', flexWrap: 'wrap' }}>
-                  <span style={{ fontSize: '1rem', fontWeight: 'bold', color: 'var(--primary)' }}>{dev.price} Pts</span>
+                  <span style={{ fontSize: '1rem', fontWeight: 'bold', color: 'var(--primary)' }}>{dev.price}đ</span>
                 </div>
                 <TradePostSkills skills={dev.skillName} />
 

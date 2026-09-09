@@ -95,7 +95,7 @@ export default function MyPosts({ tradeType, currentUser }) {
           </div>
 
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '0.85rem', color: 'var(--text-secondary)', marginTop: 'auto', borderTop: '1px solid var(--border-subtle)', paddingTop: '10px' }}>
-            <span>💰 <strong style={{ color: 'var(--primary)' }}>{post.price}</strong> Pts</span>
+            <span>💰 <strong style={{ color: 'var(--primary)' }}>{post.price}</strong>đ</span>
             <span>{formatDate(post.createdAt)}</span>
           </div>
         </div>

@@ -56,7 +56,7 @@ function ConsultationView({ currentUser, addNotification, loadingUser }) {
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '30px' }}>
         <div>
           <h1 style={{ fontSize: '2rem', marginBottom: '6px' }}>Tư Vấn Công Nghệ (Consultation)</h1>
-          <p style={{ color: 'var(--text-secondary)' }}>Nhận giải pháp thiết kế hệ thống, review code từ chuyên gia hoặc cung cấp dịch vụ tư vấn 1-1 tích lũy điểm thưởng.</p>
+          <p style={{ color: 'var(--text-secondary)' }}>Nhận giải pháp thiết kế hệ thống, review code từ chuyên gia hoặc cung cấp dịch vụ tư vấn 1-1 để nhận thù lao.</p>
         </div>
         <div style={{ display: 'flex', gap: '10px' }}>
           {
@@ -76,7 +76,7 @@ function ConsultationView({ currentUser, addNotification, loadingUser }) {
       {/* Form Đăng Yêu cầu */}
       {showRequestForm && activeSubTab === 'requests' && (
         <div className="glass-panel" style={{ padding: '24px', marginBottom: '30px', animation: 'slideUp 0.3s ease' }}>
-          <h2 style={{ fontSize: '1.3rem', marginBottom: '20px' }}>Đăng yêu cầu cần chuyên gia tư vấn (Chi trả điểm)</h2>
+          <h2 style={{ fontSize: '1.3rem', marginBottom: '20px' }}>Đăng yêu cầu cần chuyên gia tư vấn</h2>
           <TradePostForm
             tradeType="CONSULTATION"
             postType="REQUEST"
@@ -91,7 +91,7 @@ function ConsultationView({ currentUser, addNotification, loadingUser }) {
       {/* Form Đăng tin Cung cấp */}
       {showOfferForm && activeSubTab === 'Offers' && (
         <div className="glass-panel" style={{ padding: '24px', marginBottom: '30px', animation: 'slideUp 0.3s ease' }}>
-          <h2 style={{ fontSize: '1.3rem', marginBottom: '20px' }}>Đăng tin cung cấp dịch vụ tư vấn chuyên nghiệp (Nhận điểm)</h2>
+          <h2 style={{ fontSize: '1.3rem', marginBottom: '20px' }}>Đăng tin cung cấp dịch vụ tư vấn chuyên nghiệp</h2>
           <TradePostForm
             tradeType="CONSULTATION"
             postType="OFFER"
@@ -176,7 +176,7 @@ function ConsultationView({ currentUser, addNotification, loadingUser }) {
 
                 {/* 2. Price */}
                 <div style={{ display: 'flex', gap: '12px', alignItems: 'center', marginBottom: '10px', flexWrap: 'wrap' }}>
-                  <span style={{ fontSize: '1rem', fontWeight: 'bold', color: 'var(--primary)' }}>+{req.price} Pts</span>
+                  <span style={{ fontSize: '1rem', fontWeight: 'bold', color: 'var(--primary)' }}>+{req.price}đ</span>
                 </div>
                 <TradePostSkills skills={req.skillName} />
 
@@ -241,7 +241,7 @@ function ConsultationView({ currentUser, addNotification, loadingUser }) {
 
                 {/* 2. Price + Skills */}
                 <div style={{ display: 'flex', gap: '12px', alignItems: 'center', marginBottom: '10px', flexWrap: 'wrap' }}>
-                  <span style={{ fontSize: '1rem', fontWeight: 'bold', color: 'var(--primary)' }}>{dev.price} Pts</span>
+                  <span style={{ fontSize: '1rem', fontWeight: 'bold', color: 'var(--primary)' }}>{dev.price}đ</span>
                 </div>
                 <TradePostSkills skills={dev.skillName} />
 
