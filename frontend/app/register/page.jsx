@@ -20,6 +20,8 @@ export default function RegisterPage() {
   const [error, setError] = useState('');
   const [successMessage, setSuccessMessage] = useState('');
   const [loading, setLoading] = useState(false);
+  // Trạng thái tải logo ngân hàng (fallback sang chữ viết tắt nếu CDN lỗi)
+  const [logoOk, setLogoOk] = useState(true);
 
   useEffect(() => {
     banksApi.getBanks()
@@ -27,6 +29,12 @@ export default function RegisterPage() {
       .catch(() => setBanks([]))
       .finally(() => setLoadingBanks(false));
   }, []);
+
+  const selectedBank = banks.find(b => b.bin === bankBin);
+  const bankInitials = (selectedBank?.shortName || selectedBank?.code || '?')
+    .replace(/[^0-9A-Za-z]/g, '')
+    .slice(0, 4)
+    .toUpperCase();
 
   const handleRegister = async (e) => {
     e.preventDefault();
@@ -123,10 +131,27 @@ export default function RegisterPage() {
             <div style={{ marginBottom: '18px' }}><label style={labelStyle} htmlFor="register-confirm-password">Xác nhận mật khẩu</label><input id="register-confirm-password" type="password" value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} style={inputStyle} placeholder="Nhập lại mật khẩu..." disabled={loading} /></div>
             <div style={{ marginBottom: '18px' }}>
               <label style={labelStyle} htmlFor="register-bank">Ngân hàng *</label>
-              <select id="register-bank" value={bankBin} onChange={(e) => setBankBin(e.target.value)} style={inputStyle} disabled={loading || loadingBanks}>
-                <option value="">{loadingBanks ? 'Đang tải danh sách ngân hàng…' : '— Chọn ngân hàng —'}</option>
-                {banks.map(b => <option key={b.bin} value={b.bin}>{b.shortName} ({b.name})</option>)}
-              </select>
+              <div style={{ display: 'flex', gap: '10px', alignItems: 'center' }}>
+                {/* Logo ngân hàng: ảnh CDN VietQR, fallback chữ viết tắt khi không tải được */}
+                <div style={{ width: '42px', height: '42px', flexShrink: 0, borderRadius: '8px', background: '#fff', padding: '4px', border: '1px solid var(--border-subtle)', display: 'flex', alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
+                  {selectedBank?.logo && logoOk ? (
+                    <img
+                      src={selectedBank.logo}
+                      alt={selectedBank.shortName || bankBin}
+                      style={{ width: '100%', height: '100%', objectFit: 'contain' }}
+                      onError={() => setLogoOk(false)}
+                    />
+                  ) : (
+                    <span style={{ fontWeight: 700, fontSize: '0.7rem', color: '#0f172a', textAlign: 'center', lineHeight: 1.1 }}>
+                      {selectedBank ? bankInitials : '🏦'}
+                    </span>
+                  )}
+                </div>
+                <select id="register-bank" value={bankBin} onChange={(e) => { setBankBin(e.target.value); setLogoOk(true); }} style={{ ...inputStyle, flex: 1 }} disabled={loading || loadingBanks}>
+                  <option value="">{loadingBanks ? 'Đang tải danh sách ngân hàng…' : '— Chọn ngân hàng —'}</option>
+                  {banks.map(b => <option key={b.bin} value={b.bin}>{b.shortName} ({b.name})</option>)}
+                </select>
+              </div>
             </div>
             <div style={{ marginBottom: '18px' }}>
               <label style={labelStyle} htmlFor="register-account">Số tài khoản ngân hàng *</label>

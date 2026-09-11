@@ -130,11 +130,19 @@ public class EvidenceService implements DtoMapping<Evidence, EvidenceDto> {
     @Transactional
     public void approve(Long evidenceId, Long tradeId, boolean yesOrNo, String rejectedReason, Principal principal) {
         validationUtils.checkPrincipal(principal);
-        Evidence evidence = validationUtils.checkExists(evidenceId, evidenceRepository, "Không tìm thấy bằng chứng: " + evidenceId);
-        Trade trade = validationUtils.checkNotNull(evidence.getTrade(), "Không tìm thấy giao dịch for evidence: " + evidenceId);
         validationUtils.checkNotNull(tradeId, "Trade ID không được null");
-        validationUtils.checkExists(tradeId, tradeRepository, "Không tìm thấy giao dịch: " + tradeId);
-        if (!trade.getId().equals(tradeId)) {
+        Trade trade = validationUtils.checkExists(tradeId, tradeRepository, "Không tìm thấy giao dịch: " + tradeId);
+
+        // Bằng chứng có thể KHÔNG tồn tại (bên nộp không đính kèm tệp hoặc dữ liệu cũ).
+        // Khi đó bỏ qua phần bằng chứng và chỉ chuyển bước nghiệp vụ — không báo lỗi thiếu tệp.
+        Evidence evidence = (evidenceId == null || evidenceId <= 0)
+                ? null
+                : evidenceRepository.findById(evidenceId).orElse(null);
+        if (evidence == null && evidenceId != null && evidenceId > 0) {
+            log.warn("EvidenceService.approve: không tìm thấy bằng chứng #{} — bỏ qua và chỉ chuyển bước nghiệp vụ",
+                    evidenceId);
+        }
+        if (evidence != null && (evidence.getTrade() == null || !evidence.getTrade().getId().equals(tradeId))) {
             throw new IllegalArgumentException("Giao dịch không thuộc bằng chứng này");
         }
 
@@ -147,19 +155,24 @@ public class EvidenceService implements DtoMapping<Evidence, EvidenceDto> {
         }
 
         try {
-            if (yesOrNo) {
-                evidence.setApproved(true);
-                evidence.setRejectedReason(null);
-                evidenceRepository.save(evidence);
-            } else {
-                evidence.setApproved(false);
-                evidence.setRejectedReason(rejectedReason);
-                resourceService.delete(safeUtils.safe(() -> evidence.getResource().getId()));
-                evidenceRepository.delete(evidence);
+            if (evidence != null) {
+                if (yesOrNo) {
+                    evidence.setApproved(true);
+                    evidence.setRejectedReason(null);
+                    evidenceRepository.save(evidence);
+                } else {
+                    evidence.setApproved(false);
+                    evidence.setRejectedReason(rejectedReason);
+                    // Bằng chứng có thể không có tệp đính kèm → bỏ qua bước xóa tệp
+                    if (evidence.getResource() != null) {
+                        resourceService.delete(evidence.getResource().getId());
+                    }
+                    evidenceRepository.delete(evidence);
+                }
             }
 
             tradeService.updateTradeBusinessStep(
-                safeUtils.safe(() -> tradePost.getId()), 
+                safeUtils.safe(() -> tradePost.getId()),
                 tradeId,
                 yesOrNo ? approveAction : rejectAction,
                 principal

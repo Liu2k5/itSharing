@@ -69,7 +69,11 @@ public class CategoryService implements DtoMapping<Category, CategoryDto> {
     public Category create(CategoryDto dto) {
         Category category = toEntity(dto);
         category.setId(null);
-        return categoryRepository.save(category);
+        try {
+            return categoryRepository.save(category);
+        } catch (Exception e) {
+            throw new RuntimeException("Lỗi khi tạo danh mục: " + e.getMessage(), e);
+        }
     }
 
     @Transactional
@@ -77,14 +81,25 @@ public class CategoryService implements DtoMapping<Category, CategoryDto> {
         Category category = validationUtils.checkExists(
                 id, categoryRepository, "Category not found: " + id);
         category.setId(id);
-        return categoryRepository.save(category);
+        if (dto != null && dto.getName() != null) {
+            category.setName(dto.getName());
+        }
+        try {
+            return categoryRepository.save(category);
+        } catch (Exception e) {
+            throw new RuntimeException("Lỗi khi cập nhật danh mục: " + e.getMessage(), e);
+        }
     }
 
     @Transactional
     public void delete(Long id) {
         validationUtils.checkExists(
                 id, categoryRepository, "Category not found: " + id);
-        categoryRepository.deleteById(id);
+        try {
+            categoryRepository.deleteById(id);
+        } catch (Exception e) {
+            throw new RuntimeException("Lỗi khi xóa danh mục: " + e.getMessage(), e);
+        }
     }
 
     // ─── Thao tác quản trị danh mục: kiểm tra vai trò tại service ───

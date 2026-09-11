@@ -105,10 +105,15 @@ public class SanctionService {
                     .expiresAt(dto.getType() == SanctionType.TEMP_LOCK ? now.plusDays(TEMP_LOCK_DAYS) : null)
                     .build();
         }
-        SanctionDto saved = toDto(sanctionRepository.save(sanction));
-        applicationEventPublisher.publishEvent(new SanctionChangedEvent(
-                sanction.getId(), target.getUsername(), sanction.getType(), sanction.getReason(), false));
-        return saved;
+        SanctionDto saved;
+        try {
+            saved = toDto(sanctionRepository.save(sanction));
+            applicationEventPublisher.publishEvent(new SanctionChangedEvent(
+                    sanction.getId(), target.getUsername(), sanction.getType(), sanction.getReason(), false));
+            return saved;
+        } catch (Exception e) {
+            throw new RuntimeException("Lỗi khi áp dụng hình thức xử phạt: " + e.getMessage(), e);
+        }
     }
 
     /** Moderator/Admin gỡ bỏ hình thức xử phạt đang hiệu lực. */
@@ -121,16 +126,20 @@ public class SanctionService {
             throw new IllegalArgumentException("Hình thức xử phạt này không còn hiệu lực để gỡ bỏ");
         }
         sanction.setStatus(SanctionStatus.REVOKED);
-        SanctionDto saved = toDto(sanctionRepository.save(sanction));
-        if (sanction.getUser() != null) {
-            applicationEventPublisher.publishEvent(new SanctionChangedEvent(
-                    sanction.getId(),
-                    sanction.getUser().getUsername(),
-                    sanction.getType(),
-                    sanction.getReason(),
-                    true));
+        try {
+            SanctionDto saved = toDto(sanctionRepository.save(sanction));
+            if (sanction.getUser() != null) {
+                applicationEventPublisher.publishEvent(new SanctionChangedEvent(
+                        sanction.getId(),
+                        sanction.getUser().getUsername(),
+                        sanction.getType(),
+                        sanction.getReason(),
+                        true));
+            }
+            return saved;
+        } catch (Exception e) {
+            throw new RuntimeException("Lỗi khi gỡ bỏ hình thức xử phạt: " + e.getMessage(), e);
         }
-        return saved;
     }
 
     /** Danh sách xử phạt (có thể lọc theo username hoặc trạng thái). */
@@ -150,7 +159,11 @@ public class SanctionService {
         for (Sanction s : list) {
             if (s.getStatus() == SanctionStatus.ACTIVE && isExpired(s, now)) {
                 s.setStatus(SanctionStatus.EXPIRED);
-                sanctionRepository.save(s);
+                try {
+                    sanctionRepository.save(s);
+                } catch (Exception e) {
+                    throw new RuntimeException("Lỗi khi cập nhật trạng thái xử phạt đã hết hạn: " + e.getMessage(), e);
+                }
             }
         }
         return list.stream().map(this::toDto).toList();

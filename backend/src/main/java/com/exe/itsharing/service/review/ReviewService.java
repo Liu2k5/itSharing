@@ -62,7 +62,11 @@ public class ReviewService implements DtoMapping<Review, ReviewDto> {
         validationUtils.checkPrincipal(principal, "Người dùng phải đăng nhập để tạo đánh giá.");
         validationUtils.checkNotNull(reviewDto, "Review data mustnt be null.");
         Review review = toEntity(reviewDto);
-        reviewRepository.save(review);
-        return reviewDto;
+        try {
+            reviewRepository.save(review);
+            return reviewDto;
+        } catch (Exception e) {
+            throw new RuntimeException("Lỗi khi tạo đánh giá: " + e.getMessage(), e);
+        }
     }
 }

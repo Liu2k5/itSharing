@@ -165,7 +165,11 @@ public class UserSkillService implements DtoMapping<UserSkill, UserSkillDto> {
     @Transactional
     public UserSkill add(UserSkillDto dto) {
         UserSkill userSkill = toEntity(dto);
-        return userSkillRepository.save(userSkill);
+        try {
+            return userSkillRepository.save(userSkill);
+        } catch (Exception e) {
+            throw new RuntimeException("Lỗi khi thêm kỹ năng cho người dùng: " + e.getMessage(), e);
+        }
     }
 
     @Transactional
@@ -176,7 +180,13 @@ public class UserSkillService implements DtoMapping<UserSkill, UserSkillDto> {
                 .build();
         UserSkill userSkill = validationUtils.checkExists(
                 id, userSkillRepository, "Không tìm thấy kỹ năng của người dùng");
-        return userSkillRepository.save(userSkill);
+        userSkill.setLevel(dto.getLevel());
+        userSkill.setYearOfExperience(dto.getYearOfExperience());
+        try {
+            return userSkillRepository.save(userSkill);
+        } catch (Exception e) {
+            throw new RuntimeException("Lỗi khi cập nhật kỹ năng của người dùng: " + e.getMessage(), e);
+        }
     }
 
     @Transactional
@@ -188,7 +198,11 @@ public class UserSkillService implements DtoMapping<UserSkill, UserSkillDto> {
         if (!userSkillRepository.existsById(id)) {
             throw new RuntimeException("Không tìm thấy kỹ năng của người dùng");
         }
-        userSkillRepository.deleteById(id);
+        try {
+            userSkillRepository.deleteById(id);
+        } catch (Exception e) {
+            throw new RuntimeException("Lỗi khi xóa kỹ năng của người dùng: " + e.getMessage(), e);
+        }
     }
 
     // ─── Các thao tác trên kỹ năng của chính người dùng đang đăng nhập ───

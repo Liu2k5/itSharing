@@ -167,11 +167,15 @@ public class ResourceService implements DtoMapping<Resource, ResourceDto> {
                 .key(String.valueOf(System.currentTimeMillis()))
                 .createdAt(LocalDateTime.now())
                 .build();
-        res = save(res);
-        res.setKey(String.valueOf(res.getId()));
-        save(res);
-        fileStorageService.upload(bucket.getName().toLowerCase(), res.getKey(), data);
-        return res;
+        try {
+            res = save(res);
+            res.setKey(String.valueOf(res.getId()));
+            save(res);
+            fileStorageService.upload(bucket.getName().toLowerCase(), res.getKey(), data);
+            return res;
+        } catch (Exception e)
+            throw new RuntimeException("Lỗi khi tải tài nguyên lên: " + e.getMessage(), e);
+        }
     }
 
     /** Các tài nguyên mà một người dùng đã tải lên (trang "nội dung của tôi"). */
@@ -277,13 +281,17 @@ public class ResourceService implements DtoMapping<Resource, ResourceDto> {
         StorageBucket bucket = resource.getBucket();
         String key = resource.getKey();
 
-        detachReferences(id);
-        resourceRepository.flush();
-        if (resourceRepository.existsById(id)) {
-            resourceRepository.deleteById(id);
+        try {
+            detachReferences(id);
             resourceRepository.flush();
+            if (resourceRepository.existsById(id)) {
+                resourceRepository.deleteById(id);
+                resourceRepository.flush();
+            }
+            deleteFromStorage(bucket, key);
+        } catch (Exception e) {
+            throw new RuntimeException("Lỗi khi xóa tài nguyên #" + id + ": " + e.getMessage(), e);
         }
-        deleteFromStorage(bucket, key);
     }
 
     /** Đặt null các @OneToOne/@ManyToOne và gỡ phần tử khỏi danh sách @OneToMany trỏ tới resource. */

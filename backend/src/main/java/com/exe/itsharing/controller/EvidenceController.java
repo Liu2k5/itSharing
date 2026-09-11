@@ -37,4 +37,14 @@ public class EvidenceController {
                         @RequestParam(required = false) String rejectedReason, Principal principal) {
         evidenceService.approve(evidenceId, tradeId == 0 ? null : tradeId, yesOrNo, rejectedReason, principal);
     }
+
+    /**
+     * POST /api/evidence/approve/{tradeId}/{yesOrNo} — duyệt/từ chối khi KHÔNG có bản ghi bằng chứng
+     * (bên nộp không đính kèm tệp): chỉ chuyển bước nghiệp vụ, không báo lỗi thiếu bằng chứng.
+     */
+    @PostMapping("/approve/{tradeId}/{yesOrNo}")
+    public void approveWithoutEvidence(@PathVariable Long tradeId, @PathVariable boolean yesOrNo,
+                        @RequestParam(required = false) String rejectedReason, Principal principal) {
+        evidenceService.approve(null, tradeId == 0 ? null : tradeId, yesOrNo, rejectedReason, principal);
+    }
 }

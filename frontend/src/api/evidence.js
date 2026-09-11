@@ -16,7 +16,17 @@ const evidenceApi = {
     return apiClient.post(`/evidence/approve/${evidenceId}/${tradeId ?? 0}/${yesOrNo}`, null, {
       params: { rejectedReason },
     });
-  }
+  },
+
+  /**
+   * POST /api/evidence/approve/{tradeId}/{yesOrNo} — Duyệt / từ chối khi KHÔNG có bản ghi bằng chứng
+   * (bên nộp không đính kèm tệp): chỉ chuyển bước nghiệp vụ.
+   */
+  approveWithoutEvidence(tradeId, yesOrNo, rejectedReason) {
+    return apiClient.post(`/evidence/approve/${tradeId ?? 0}/${yesOrNo}`, null, {
+      params: { rejectedReason },
+    });
+  },
 };
 
 export default evidenceApi;

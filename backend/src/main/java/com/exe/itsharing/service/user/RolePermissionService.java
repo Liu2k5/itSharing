@@ -132,13 +132,21 @@ public class RolePermissionService implements DtoMapping<RolePermission, RolePer
                 .role(role)
                 .permission(permission)
                 .build();
-        return rolePermissionRepository.save(rolePermission);
+        try {
+            return rolePermissionRepository.save(rolePermission);
+        } catch (Exception e) {
+            throw new RuntimeException("Lỗi khi thêm quyền cho vai trò: " + e.getMessage(), e);
+        }
     }
 
     public void remove(Role role, Permission permission) {
         RolePermission rolePermission = rolePermissionRepository.findByRoleAndPermission(role, permission);
         if (rolePermission != null) {
-            rolePermissionRepository.delete(rolePermission);
+            try {
+                rolePermissionRepository.delete(rolePermission);
+            } catch (Exception e) {
+                throw new RuntimeException("Lỗi khi gỡ quyền khỏi vai trò: " + e.getMessage(), e);
+            }
         }
     }
 

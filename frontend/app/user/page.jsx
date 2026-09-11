@@ -610,6 +610,8 @@ function BankSection({ currentUser, retryFetchUser }) {
   const [accountNumber, setAccountNumber] = useState(currentUser?.bankAccountNumber || '');
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState(null);
+  // Trạng thái tải logo ngân hàng: nếu CDN lỗi thì hiển thị chữ viết tắt thay cho ảnh
+  const [logoOk, setLogoOk] = useState(true);
 
   useEffect(() => {
     banksApi.getBanks()
@@ -626,6 +628,10 @@ function BankSection({ currentUser, retryFetchUser }) {
   }, [currentUser?.bankBin]);
 
   const selectedBank = banks.find(b => b.bin === bankBin);
+  const bankInitials = (selectedBank?.shortName || selectedBank?.code || '?')
+    .replace(/[^0-9A-Za-z]/g, '')
+    .slice(0, 4)
+    .toUpperCase();
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -702,17 +708,24 @@ function BankSection({ currentUser, retryFetchUser }) {
             Ngân hàng *
           </label>
           <div style={{ display: 'flex', gap: '10px', alignItems: 'center' }}>
-            {selectedBank?.logo && (
-              <img
-                src={selectedBank.logo}
-                alt={selectedBank.shortName}
-                style={{ width: '40px', height: '40px', borderRadius: '8px', objectFit: 'contain', background: '#fff', padding: '4px', border: '1px solid var(--border-subtle)' }}
-                onError={e => { e.target.style.display = 'none'; }}
-              />
-            )}
+            {/* Logo ngân hàng: luôn hiển thị — ảnh từ CDN VietQR, nếu tải lỗi thì hiện chữ viết tắt */}
+            <div style={{ width: '44px', height: '44px', flexShrink: 0, borderRadius: '8px', background: '#fff', padding: '4px', border: '1px solid var(--border-subtle)', display: 'flex', alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
+              {selectedBank?.logo && logoOk ? (
+                <img
+                  src={selectedBank.logo}
+                  alt={selectedBank.shortName || bankBin}
+                  style={{ width: '100%', height: '100%', objectFit: 'contain' }}
+                  onError={() => setLogoOk(false)}
+                />
+              ) : (
+                <span style={{ fontWeight: 700, fontSize: '0.72rem', color: '#0f172a', textAlign: 'center', lineHeight: 1.1 }}>
+                  {selectedBank ? bankInitials : '🏦'}
+                </span>
+              )}
+            </div>
             <select
               value={bankBin}
-              onChange={e => setBankBin(e.target.value)}
+              onChange={e => { setBankBin(e.target.value); setLogoOk(true); }}
               style={{ flex: 1, padding: '10px 14px', borderRadius: '10px', border: '1px solid var(--border-subtle)', background: 'rgba(255,255,255,0.03)', color: 'var(--text-primary)', fontSize: '0.9rem' }}
               disabled={loadingBanks}
             >

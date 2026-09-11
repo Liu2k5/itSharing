@@ -92,39 +92,47 @@ public class ConversationService implements DtoMapping<Conversation, Conversatio
                 .name(name)
                 .createdAt(LocalDateTime.now())
                 .build();
-        conversation = conversationRepository.save(conversation);
+        try {
+            conversation = conversationRepository.save(conversation);
 
-        for (User participant : participants) {
-            ConversationParticipant cp = ConversationParticipant.builder()
+            for (User participant : participants) {
+                ConversationParticipant cp = ConversationParticipant.builder()
+                        .conversationParticipantId(ConversationParticipantId.builder()
+                                .conversationId(conversation.getId())
+                                .username(participant.getUsername())
+                                .build())
+                        .conversation(conversation)
+                        .user(participant)
+                        .isOwner(false)
+                        .build();
+                conversationParticipantRepository.save(cp);
+            }
+            // Thêm creator vào danh sách participants
+            ConversationParticipant cpCreator = ConversationParticipant.builder()
                     .conversationParticipantId(ConversationParticipantId.builder()
                             .conversationId(conversation.getId())
-                            .username(participant.getUsername())
+                            .username(creator.getUsername())
                             .build())
                     .conversation(conversation)
-                    .user(participant)
-                    .isOwner(false)
+                    .user(creator)
+                    .isOwner(true)
                     .build();
-            conversationParticipantRepository.save(cp);
-        }
-        // Thêm creator vào danh sách participants
-        ConversationParticipant cpCreator = ConversationParticipant.builder()
-                .conversationParticipantId(ConversationParticipantId.builder()
-                        .conversationId(conversation.getId())
-                        .username(creator.getUsername())
-                        .build())
-                .conversation(conversation)
-                .user(creator)
-                .isOwner(true)
-                .build();
-        conversationParticipantRepository.save(cpCreator);
+            conversationParticipantRepository.save(cpCreator);
 
-        return conversation;
+            return conversation;
+        } catch (Exception e) {
+            throw new RuntimeException("Lỗi khi tạo cuộc trò chuyện: " + e.getMessage(), e);
+        }
     }
 
     /** Thêm tin nhắn vào cuộc hội thoại */
     @Transactional
     public Conversation addMessage(Long conversationId, String content, User sender) {
-        messageService.create(conversationId, content, sender);
+        try {
+            messageService.create(conversationId, content, sender);
+        } catch (Exception e) {
+            throw new RuntimeException("Lỗi khi gửi tin nhắn: " + e.getMessage(), e);
+        }
         return conversationRepository.findById(conversationId)
                 .orElseThrow(() -> new RuntimeException("Không tìm thấy cuộc trò chuyện: " + conversationId));
     }
@@ -141,7 +149,11 @@ public class ConversationService implements DtoMapping<Conversation, Conversatio
             throw new RuntimeException("Chỉ chủ cuộc trò chuyện mới được đổi tên");
         }
         conversation.setName(newName);
-        return conversationRepository.save(conversation);
+        try {
+            return conversationRepository.save(conversation);
+        } catch (Exception e) {
+            throw new RuntimeException("Lỗi khi đổi tên cuộc trò chuyện: " + e.getMessage(), e);
+        }
     }
 
     @Transactional
@@ -188,7 +200,11 @@ public class ConversationService implements DtoMapping<Conversation, Conversatio
         if (participant.getIsOwner()) {
             throw new RuntimeException("Chủ cuộc trò chuyện không thể rời nhóm. Hãy xóa cuộc trò chuyện nếu cần");
         }
-        conversationParticipantRepository.delete(participant);
+        try {
+            conversationParticipantRepository.delete(participant);
+        } catch (Exception e) {
+            throw new RuntimeException("Lỗi khi rời cuộc trò chuyện: " + e.getMessage(), e);
+        }
     }
 
     /** Lấy danh sách participants của cuộc hội thoại */
@@ -245,7 +261,11 @@ public class ConversationService implements DtoMapping<Conversation, Conversatio
                 .user(user)
                 .isOwner(false)
                 .build();
-        conversationParticipantRepository.save(cp);
+        try {
+            conversationParticipantRepository.save(cp);
+        } catch (Exception e) {
+            throw new RuntimeException("Lỗi khi thêm thành viên vào cuộc trò chuyện: " + e.getMessage(), e);
+        }
     }
 
     /** Xóa participant khỏi cuộc hội thoại (chỉ owner) */
@@ -262,7 +282,11 @@ public class ConversationService implements DtoMapping<Conversation, Conversatio
         ConversationParticipant cp = conversationParticipantRepository
                 .findByConversation_IdAndUser_Username(conversationId, username)
                 .orElseThrow(() -> new RuntimeException("Người dùng không tham gia cuộc trò chuyện này"));
-        conversationParticipantRepository.delete(cp);
+        try {
+            conversationParticipantRepository.delete(cp);
+        } catch (Exception e) {
+            throw new RuntimeException("Lỗi khi xóa thành viên khỏi cuộc trò chuyện: " + e.getMessage(), e);
+        }
     }
 
     /** Chuyển quyền owner cho participant khác (chỉ owner hiện tại) */
@@ -284,8 +308,12 @@ public class ConversationService implements DtoMapping<Conversation, Conversatio
         // Đổi quyền
         currentOwner.setIsOwner(false);
         newOwner.setIsOwner(true);
-        conversationParticipantRepository.save(currentOwner);
-        conversationParticipantRepository.save(newOwner);
+        try {
+            conversationParticipantRepository.save(currentOwner);
+            conversationParticipantRepository.save(newOwner);
+        } catch (Exception e) {
+            throw new RuntimeException("Lỗi khi chuyển quyền sở hữu cuộc trò chuyện: " + e.getMessage(), e);
+        }
     }
 
     public List<ConversationDto> getMyConversations(Principal principal) {

@@ -25,7 +25,6 @@ import com.exe.itsharing.repository.trade.TradeRepository;
 import com.exe.itsharing.repository.user.UserRepository;
 import com.exe.itsharing.service.bank.BankService;
 import com.exe.itsharing.service.sanction.SanctionService;
-import com.exe.itsharing.service.trade.TradeService;
 import com.exe.itsharing.util.SafeUtils;
 import com.exe.itsharing.util.ValidationUtils;
 
@@ -346,7 +345,7 @@ public class UserService implements UserDetailsService, DtoMapping<User, UserDto
             user.setEnabled(true);
             try {
                 return userRepository.save(user);
-            } catch (RuntimeException e) {
+            } catch (Exception e) {
                 throw new RuntimeException("Lỗi khi kích hoạt người dùng: " + e.getMessage(), e);
             }
         }
@@ -360,7 +359,7 @@ public class UserService implements UserDetailsService, DtoMapping<User, UserDto
             user.setEnabled(false);
             try {
                 return userRepository.save(user);
-            } catch (RuntimeException e) {
+            } catch (Exception e) {
                 throw new RuntimeException("Lỗi khi vô hiệu hóa người dùng: " + e.getMessage(), e);
             }
         }
@@ -380,7 +379,7 @@ public class UserService implements UserDetailsService, DtoMapping<User, UserDto
         }
         try {
             return userRepository.save(user);
-        } catch (RuntimeException e) {
+        } catch (Exception e) {
             throw new RuntimeException("Lỗi khi tạo người dùng: " + e.getMessage(), e);
         }
     }
@@ -425,7 +424,7 @@ public class UserService implements UserDetailsService, DtoMapping<User, UserDto
             User savedUser = userRepository.save(user);
             emailService.sendAccountActivationEmail(savedUser.getEmail(), savedUser.getUsername(), verificationToken);
             return savedUser;
-        } catch (RuntimeException e) {
+        } catch (Exception e) {
             throw new RuntimeException("Lỗi khi đăng ký người dùng: " + e.getMessage(), e);
         }
     }
@@ -452,7 +451,7 @@ public class UserService implements UserDetailsService, DtoMapping<User, UserDto
         try {
             userRepository.save(user);
             return true;
-        } catch (RuntimeException e) {
+        } catch (Exception e) {
             throw new RuntimeException("Lỗi khi xác nhận tài khoản: " + e.getMessage(), e);
         }
     }
@@ -476,7 +475,7 @@ public class UserService implements UserDetailsService, DtoMapping<User, UserDto
         try {
             userRepository.save(user);
             emailService.sendPasswordResetEmail(user.getEmail(), user.getUsername(), resetToken);
-        } catch (RuntimeException e) {
+        } catch (Exception e) {
             throw new RuntimeException("Lỗi khi gửi email đặt lại mật khẩu: " + e.getMessage(), e);
         }
     }
@@ -507,7 +506,7 @@ public class UserService implements UserDetailsService, DtoMapping<User, UserDto
         try {
             userRepository.save(user);
             return true;
-        } catch (RuntimeException e) {
+        } catch (Exception e) {
             throw new RuntimeException("Lỗi khi đặt lại mật khẩu: " + e.getMessage(), e);
         }
     }
@@ -525,7 +524,7 @@ public class UserService implements UserDetailsService, DtoMapping<User, UserDto
         user.setRole(safeUtils.orGet(userDto.getRoles(), user.getRole()));
         try {
             return userRepository.save(user);
-        } catch (RuntimeException e) {
+        } catch (Exception e) {
             throw new RuntimeException("Lỗi khi cập nhật thông tin người dùng: " + e.getMessage(), e);
         }
     }
@@ -536,7 +535,7 @@ public class UserService implements UserDetailsService, DtoMapping<User, UserDto
                 username, userRepository, "Không tìm thấy người dùng: " + username);
         try {
             userRepository.deleteById(username);
-        } catch (RuntimeException e) {
+        } catch (Exception e) {
             throw new RuntimeException("Lỗi khi xóa người dùng: " + e.getMessage(), e);
         }
     }
@@ -551,7 +550,7 @@ public class UserService implements UserDetailsService, DtoMapping<User, UserDto
         user.setPassword(passwordEncoder.encode(newPassword));
         try {
             userRepository.save(user);          
-        } catch (RuntimeException e) {
+        } catch (Exception e) {
             throw new RuntimeException("Lỗi khi thay đổi mật khẩu: " + e.getMessage(), e);
         }
     }
@@ -567,7 +566,7 @@ public class UserService implements UserDetailsService, DtoMapping<User, UserDto
         user.setBanner(safeUtils.orGet(toResourceEntity(userDto.getBanner()), user.getBanner()));
         try {
             return userRepository.save(user);
-        } catch (RuntimeException e) {
+        } catch (Exception e) {
             throw new RuntimeException("Lỗi khi cập nhật thông tin người dùng: " + e.getMessage(), e);
         }
     }
@@ -608,7 +607,7 @@ public class UserService implements UserDetailsService, DtoMapping<User, UserDto
         user.setBankVerified(true);
         try {
             return userRepository.save(user);
-        } catch (RuntimeException e) {
+        } catch (Exception e) {
             throw new RuntimeException("Lỗi khi cập nhật thông tin ngân hàng: " + e.getMessage(), e);
         }
     }
@@ -624,7 +623,7 @@ public class UserService implements UserDetailsService, DtoMapping<User, UserDto
         user.setBankVerified(false);
         try {
             return userRepository.save(user);
-        } catch (RuntimeException e) {
+        } catch (Exception e) {
             throw new RuntimeException("Lỗi khi xoá thông tin ngân hàng: " + e.getMessage(), e);
         }
     }

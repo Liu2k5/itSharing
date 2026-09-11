@@ -63,5 +63,7 @@ public class Initialisation implements CommandLineRunner {
         forumPostService.init();
         billService.init();
         bankService.init();
+        // Đồng bộ lại danh mục ngân hàng (BIN ↔ code ↔ logo CDN mới) cho dữ liệu đã có
+        bankService.syncCatalog();
     }
 }

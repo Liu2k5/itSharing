@@ -137,7 +137,12 @@ public class ReportService {
         report.setStatus(status);
         report.setHandledBy(handler);
         report.setResolvedAt(LocalDateTime.now());
-        ReportDto saved = toDto(reportRepository.save(report));
+        ReportDto saved;
+        try {
+            saved = toDto(reportRepository.save(report));
+        } catch (Exception e) {
+            throw new RuntimeException("Lỗi khi xử lý báo cáo #" + reportId + ": " + e.getMessage(), e);
+        }
 
         // Phát sự kiện để listener thông báo kết quả xử lý cho người gửi báo cáo
         if (report.getReporter() != null) {

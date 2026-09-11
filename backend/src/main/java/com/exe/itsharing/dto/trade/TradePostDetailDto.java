@@ -36,6 +36,7 @@ public class TradePostDetailDto {
         private TradeBusinessStep businessStep;
         private ApplicationDto application;
         private TaskDto tasks;
-        private EvidenceDto evidence;
+        /** Danh sách bằng chứng của giao dịch này (mỗi giao dịch có tối đa 1 bằng chứng hiện hành). */
+        private List<EvidenceDto> evidence;
     }
 }

@@ -140,7 +140,11 @@ public class TradeService implements DtoMapping<Trade, TradeDto> {
     @Transactional
     public void save(Trade trade) {
         validationUtils.checkNotNull(trade, "Trade");
-        tradeRepository.save(trade);
+        try {
+            tradeRepository.save(trade);
+        } catch (Exception e) {
+            throw new RuntimeException("Lỗi khi lưu giao dịch: " + e.getMessage(), e);
+        }
     }
 
     @Transactional
@@ -174,7 +178,11 @@ public class TradeService implements DtoMapping<Trade, TradeDto> {
                 .businessStep(businessStep)
                 .price(amount)
                 .build();
-        tradeRepository.save(trade);
+        try {
+            tradeRepository.save(trade);
+        } catch (Exception e) {
+            throw new RuntimeException("Lỗi khi tạo giao dịch cho bài đăng #" + tradePostId + ": " + e.getMessage(), e);
+        }
 
         return trade;
     }
@@ -229,20 +237,24 @@ public class TradeService implements DtoMapping<Trade, TradeDto> {
 
         trade.setBusinessStep(nextStep);
 
-        // Khi hoàn tất (COMPLETION): tạo hóa đơn (Bill) thật, kèm bản sao NH + số TK người nhận.
-        if (nextStep == TradeBusinessStep.COMPLETION) {
-            try {
-                billService.createForCompletedTrade(trade);
-            } catch (Exception e) {
-                log.warn("updateTradeBusinessStep: chưa tạo được Bill cho trade #{}: {}", tradeId, e.getMessage());
+        try {
+            // Khi hoàn tất (COMPLETION): tạo hóa đơn (Bill) thật, kèm bản sao NH + số TK người nhận.
+            if (nextStep == TradeBusinessStep.COMPLETION) {
+                try {
+                    billService.createForCompletedTrade(trade);
+                } catch (Exception e) {
+                    log.warn("updateTradeBusinessStep: chưa tạo được Bill cho trade #{}: {}", tradeId, e.getMessage());
+                }
             }
+
+            tradeRepository.save(trade);
+
+            // Phát sự kiện để listener tạo Notification tương ứng với mỗi cập nhật luồng nghiệp vụ
+            applicationEventPublisher.publishEvent(
+                    new TradeBusinessStepChangedEvent(tradePostId, trade.getId(), action, nextStep, principal.getName()));
+        } catch (Exception e) {
+            throw new RuntimeException("Lỗi khi cập nhật bước nghiệp vụ của giao dịch #" + tradeId + ": " + e.getMessage(), e);
         }
-
-        tradeRepository.save(trade);
-
-        // Phát sự kiện để listener tạo Notification tương ứng với mỗi cập nhật luồng nghiệp vụ
-        applicationEventPublisher.publishEvent(
-                new TradeBusinessStepChangedEvent(tradePostId, trade.getId(), action, nextStep, principal.getName()));
     }
 
     public List<TradeBusinessAction> getPermittedActions(Long tradePostId, Long tradeId, Principal principal) {
@@ -252,6 +264,19 @@ public class TradeService implements DtoMapping<Trade, TradeDto> {
         List<TradeBusinessAction> actions = new ArrayList<>(
             tradeBusinessService.getAvailableActions(tradePostId, tradeId, principal)
         );
+        if (!safeUtils.orGet(tradePost.getApproved(), Boolean.FALSE)) {
+            // Bài đăng chưa được duyệt → không cho phép bất kỳ hành động nào
+            actions = List.of();
+        } else
+        if (safeUtils.orGet(tradePost.getClosed(), Boolean.TRUE)) {
+            // Bài đăng đã đóng - không cho phép hành động tạo mới nào (trạng thái bắt đầu là TradeBusinessStep.NEW)
+            actions.removeIf(action -> {
+                TradeBusinessStep step = tradeBusinessService.nextStepIfPresent(
+                        tradePost.getPostType(), tradePost.getType(),
+                        TradeBusinessStep.NEW, action);
+                return step != null;
+            });
+        } else
         if (actions.contains(TradeBusinessAction.SEND_APPLICATION)) {
                 // người tương tác nộp đơn: Kiểm tra xem còn lượt ứng tuyển hay không
                 if (tradePost.getClosed() || !validationUtils.hasMoreInteractions(tradePostId)) {

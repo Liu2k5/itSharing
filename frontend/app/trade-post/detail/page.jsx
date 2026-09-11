@@ -255,6 +255,10 @@ function DetailView() {
 }
 
 function ParticipantCard({ participant, tradePostId, tradePostUsername, currentUser, onRefresh, actionLoading, setActionLoading }) {
+  // Bằng chứng: backend có thể trả mảng hoặc object đơn → luôn chuẩn hoá thành mảng để render
+  const evidences = Array.isArray(participant.evidence)
+    ? participant.evidence
+    : (participant.evidence ? [participant.evidence] : []);
   const [showSendTask, setShowSendTask] = useState(false);
   const [availableActions, setAvailableActions] = useState([]);
 
@@ -437,10 +441,10 @@ function ParticipantCard({ participant, tradePostId, tradePostUsername, currentU
       )}
 
       {/* Evidence */}
-      {participant.evidence && participant.evidence.length > 0 && (
+      {evidences.length > 0 && (
         <div style={{ marginBottom: '12px' }}>
           <div style={{ fontWeight: 600, marginBottom: '8px', fontSize: '0.9rem' }}>📎 Bằng chứng</div>
-          {participant.evidence.map((ev, idx) => (
+          {evidences.map((ev, idx) => (
             <div key={ev.id || idx} style={{ padding: '10px 12px', background: 'rgba(255,255,255,0.02)', borderRadius: '6px', border: '1px solid var(--border-subtle)', marginBottom: '6px' }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px' }}>
                 <div style={{ fontSize: '0.85rem', color: 'var(--text-secondary)' }}>
@@ -460,7 +464,7 @@ function ParticipantCard({ participant, tradePostId, tradePostUsername, currentU
                 </div>
               )}
               {/* File đính kèm */}
-              {ev.resourceId && (
+              {ev.resourceId ? (
                 <div style={{ marginTop: '6px', fontSize: '0.8rem', color: 'var(--text-muted)', display: 'flex', alignItems: 'center', gap: '8px', padding: '6px 8px', background: 'rgba(99,102,241,0.05)', borderRadius: '4px' }}>
                   <span>📎</span>
                   <span style={{ flex: 1 }}>Tệp đính kèm</span>
@@ -468,6 +472,10 @@ function ParticipantCard({ participant, tradePostId, tradePostUsername, currentU
                     onClick={() => handleDownloadResource(ev.resourceId)}>
                     Tải xuống
                   </button>
+                </div>
+              ) : (
+                <div style={{ marginTop: '6px', fontSize: '0.78rem', color: 'var(--text-muted)', fontStyle: 'italic' }}>
+                  Không có tệp đính kèm
                 </div>
               )}
             </div>
@@ -493,7 +501,7 @@ function ParticipantCard({ participant, tradePostId, tradePostUsername, currentU
         tradeId={participant.tradeId}
         application={participant.application}
         tasks={participant.tasks}
-        evidence={participant.evidence}
+        evidence={evidences}
       />
 
       {/* PaymentPanel — hiển thị QR + xác nhận "đã nhận tiền" (bên nhận) khi trade đã vào

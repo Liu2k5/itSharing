@@ -142,7 +142,11 @@ public class ProjectTaskService implements DtoMapping<ProjectTask, ProjectTaskDt
         if (task.getStartDate() == null) {
             task.setStartDate(new Date());
         }
-        projectTaskRepository.save(task);
+        try {
+            projectTaskRepository.save(task);
+        } catch (Exception e) {
+            throw new RuntimeException("Lỗi khi gán công việc cho người tạo bài đăng: " + e.getMessage(), e);
+        }
     }
 
     /**
@@ -276,17 +280,21 @@ public class ProjectTaskService implements DtoMapping<ProjectTask, ProjectTaskDt
         if (newStatus == ProjectTaskStatus.PROCESSING && task.getStartDate() == null) {
             task.setStartDate(new Date());
         }
-        projectTaskRepository.save(task);
+        try {
+            projectTaskRepository.save(task);
 
-        // Phát sự kiện để listener thông báo cho chủ dự án khi người được giao cập nhật trạng thái
-        applicationEventPublisher.publishEvent(new ProjectTaskStatusChangedEvent(
-                safeUtils.safe(() -> task.getProject().getId()),
-                task.getId(),
-                principal.getName(),
-                task.getTitle(),
-                safeUtils.safe(() -> task.getProject().getName(), ""),
-                newStatus));
-        return toDtoWithTradePost(task);
+            // Phát sự kiện để listener thông báo cho chủ dự án khi người được giao cập nhật trạng thái
+            applicationEventPublisher.publishEvent(new ProjectTaskStatusChangedEvent(
+                    safeUtils.safe(() -> task.getProject().getId()),
+                    task.getId(),
+                    principal.getName(),
+                    task.getTitle(),
+                    safeUtils.safe(() -> task.getProject().getName(), ""),
+                    newStatus));
+            return toDtoWithTradePost(task);
+        } catch (Exception e) {
+            throw new RuntimeException("Lỗi khi cập nhật trạng thái công việc #" + taskId + ": " + e.getMessage(), e);
+        }
     }
 
     /** Kiểm tra user có phải chủ sở hữu dự án không. */
@@ -322,18 +330,22 @@ public class ProjectTaskService implements DtoMapping<ProjectTask, ProjectTaskDt
         if (dto.getAssigneeUsername() != null && !dto.getAssigneeUsername().isBlank()) {
             task.setAssignee(userRepository.findById(dto.getAssigneeUsername()).orElse(null));
         }
-        ProjectTaskDto saved = toDtoWithTradePost(projectTaskRepository.save(task));
-        // Phát sự kiện để listener thông báo cho người được giao công việc mới
-        if (task.getAssignee() != null && !task.getAssignee().getUsername().equals(principal.getName())) {
-            applicationEventPublisher.publishEvent(new ProjectTaskAssignedEvent(
-                    project.getId(),
-                    task.getId(),
-                    task.getAssignee().getUsername(),
-                    principal.getName(),
-                    task.getTitle(),
-                    project.getName()));
+        try {
+            ProjectTaskDto saved = toDtoWithTradePost(projectTaskRepository.save(task));
+            // Phát sự kiện để listener thông báo cho người được giao công việc mới
+            if (task.getAssignee() != null && !task.getAssignee().getUsername().equals(principal.getName())) {
+                applicationEventPublisher.publishEvent(new ProjectTaskAssignedEvent(
+                        project.getId(),
+                        task.getId(),
+                        task.getAssignee().getUsername(),
+                        principal.getName(),
+                        task.getTitle(),
+                        project.getName()));
+            }
+            return saved;
+        } catch (Exception e) {
+            throw new RuntimeException("Lỗi khi thêm công việc cho dự án: " + e.getMessage(), e);
         }
-        return saved;
     }
     @Transactional
     public ProjectTaskDto update(Long taskId, ProjectTaskDto dto, Principal principal) {
@@ -355,22 +367,30 @@ public class ProjectTaskService implements DtoMapping<ProjectTask, ProjectTaskDt
             User newAssignee = userRepository.findById(dto.getAssigneeUsername()).orElse(null);
             User oldAssignee = task.getAssignee();
             task.setAssignee(newAssignee);
-            ProjectTaskDto saved = toDtoWithTradePost(projectTaskRepository.save(task));
-            // Phát sự kiện để listener thông báo cho người mới được giao việc (nếu khác chủ dự án đang thao tác)
-            if (newAssignee != null
-                    && !newAssignee.getUsername().equals(principal.getName())
-                    && (oldAssignee == null || !oldAssignee.getUsername().equals(newAssignee.getUsername()))) {
-                applicationEventPublisher.publishEvent(new ProjectTaskAssignedEvent(
-                        safeUtils.safe(() -> task.getProject().getId()),
-                        task.getId(),
-                        newAssignee.getUsername(),
-                        principal.getName(),
-                        task.getTitle(),
-                        safeUtils.safe(() -> task.getProject().getName(), "")));
+            try {
+                ProjectTaskDto saved = toDtoWithTradePost(projectTaskRepository.save(task));
+                // Phát sự kiện để listener thông báo cho người mới được giao việc (nếu khác chủ dự án đang thao tác)
+                if (newAssignee != null
+                        && !newAssignee.getUsername().equals(principal.getName())
+                        && (oldAssignee == null || !oldAssignee.getUsername().equals(newAssignee.getUsername()))) {
+                    applicationEventPublisher.publishEvent(new ProjectTaskAssignedEvent(
+                            safeUtils.safe(() -> task.getProject().getId()),
+                            task.getId(),
+                            newAssignee.getUsername(),
+                            principal.getName(),
+                            task.getTitle(),
+                            safeUtils.safe(() -> task.getProject().getName(), "")));
+                }
+                return saved;
+            } catch (Exception e) {
+                throw new RuntimeException("Lỗi khi cập nhật công việc #" + taskId + ": " + e.getMessage(), e);
             }
-            return saved;
         }
-        return toDtoWithTradePost(projectTaskRepository.save(task));
+        try {
+            return toDtoWithTradePost(projectTaskRepository.save(task));
+        } catch (Exception e) {
+            throw new RuntimeException("Lỗi khi cập nhật công việc #" + taskId + ": " + e.getMessage(), e);
+        }
     }
 
     /** Xóa công việc (chỉ chủ dự án). */
@@ -383,7 +403,11 @@ public class ProjectTaskService implements DtoMapping<ProjectTask, ProjectTaskDt
         if (!isProjectOwner(task.getProject(), principal.getName())) {
             throw new IllegalArgumentException("Chỉ chủ dự án mới được xóa công việc");
         }
-        projectTaskRepository.delete(task);
+        try {
+            projectTaskRepository.delete(task);
+        } catch (Exception e) {
+            throw new RuntimeException("Lỗi khi xóa công việc #" + taskId + ": " + e.getMessage(), e);
+        }
     }
 
     @Transactional

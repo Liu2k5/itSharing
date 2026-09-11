@@ -13,6 +13,9 @@ import com.exe.itsharing.entity.notification.Notification;
 public interface NotificationRepository extends JpaRepository<Notification, Long> {
     List<Notification> findByUser_Username(String username);
 
+    /** Thông báo của một người dùng, MỚI NHẤT trước (id tăng dần theo thời điểm tạo). */
+    List<Notification> findByUser_UsernameOrderByIdDesc(String username);
+
     boolean existsByUser_UsernameAndContent(String username, String content);
 
     @Modifying

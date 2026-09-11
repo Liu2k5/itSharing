@@ -68,6 +68,21 @@ export default function TradePostActions({ tradePost, currentUser, onActionDone,
     return reason === null ? null : reason.trim();
   };
 
+  // Dữ liệu bằng chứng có thể là MẢNG hoặc OBJECT đơn (tùy phiên bản backend) → chuẩn hoá về mảng
+  const toArray = (value) => (Array.isArray(value) ? value : (value ? [value] : []));
+
+  // Tìm bản ghi bằng chứng chờ duyệt: ưu tiên prop, nếu không có thì gọi API theo trade
+  const findEvidence = async () => {
+    let list = toArray(evidence);
+    let found = list.find(e => e.approved === null);
+    if (!found) {
+      const res = await evidenceApi.getByTrade(tradeId ?? null);
+      list = toArray(res?.data);
+      found = list.find(e => e.approved === null) || list[0];
+    }
+    return found || null;
+  };
+
   const handleAction = async (action) => {
     if (actionLoading) return;
     setActionLoading(action);
@@ -124,22 +139,26 @@ export default function TradePostActions({ tradePost, currentUser, onActionDone,
           return; // chờ form submit
         }
         case 'APPROVE_EVIDENCE': {
-          let ev = Array.isArray(evidence) ? evidence.find(e => e.approved === null) : null;
+          const ev = await findEvidence();
           if (!ev) {
-            const evs = (await evidenceApi.getByTrade(tradeId ?? null)).data;
-            ev = evs && evs[0];
+            // Không có bản ghi bằng chứng (bên nộp không đính kèm tệp) → bỏ qua, vẫn duyệt bước này
+            if (!await confirm('Giao dịch không có tệp bằng chứng đính kèm. Vẫn duyệt để hoàn tất bước này?')) { setActionLoading(null); return; }
+            await evidenceApi.approveWithoutEvidence(tradeId ?? null, true);
+            break;
           }
-          if (!ev) { window.__appPopup('Không tìm thấy bằng chứng nào.'); break; }
           await evidenceApi.approve(ev.id, tradeId ?? null, true);
           break;
         }
         case 'REJECT_EVIDENCE': {
-          let evR = Array.isArray(evidence) ? evidence.find(e => e.approved === null) : null;
+          const evR = await findEvidence();
           if (!evR) {
-            const evsR = (await evidenceApi.getByTrade(tradeId ?? null)).data;
-            evR = evsR && evsR[0];
+            // Không có bản ghi bằng chứng → chỉ chuyển bước nghiệp vụ, không báo lỗi thiếu bằng chứng
+            if (!await confirm('Giao dịch không có tệp bằng chứng đính kèm. Vẫn từ chối bước này?')) { setActionLoading(null); return; }
+            const reasonNoEv = askRejectReason();
+            if (reasonNoEv === null) { setActionLoading(null); return; }
+            await evidenceApi.approveWithoutEvidence(tradeId ?? null, false, reasonNoEv);
+            break;
           }
-          if (!evR) { window.__appPopup('Không tìm thấy bằng chứng nào.'); break; }
           if (!await confirm('Bạn có chắc muốn từ chối bằng chứng này?')) { setActionLoading(null); return; }
           const rejectReason = askRejectReason();
           if (rejectReason === null) { setActionLoading(null); return; }

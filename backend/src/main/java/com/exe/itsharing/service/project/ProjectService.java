@@ -124,13 +124,17 @@ public class ProjectService implements DtoMapping<Project, ProjectDto> {    priv
         project.setCreatedAt(LocalDate.now());
                 
         User user = userService.findById(principal.getName());
-        projectMemberRepository.save(ProjectMember.builder()
-                .project(project)
-                .user(user)
-                .isOwner(true)
-                .build());
+        try {
+            projectMemberRepository.save(ProjectMember.builder()
+                    .project(project)
+                    .user(user)
+                    .isOwner(true)
+                    .build());
 
-        return projectRepository.save(project);
+            return projectRepository.save(project);
+        } catch (Exception e) {
+            throw new RuntimeException("Lỗi khi tạo dự án: " + e.getMessage(), e);
+        }
 
     }
 
@@ -144,7 +148,11 @@ public class ProjectService implements DtoMapping<Project, ProjectDto> {    priv
         validationUtils.checkProjectOwner(findById(id), principal, "Bạn không phải chủ sở hữu của dự án");
         Project project = toEntity(dto);
         project.setId(id);
-        return projectRepository.save(project);
+        try {
+            return projectRepository.save(project);
+        } catch (Exception e) {
+            throw new RuntimeException("Lỗi khi cập nhật dự án #" + id + ": " + e.getMessage(), e);
+        }
     }
 
     @Transactional
@@ -205,12 +213,16 @@ public class ProjectService implements DtoMapping<Project, ProjectDto> {    priv
             throw new RuntimeException("Người dùng đã là thành viên của dự án này");
         }
         
-        projectMemberRepository.save(ProjectMember.builder()
-                .id(ProjectMemberId.builder().projectId(projectId).username(username).build())
-                .project(project)
-                .user(user)
-                .isOwner(false)
-                .build());
+        try {
+            projectMemberRepository.save(ProjectMember.builder()
+                    .id(ProjectMemberId.builder().projectId(projectId).username(username).build())
+                    .project(project)
+                    .user(user)
+                    .isOwner(false)
+                    .build());
+        } catch (Exception e) {
+            throw new RuntimeException("Lỗi khi thêm thành viên vào dự án: " + e.getMessage(), e);
+        }
     }
 
     /** Xóa thành viên khỏi dự án (chỉ owner, không xóa được chính mình) */
@@ -227,7 +239,11 @@ public class ProjectService implements DtoMapping<Project, ProjectDto> {    priv
                 .findByProject_IdAndUser_Username(projectId, username)
                 .orElseThrow(() -> new RuntimeException("Người dùng không phải thành viên của dự án này"));
         
-        projectMemberRepository.delete(member);
+        try {
+            projectMemberRepository.delete(member);
+        } catch (Exception e) {
+            throw new RuntimeException("Lỗi khi xóa thành viên khỏi dự án: " + e.getMessage(), e);
+        }
     }
 
 }

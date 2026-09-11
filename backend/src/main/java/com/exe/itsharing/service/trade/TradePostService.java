@@ -562,14 +562,21 @@ public class TradePostService implements DtoMapping<TradePost, TradePostDto> {
         // Cập nhật nội dung → quay lại trạng thái chờ duyệt
         existing.setClosed(false);
         existing.setApproved(null);
-        TradePostDto saved = toDto(tradePostRepository.save(existing));
-        return saved;
+        try {
+            return toDto(tradePostRepository.save(existing));
+        } catch (Exception e) {
+            throw new RuntimeException("Lỗi khi cập nhật bài đăng #" + id + ": " + e.getMessage(), e);
+        }
     }
 
     @Transactional
     public void delete(Long id, Principal principal) {
         validationUtils.checkPrincipal(principal);
-        tradePostRepository.deleteById(id);
+        try {
+            tradePostRepository.deleteById(id);
+        } catch (Exception e) {
+            throw new RuntimeException("Lỗi khi xóa bài đăng #" + id + ": " + e.getMessage(), e);
+        }
     }
 
     /** Danh sách bài đăng chờ Moderator duyệt. */
@@ -622,9 +629,13 @@ public class TradePostService implements DtoMapping<TradePost, TradePostDto> {
         User currentUser = userService.findRequired(principal.getName());
         User postOwner = validationUtils.checkNotNull(post.getUser(), "Bài đăng không có người đăng");
 
-        Conversation conversation = conversationService.create(conversationName, List.of(postOwner), currentUser);
-        connectConversation(tradePostId, conversation.getId(), principal);
-        return conversation;
+        try {
+            Conversation conversation = conversationService.create(conversationName, List.of(postOwner), currentUser);
+            connectConversation(tradePostId, conversation.getId(), principal);
+            return conversation;
+        } catch (Exception e) {
+            throw new RuntimeException("Lỗi khi tạo và liên kết cuộc trò chuyện cho bài đăng #" + tradePostId + ": " + e.getMessage(), e);
+        }
     }
 
     /** Moderator duyệt bài đăng → hiển thị công khai. */
@@ -637,14 +648,18 @@ public class TradePostService implements DtoMapping<TradePost, TradePostDto> {
         }
         post.setApproved(true);
         post.setClosed(false);
-        TradePostDto saved = toDto(tradePostRepository.save(post));
-        // Phát sự kiện để listener thông báo cho tác giả bài đăng
-        applicationEventPublisher.publishEvent(new TradePostModeratedEvent(
-                post.getId(),
-                safeUtils.safe(() -> post.getUser().getUsername()),
-                post.getTitle(),
-                true));
-        return saved;
+        try {
+            TradePostDto saved = toDto(tradePostRepository.save(post));
+            // Phát sự kiện để listener thông báo cho tác giả bài đăng
+            applicationEventPublisher.publishEvent(new TradePostModeratedEvent(
+                    post.getId(),
+                    safeUtils.safe(() -> post.getUser().getUsername()),
+                    post.getTitle(),
+                    true));
+            return saved;
+        } catch (Exception e) {
+            throw new RuntimeException("Lỗi khi duyệt bài đăng #" + id + ": " + e.getMessage(), e);
+        }
     }
 
     /** Moderator từ chối bài đăng → đóng (không hiển thị công khai). */
@@ -654,14 +669,18 @@ public class TradePostService implements DtoMapping<TradePost, TradePostDto> {
         TradePost post = validationUtils.checkExists(id, tradePostRepository, "Không tìm thấy bài đăng: " + id);
         post.setApproved(false);
         post.setClosed(true);
-        TradePostDto saved = toDto(tradePostRepository.save(post));
-        // Phát sự kiện để listener thông báo cho tác giả bài đăng
-        applicationEventPublisher.publishEvent(new TradePostModeratedEvent(
-                post.getId(),
-                safeUtils.safe(() -> post.getUser().getUsername()),
-                post.getTitle(),
-                false));
-        return saved;
+        try {
+            TradePostDto saved = toDto(tradePostRepository.save(post));
+            // Phát sự kiện để listener thông báo cho tác giả bài đăng
+            applicationEventPublisher.publishEvent(new TradePostModeratedEvent(
+                    post.getId(),
+                    safeUtils.safe(() -> post.getUser().getUsername()),
+                    post.getTitle(),
+                    false));
+            return saved;
+        } catch (Exception e) {
+            throw new RuntimeException("Lỗi khi từ chối bài đăng #" + id + ": " + e.getMessage(), e);
+        }
     }
 
     @Transactional
@@ -695,7 +714,11 @@ public class TradePostService implements DtoMapping<TradePost, TradePostDto> {
     }
 
     public void save(TradePost tradePost) {
-        tradePostRepository.save(tradePost);
+        try {
+            tradePostRepository.save(tradePost);
+        } catch (Exception e) {
+            throw new RuntimeException("Lỗi khi lưu bài đăng: " + e.getMessage(), e);
+        }
     }
 
     public boolean existsById(Long tradePostId) {
@@ -778,14 +801,15 @@ public class TradePostService implements DtoMapping<TradePost, TradePostDto> {
                             .build() : null)
                         .build() : null
                 )
-                .evidence(evidence != null ? EvidenceDto.builder()
+                .evidence(evidence != null ? List.of(EvidenceDto.builder()
                     .id(evidence.getId())
                     .tradeId(trade.getId())
                     .description(evidence.getDescription())
                     .resourceId(evidence.getResource() != null ? evidence.getResource().getId() : null)
                     .approved(evidence.getApproved())
+                    .rejectedReason(evidence.getRejectedReason())
                     .submittedAt(evidence.getSubmittedAt())
-                    .build() : null)
+                    .build()) : List.of())
                 .build();
         }).toList();
 
@@ -809,15 +833,19 @@ public class TradePostService implements DtoMapping<TradePost, TradePostDto> {
                 .map(ConversationParticipant::getUser)
                 .toList();
         User tradePostOwner = tradePost.getUser();
-        if (!participants.contains(tradePostOwner)) {
-            conversationParticipantRepository.save(ConversationParticipant.builder()
-                    .conversation(conversation)
-                    .user(tradePostOwner)
-                    .build());
+        try {
+            if (!participants.contains(tradePostOwner)) {
+                conversationParticipantRepository.save(ConversationParticipant.builder()
+                        .conversation(conversation)
+                        .user(tradePostOwner)
+                        .build());
+            }
+            tradePost.setConversation(conversation);
+            tradePostRepository.save(tradePost);
+            return conversation;
+        } catch (Exception e) {
+            throw new RuntimeException("Lỗi khi liên kết cuộc trò chuyện vào bài đăng #" + tradePostId + ": " + e.getMessage(), e);
         }
-        tradePost.setConversation(conversation);
-        tradePostRepository.save(tradePost);
-        return conversation;
     }
 
     @Transactional
@@ -829,8 +857,12 @@ public class TradePostService implements DtoMapping<TradePost, TradePostDto> {
                 && !validationUtils.isAdminOrModerator(principal.getName())) {
             throw new IllegalStateException("Bạn không có quyền gỡ liên kết cuộc trò chuyện của bài đăng");
         }
-        tradePost.setConversation(null);
-        tradePostRepository.save(tradePost);
+        try {
+            tradePost.setConversation(null);
+            tradePostRepository.save(tradePost);
+        } catch (Exception e) {
+            throw new RuntimeException("Lỗi khi gỡ liên kết cuộc trò chuyện của bài đăng #" + tradePostId + ": " + e.getMessage(), e);
+        }
     }
 
     @Transactional

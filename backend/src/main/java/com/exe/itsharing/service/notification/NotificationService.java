@@ -145,7 +145,7 @@ public class NotificationService implements DtoMapping<Notification, Notificatio
     }
 
     public List<Notification> findByUsername(String username) {
-        return notificationRepository.findByUser_Username(username);
+        return notificationRepository.findByUser_UsernameOrderByIdDesc(username);
     }
 
     public boolean existsByUsernameAndContent(String username, String content) {
@@ -178,7 +178,11 @@ public class NotificationService implements DtoMapping<Notification, Notificatio
                 .isRead(false)
                 .createdAt(LocalDateTime.now())
                 .build();
-        return notificationRepository.save(notification);
+        try {
+            return notificationRepository.save(notification);
+        } catch (Exception e) {
+            throw new RuntimeException("Lỗi khi tạo thông báo: " + e.getMessage(), e);
+        }
     }
 
     private void checkUser(Principal principal) {
@@ -197,7 +201,11 @@ public class NotificationService implements DtoMapping<Notification, Notificatio
                 "Không tìm thấy thông báo"
         );
         notification.setIsRead(true);
-        notificationRepository.save(notification);
+        try {
+            notificationRepository.save(notification);
+        } catch (Exception e) {
+            throw new RuntimeException("Lỗi khi đánh dấu đã đọc thông báo #" + id + ": " + e.getMessage(), e);
+        }
     }
 
     @Transactional
@@ -207,7 +215,11 @@ public class NotificationService implements DtoMapping<Notification, Notificatio
         for (Notification notification : notifications) {
             notification.setIsRead(true);
         }
-        notificationRepository.saveAll(notifications);
+        try {
+            notificationRepository.saveAll(notifications);
+        } catch (Exception e) {
+            throw new RuntimeException("Lỗi khi đánh dấu đã đọc tất cả thông báo: " + e.getMessage(), e);
+        }
     }
 
     @Transactional

@@ -147,16 +147,21 @@ public class BillService implements DtoMapping<Bill, BillDto> {
         }
         TradePost post = trade.getTradePost();
         User receiver = trade.getToUser();
-        Bill bill = billRepository.save(Bill.builder()
-                .trade(trade)
-                .tradePostTitle(post != null ? post.getTitle() : null)
-                .amount(trade.getPrice())
-                .bankBin(receiver != null ? receiver.getBankBin() : null)
-                .bankAccountNumber(receiver != null ? receiver.getBankAccountNumber() : null)
-                .createdAt(LocalDateTime.now())
-                .build());
-        log.info("BillService.createForCompletedTrade: tạo hóa đơn #{} cho trade #{} ({} đ)",
-                bill.getId(), trade.getId(), trade.getPrice());
-        return toDto(bill);
+        Bill bill;
+        try {
+            bill = billRepository.save(Bill.builder()
+                    .trade(trade)
+                    .tradePostTitle(post != null ? post.getTitle() : null)
+                    .amount(trade.getPrice())
+                    .bankBin(receiver != null ? receiver.getBankBin() : null)
+                    .bankAccountNumber(receiver != null ? receiver.getBankAccountNumber() : null)
+                    .createdAt(LocalDateTime.now())
+                    .build());
+            log.info("BillService.createForCompletedTrade: tạo hóa đơn #{} cho trade #{} ({} đ)",
+                    bill.getId(), trade.getId(), trade.getPrice());
+            return toDto(bill);
+        } catch (Exception e) {
+            throw new RuntimeException("Lỗi khi tạo hóa đơn cho giao dịch #" + trade.getId() + ": " + e.getMessage(), e);
+        }
     }
 }

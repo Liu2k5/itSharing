@@ -118,7 +118,11 @@ public class SkillService implements DtoMapping<Skill, SkillDto> {
         Skill skill = toEntity(dto);
         skill.setId(null);
         skill.setCategory(categories);
-        return skillRepository.save(skill);
+        try {
+            return skillRepository.save(skill);
+        } catch (Exception e) {
+            throw new RuntimeException("Lỗi khi tạo kỹ năng: " + e.getMessage(), e);
+        }
     }
 
     @Transactional
@@ -129,15 +133,23 @@ public class SkillService implements DtoMapping<Skill, SkillDto> {
         List<Category> categories = dto.getCategoryId().stream()
                 .map(categoryService::findById).toList();
         skill.setCategory(categories);
-    
-        return skillRepository.save(skill);
+
+        try {
+            return skillRepository.save(skill);
+        } catch (Exception e) {
+            throw new RuntimeException("Lỗi khi cập nhật kỹ năng: " + e.getMessage(), e);
+        }
     }
 
     @Transactional
     public void delete(Long id) {
         validationUtils.checkExists(
                 id, skillRepository, "Skill not found: " + id);
-        skillRepository.deleteById(id);
+        try {
+            skillRepository.deleteById(id);
+        } catch (Exception e) {
+            throw new RuntimeException("Lỗi khi xóa kỹ năng: " + e.getMessage(), e);
+        }
     }
 
     // ─── Thao tác quản trị kỹ năng: kiểm tra vai trò tại service ───

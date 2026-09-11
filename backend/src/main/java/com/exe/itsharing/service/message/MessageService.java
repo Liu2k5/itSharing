@@ -101,12 +101,20 @@ public class MessageService implements DtoMapping<Message, MessageDto> {
                 .content(content)
                 .createdAt(LocalDateTime.now())
                 .build();
-        return messageRepository.save(message);
+        try {
+            return messageRepository.save(message);
+        } catch (Exception e) {
+            throw new RuntimeException("Lỗi khi gửi tin nhắn: " + e.getMessage(), e);
+        }
     }
 
     @Transactional
     public void delete(Message message) {
-        messageRepository.delete(message);
+        try {
+            messageRepository.delete(message);
+        } catch (Exception e) {
+            throw new RuntimeException("Lỗi khi xóa tin nhắn: " + e.getMessage(), e);
+        }
     }
 
     /**
@@ -129,8 +137,12 @@ public class MessageService implements DtoMapping<Message, MessageDto> {
             message.setResource(new ArrayList<>());
         }
         message.getResource().add(resource);
-        messageRepository.save(message);
-        return resourceService.toDto(resource);
+        try {
+            messageRepository.save(message);
+            return resourceService.toDto(resource);
+        } catch (Exception e) {
+            throw new RuntimeException("Lỗi khi đính kèm tệp vào tin nhắn: " + e.getMessage(), e);
+        }
     }
 
     public Page<MessageDto> getConversationMessages(Long id, int page, int size) {

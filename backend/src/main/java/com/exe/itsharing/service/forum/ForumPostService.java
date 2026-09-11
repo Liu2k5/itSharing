@@ -126,12 +126,18 @@ public class ForumPostService implements DtoMapping<ForumPost, ForumPostDto> {
         validationUtils.checkPrincipal(principal);
         // Người dùng bị cấm đăng bài diễn đàn / khóa / vô hiệu hóa không được tạo bài viết
         sanctionService.ensureAllowed(principal.getName(), ReportContentType.FORUM_POST);
-        dto.setAuthorUsername(principal.getName());
-        dto.setCreatedAt(LocalDateTime.now());
-        ForumPost post = toEntity(dto);
-        post.setId(null);
-        forumPostRepository.save(post);
-        return toDto(post);
+
+        try {
+            dto.setAuthorUsername(principal.getName());
+            dto.setCreatedAt(LocalDateTime.now());
+            ForumPost post = toEntity(dto);
+            post.setId(null);
+            forumPostRepository.save(post);
+            return toDto(post);
+            
+        } catch (Exception e) {
+            throw new RuntimeException("Không thể tạo bài đăng: " + e.getMessage(), e);
+        }
     }
 
     @Transactional
@@ -143,14 +149,18 @@ public class ForumPostService implements DtoMapping<ForumPost, ForumPostDto> {
             throw new RuntimeException("Không có quyền thực hiện thao tác này");
         }
         // Delete associated resources from S3
-        if (post.getResources() != null) {
-            for (Resource res : post.getResources()) {
-                try {
-                    fileStorageService.delete(res.getBucket().getName().toLowerCase(), res.getKey());
-                } catch (Exception ignored) { }
+        try {
+            if (post.getResources() != null) {
+                for (Resource res : post.getResources()) {
+                    try {
+                        fileStorageService.delete(res.getBucket().getName().toLowerCase(), res.getKey());
+                    } catch (Exception ignored) { }
+                }
             }
+            forumPostRepository.delete(post);
+        } catch (Exception e) {
+            throw new RuntimeException("Không thể xóa bài đăng: " + e.getMessage(), e);
         }
-        forumPostRepository.delete(post);
     }
 
     @Transactional
@@ -158,32 +168,36 @@ public class ForumPostService implements DtoMapping<ForumPost, ForumPostDto> {
             java.io.InputStream inputStream, StorageBucket bucket) {
         ForumPost post = validationUtils.checkExists(postId, forumPostRepository, "Bài đăng không tồn tại");
 
-        Resource res = Resource.builder()
-                .name(originalName)
-                .mimeType(mimeType != null ? mimeType : "application/octet-stream")
-                .size(size)
-                .bucket(bucket)
-                .ownerUsername(safeUtils.safe(() -> post.getAuthor().getUsername(), null))
-                .key(String.valueOf(System.currentTimeMillis()))
-                .createdAt(LocalDateTime.now())
-                .build();
-        res = resourceService.save(res);
-
-        res.setKey(String.valueOf(res.getId()));
-        resourceService.save(res);
-
-        fileStorageService.upload(bucket.getName().toLowerCase(), res.getKey(), inputStream);
-
-        // Associate with post
-        List<Resource> resources = post.getResources();
-        if (resources == null) {
-            resources = new java.util.ArrayList<>();
+        try {
+            Resource res = Resource.builder()
+                    .name(originalName)
+                    .mimeType(mimeType != null ? mimeType : "application/octet-stream")
+                    .size(size)
+                    .bucket(bucket)
+                    .ownerUsername(safeUtils.safe(() -> post.getAuthor().getUsername(), null))
+                    .key(String.valueOf(System.currentTimeMillis()))
+                    .createdAt(LocalDateTime.now())
+                    .build();
+            res = resourceService.save(res);
+    
+            res.setKey(String.valueOf(res.getId()));
+            resourceService.save(res);
+    
+            fileStorageService.upload(bucket.getName().toLowerCase(), res.getKey(), inputStream);
+    
+            // Associate with post
+            List<Resource> resources = post.getResources();
+            if (resources == null) {
+                resources = new java.util.ArrayList<>();
+            }
+            resources.add(res);
+            post.setResources(resources);
+            forumPostRepository.save(post);
+    
+            return resourceService.toDto(res);
+        } catch (Exception e) {
+            throw new RuntimeException("Không thể tải lên tài nguyên: " + e.getMessage(), e);
         }
-        resources.add(res);
-        post.setResources(resources);
-        forumPostRepository.save(post);
-
-        return resourceService.toDto(res);
     }
 
     @Transactional
@@ -292,23 +306,27 @@ public class ForumPostService implements DtoMapping<ForumPost, ForumPostDto> {
             }
         }
 
-        Comment comment = Comment.builder()
-                .post(post).user(user).content(content)
-                .parent(parent)
-                .createdAt(LocalDateTime.now()).build();
-        commentRepository.save(comment);
-
-        // Phát sự kiện để listener tạo thông báo cho chủ bài đăng / người được phản hồi
-        String actor = user.getUsername();
-        String previewText = preview(content);
-        if (parent != null && parent.getUser() != null && !parent.getUser().getUsername().equals(actor)) {
-            applicationEventPublisher.publishEvent(new ForumCommentAddedEvent(
-                    postId, comment.getId(), actor, parent.getUser().getUsername(), previewText, true));
-        } else if (parent == null && post.getAuthor() != null && !post.getAuthor().getUsername().equals(actor)) {
-            applicationEventPublisher.publishEvent(new ForumCommentAddedEvent(
-                    postId, comment.getId(), actor, post.getAuthor().getUsername(), previewText, false));
+        try {
+            Comment comment = Comment.builder()
+                    .post(post).user(user).content(content)
+                    .parent(parent)
+                    .createdAt(LocalDateTime.now()).build();
+            commentRepository.save(comment);
+    
+            // Phát sự kiện để listener tạo thông báo cho chủ bài đăng / người được phản hồi
+            String actor = user.getUsername();
+            String previewText = preview(content);
+            if (parent != null && parent.getUser() != null && !parent.getUser().getUsername().equals(actor)) {
+                applicationEventPublisher.publishEvent(new ForumCommentAddedEvent(
+                        postId, comment.getId(), actor, parent.getUser().getUsername(), previewText, true));
+            } else if (parent == null && post.getAuthor() != null && !post.getAuthor().getUsername().equals(actor)) {
+                applicationEventPublisher.publishEvent(new ForumCommentAddedEvent(
+                        postId, comment.getId(), actor, post.getAuthor().getUsername(), previewText, false));
+            }
+            return toCommentDto(comment);
+        } catch (Exception e) {
+            throw new RuntimeException("Không thể thêm bình luận: " + e.getMessage(), e);
         }
-        return toCommentDto(comment);
     }
 
     @Transactional
@@ -316,32 +334,36 @@ public class ForumPostService implements DtoMapping<ForumPost, ForumPostDto> {
             java.io.InputStream inputStream, StorageBucket bucket) {
         Comment comment = validationUtils.checkExists(commentId, commentRepository, "Không tìm thấy bình luận");
 
-        Resource res = Resource.builder()
-                .name(originalName)
-                .mimeType(mimeType != null ? mimeType : "application/octet-stream")
-                .size(size)
-                .bucket(bucket)
-                .ownerUsername(safeUtils.safe(() -> comment.getUser().getUsername()))
-                .key(String.valueOf(System.currentTimeMillis()))
-                .createdAt(LocalDateTime.now())
-                .build();
-        res = resourceService.save(res);
-
-        res.setKey(String.valueOf(res.getId()));
-        resourceService.save(res);
-
-        fileStorageService.upload(bucket.getName().toLowerCase(), res.getKey(), inputStream);
-
-        // Associate with comment
-        List<Resource> resources = comment.getResources();
-        if (resources == null) {
-            resources = new java.util.ArrayList<>();
+        try {
+            Resource res = Resource.builder()
+                    .name(originalName)
+                    .mimeType(mimeType != null ? mimeType : "application/octet-stream")
+                    .size(size)
+                    .bucket(bucket)
+                    .ownerUsername(safeUtils.safe(() -> comment.getUser().getUsername()))
+                    .key(String.valueOf(System.currentTimeMillis()))
+                    .createdAt(LocalDateTime.now())
+                    .build();
+            res = resourceService.save(res);
+    
+            res.setKey(String.valueOf(res.getId()));
+            resourceService.save(res);
+    
+            fileStorageService.upload(bucket.getName().toLowerCase(), res.getKey(), inputStream);
+    
+            // Associate with comment
+            List<Resource> resources = comment.getResources();
+            if (resources == null) {
+                resources = new java.util.ArrayList<>();
+            }
+            resources.add(res);
+            comment.setResources(resources);
+            commentRepository.save(comment);
+    
+            return resourceService.toDto(res);
+        } catch (Exception e) {
+            throw new RuntimeException("Không thể tải lên tài nguyên: " + e.getMessage(), e);
         }
-        resources.add(res);
-        comment.setResources(resources);
-        commentRepository.save(comment);
-
-        return resourceService.toDto(res);
     }
 
     @Transactional
@@ -360,13 +382,18 @@ public class ForumPostService implements DtoMapping<ForumPost, ForumPostDto> {
         if (!comment.getUser().getUsername().equals(principal.getName())) {
             throw new RuntimeException("Không có quyền thực hiện thao tác này");
         }
-        // Xóa các phản hồi (con) của bình luận trước khi xóa chính nó
-        for (Comment reply : commentRepository.findByParent_Id(commentId)) {
-            deleteCommentResources(reply);
-            commentRepository.delete(reply);
+
+        try {
+            // Xóa các phản hồi (con) của bình luận trước khi xóa chính nó
+            for (Comment reply : commentRepository.findByParent_Id(commentId)) {
+                deleteCommentResources(reply);
+                commentRepository.delete(reply);
+            }
+            deleteCommentResources(comment);
+            commentRepository.delete(comment);
+        } catch (Exception e) {
+            throw new RuntimeException("Không thể xóa bình luận: " + e.getMessage(), e);
         }
-        deleteCommentResources(comment);
-        commentRepository.delete(comment);
     }
 
     private void deleteCommentResources(Comment comment) {

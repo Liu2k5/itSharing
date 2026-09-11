@@ -235,11 +235,15 @@ public class PaymentService implements DtoMapping<Payment, PaymentDto> {
                 .status(PaymentStatus.PENDING)
                 .createdAt(LocalDateTime.now())
                 .build();
-        payment = paymentRepository.save(payment);
-        log.info("PaymentService: tạo Payment #{} cho trade #{} — {} → {} ({} VND)",
-                payment.getId(), trade.getId(), payer != null ? payer.getUsername() : "?",
-                receiver.getUsername(), amount);
-        return toDto(payment);
+        try {
+            payment = paymentRepository.save(payment);
+            log.info("PaymentService: tạo Payment #{} cho trade #{} — {} → {} ({} VND)",
+                    payment.getId(), trade.getId(), payer != null ? payer.getUsername() : "?",
+                    receiver.getUsername(), amount);
+            return toDto(payment);
+        } catch (Exception e) {
+            throw new RuntimeException("Lỗi khi tạo yêu cầu thanh toán cho giao dịch #" + trade.getId() + ": " + e.getMessage(), e);
+        }
     }
 
     /**
@@ -257,10 +261,14 @@ public class PaymentService implements DtoMapping<Payment, PaymentDto> {
         }
         payment.setStatus(PaymentStatus.PAID);
         payment.setPaidAt(LocalDateTime.now());
-        paymentRepository.save(payment);
-        log.info("PaymentService: trade #{} đã được xác nhận thanh toán bởi {}",
-                tradeId, actorUsername != null ? actorUsername : "webhook");
-        return toDto(payment);
+        try {
+            paymentRepository.save(payment);
+            log.info("PaymentService: trade #{} đã được xác nhận thanh toán bởi {}",
+                    tradeId, actorUsername != null ? actorUsername : "webhook");
+            return toDto(payment);
+        } catch (Exception e) {
+            throw new RuntimeException("Lỗi khi xác nhận thanh toán cho giao dịch #" + tradeId + ": " + e.getMessage(), e);
+        }
     }
 
     /**
@@ -290,10 +298,14 @@ public class PaymentService implements DtoMapping<Payment, PaymentDto> {
         payment.setBankTransactionId(webhook.reference());
         payment.setStatus(PaymentStatus.PAID);
         payment.setPaidAt(LocalDateTime.now());
-        paymentRepository.save(payment);
-        log.info("PayOS webhook: Payment #{} của trade #{} đã PAID ({} VND)",
-                payment.getId(), payment.getTradeId(), payment.getAmount());
-        return toDto(payment);
+        try {
+            paymentRepository.save(payment);
+            log.info("PayOS webhook: Payment #{} của trade #{} đã PAID ({} VND)",
+                    payment.getId(), payment.getTradeId(), payment.getAmount());
+            return toDto(payment);
+        } catch (Exception e) {
+            throw new RuntimeException("Lỗi khi cập nhật Payment từ webhook PayOS: " + e.getMessage(), e);
+        }
     }
 
     public List<PaymentDto> findByStatus(PaymentStatus status) {

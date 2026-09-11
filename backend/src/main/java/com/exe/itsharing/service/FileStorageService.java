@@ -45,7 +45,11 @@ public class FileStorageService {
     }
 
     public void delete(String bucketName, String key) {
-        s3Client.deleteObject(builder -> builder.bucket(bucketName.toLowerCase()).key(key).build());
+        try {
+            s3Client.deleteObject(builder -> builder.bucket(bucketName.toLowerCase()).key(key).build());
+        } catch (Exception e) {
+            throw new RuntimeException("Lỗi khi xóa tệp trên S3: " + e.getMessage(), e);
+        }
     }
 
     public List<S3ObjectSummary> listObjects(String bucketName) {
