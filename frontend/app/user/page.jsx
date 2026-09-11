@@ -631,10 +631,11 @@ function BankSection({ currentUser, retryFetchUser }) {
     e.preventDefault();
     if (!bankBin) { setMessage({ type: 'error', text: 'Vui lòng chọn ngân hàng.' }); return; }
     if (!accountNumber || !accountNumber.trim()) { setMessage({ type: 'error', text: 'Vui lòng nhập số tài khoản.' }); return; }
+    if (!/^[0-9A-Za-z]{8,20}$/.test(accountNumber.trim())) { setMessage({ type: 'error', text: 'Số tài khoản phải gồm 8–20 ký tự (chỉ chữ số và chữ cái A-Z).' }); return; }
     setSaving(true);
     setMessage(null);
     try {
-      const res = await userProfileApi.updateBank({ bankBin, bankAccountNumber: accountNumber.trim() });
+      const res = await userProfileApi.updateBank({ bankBin, bankAccountNumber: accountNumber.trim().toUpperCase() });
       void res;
       // Làm mới currentUser trên toàn app (header/bell)
       if (retryFetchUser) retryFetchUser();

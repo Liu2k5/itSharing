@@ -43,6 +43,7 @@ public class TradeService implements DtoMapping<Trade, TradeDto> {
     private final SafeUtils safeUtils;
     private final ApplicationEventPublisher applicationEventPublisher;
     private final PaymentService paymentService;
+    private final BillService billService;
 
     @Override
     @Transactional
@@ -194,16 +195,46 @@ public class TradeService implements DtoMapping<Trade, TradeDto> {
         TradeBusinessStep nextStep = tradeBusinessService.getNextBusinessStep(tradePostId, trade.getId(), action, principal);
         
         validationUtils.checkNotNull(nextStep, "Thao tác không hợp lệ hoặc không được phép: " + action);
-        trade.setBusinessStep(nextStep);
 
-        // Khi chuyển sang COMPLETION: sinh mã QR yêu cầu bên trả (fromUser) chuyển khoản
-        // cho người nhận (toUser) — thay thế hoàn toàn cơ chế ký quỹ điểm ảo trước đây.
-        if (nextStep == TradeBusinessStep.COMPLETION) {
+        // Chuyển khoản chạy SONG SONG luồng nghiệp vụ: khi trade bước vào COMPLETION_PENDING
+        // (bên cung cấp đã nộp sản phẩm/bằng chứng, đang chờ duyệt lần cuối), hệ thống sinh ngay
+        // Payment PENDING kèm QR để bên trả (fromUser) chuyển khoản trực tiếp tới NH người nhận (toUser).
+        if (nextStep == TradeBusinessStep.COMPLETION_PENDING) {
             try {
                 paymentService.createForCompletedTrade(trade);
             } catch (Exception e) {
-                // Không làm chặn luồng: log cảnh báo nếu người nhận chưa có tài khoản ngân hàng
-                log.warn("updateTradeBusinessStep: chưa tạo được Payment cho trade #{}: {}", tradeId, e.getMessage());
+                // Không chặn luồng: log cảnh báo nếu người nhận chưa có tài khoản ngân hàng
+                log.warn("updateTradeBusinessStep: chưa tạo được Payment song song cho trade #{}: {}", tradeId, e.getMessage());
+            }
+        }
+
+        // GATE: chỉ cho phép chuyển sang COMPLETION khi việc chuyển khoản đã nhận được phản hồi
+        // thành công từ BÊN NHẬN (Payment PAID). Trade có giá tiền mà chưa PAID sẽ bị chặn.
+        if (nextStep == TradeBusinessStep.COMPLETION) {
+            boolean needPayment = trade.getPrice() != null && trade.getPrice() > 0;
+            // Nếu trade đang ở COMPLETION_PENDING từ dữ liệu cũ mà chưa có Payment, tạo bổ sung
+            if (needPayment && !paymentService.existsForTrade(trade.getId())) {
+                try {
+                    paymentService.createForCompletedTrade(trade);
+                } catch (Exception e) {
+                    log.warn("updateTradeBusinessStep: chưa tạo được Payment bổ sung cho trade #{}: {}", tradeId, e.getMessage());
+                }
+            }
+            boolean paid = !needPayment || paymentService.isPaid(trade.getId());
+            if (!paid) {
+                throw new IllegalArgumentException(
+                        "Chưa thể hoàn tất giao dịch: bên nhận tiền chưa xác nhận đã nhận chuyển khoản (Payment chưa PAID).");
+            }
+        }
+
+        trade.setBusinessStep(nextStep);
+
+        // Khi hoàn tất (COMPLETION): tạo hóa đơn (Bill) thật, kèm bản sao NH + số TK người nhận.
+        if (nextStep == TradeBusinessStep.COMPLETION) {
+            try {
+                billService.createForCompletedTrade(trade);
+            } catch (Exception e) {
+                log.warn("updateTradeBusinessStep: chưa tạo được Bill cho trade #{}: {}", tradeId, e.getMessage());
             }
         }
 
@@ -231,6 +262,34 @@ public class TradeService implements DtoMapping<Trade, TradeDto> {
             // chủ bài đăng duyệt đơn: Kiểm tra xem còn lượt ứng tuyển hay không
             if (tradePost.getClosed() || !validationUtils.hasMoreInteractions(tradePostId)) {
                 actions.remove(TradeBusinessAction.APPROVE_APPLICATION);
+            }
+        }
+
+        // GATE thanh toán song song: nếu trade đang ở COMPLETION_PENDING và việc chuyển khoản
+        // chưa được bên nhận xác nhận (chưa PAID), ta KHÔNG cho phép hành động nào dẫn tới
+        // COMPLETION (như duyệt bằng chứng/task cuối cùng). Điều này khiến nút hoàn tất chỉ
+        // xuất hiện sau khi Payment đã PAID.
+        if (tradeId != null) {
+            Trade trade = tradeRepository.findById(tradeId).orElse(null);
+            if (trade != null && trade.getBusinessStep() == TradeBusinessStep.COMPLETION_PENDING) {
+                boolean needPayment = trade.getPrice() != null && trade.getPrice() > 0;
+                // Đảm bảo Payment (QR) đã tồn tại ở COMPLETION_PENDING — nếu chưa có (dữ liệu cũ)
+                // thì tạo bổ sung để bên trả có thể chuyển khoản song song.
+                if (needPayment && !paymentService.existsForTrade(trade.getId())) {
+                    try {
+                        paymentService.createForCompletedTrade(trade);
+                    } catch (Exception e) {
+                        log.warn("getPermittedActions: chưa tạo được Payment bổ sung cho trade #{}: {}", tradeId, e.getMessage());
+                    }
+                }
+                if (needPayment && !paymentService.isPaid(tradeId)) {
+                    actions.removeIf(action -> {
+                        TradeBusinessStep step = tradeBusinessService.nextStepIfPresent(
+                                tradePost.getPostType(), tradePost.getType(),
+                                trade.getBusinessStep(), action);
+                        return step == TradeBusinessStep.COMPLETION;
+                    });
+                }
             }
         }
         return actions;

@@ -20,10 +20,8 @@ import org.springframework.web.multipart.MultipartFile;
 import com.exe.itsharing.config.Urls;
 import com.exe.itsharing.dto.resource.ResourceDto;
 import com.exe.itsharing.entity.resource.Resource;
-import com.exe.itsharing.enums.StorageBucket;
 import com.exe.itsharing.service.FileStorageService;
 import com.exe.itsharing.service.resource.ResourceService;
-import com.exe.itsharing.util.ValidationUtils;
 
 import lombok.RequiredArgsConstructor;
 import software.amazon.awssdk.core.ResponseInputStream;
@@ -35,7 +33,6 @@ import software.amazon.awssdk.services.s3.model.GetObjectResponse;
 public class ResourceController {
     private final ResourceService resourceService;
     private final FileStorageService fileStorageService;
-    private final ValidationUtils validationUtils;
 
     @GetMapping
     public List<ResourceDto> getAll() {
@@ -47,8 +44,7 @@ public class ResourceController {
     /** GET /api/resource/my — Các tài nguyên do chính người dùng tải lên (trang "nội dung của tôi"). */
     @GetMapping("/my")
     public List<ResourceDto> getMine(Principal principal) {
-        validationUtils.checkPrincipal(principal);
-        return resourceService.findMine(principal.getName());
+        return resourceService.findMine(principal);
     }
 
     @GetMapping("/{id}")
@@ -61,21 +57,7 @@ public class ResourceController {
             @PathVariable String bucketString,
             @RequestParam("file") MultipartFile file,
             Principal principal) throws IOException {
-        validationUtils.checkPrincipal(principal);
-        validationUtils.checkNotNull(file, "Tệp không được để trống");
-        if (file.isEmpty()) {
-            throw new IllegalArgumentException("Tệp không được rỗng");
-        }
-
-        StorageBucket bucket = StorageBucket.valueOf(bucketString);
-        Resource res = resourceService.upload(
-                file.getOriginalFilename(),
-                file.getContentType(),
-                file.getSize(),
-                bucket,
-                principal.getName(),
-                file.getInputStream());
-        return resourceService.toDto(res);
+        return resourceService.toDto(resourceService.upload(file, bucketString, principal));
     }
 
     @GetMapping("/{id}/download")
@@ -101,16 +83,6 @@ public class ResourceController {
 
     @DeleteMapping("/{id}")
     public void delete(@PathVariable Long id, Principal principal) {
-        validationUtils.checkPrincipal(principal);
-        Resource resource = resourceService.findById(id);
-        if (resource == null) {
-            return;
-        }
-        boolean isOwner = resource.getOwnerUsername() != null
-                && resource.getOwnerUsername().equals(principal.getName());
-        if (!isOwner && !validationUtils.isAdminOrModerator(principal.getName())) {
-            throw new IllegalArgumentException("Bạn chỉ có thể xóa tài nguyên do chính mình tải lên");
-        }
-        resourceService.delete(id);
+        resourceService.delete(principal, id);
     }
 }

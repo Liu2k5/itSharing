@@ -15,10 +15,8 @@ import org.springframework.web.bind.annotation.RestController;
 import com.exe.itsharing.config.Urls;
 import com.exe.itsharing.dto.project.ProjectDto;
 import com.exe.itsharing.dto.project.ProjectTaskDto;
-import com.exe.itsharing.entity.project.Project;
 import com.exe.itsharing.service.project.ProjectService;
 import com.exe.itsharing.service.project.ProjectTaskService;
-import com.exe.itsharing.util.ValidationUtils;
 
 import lombok.RequiredArgsConstructor;
 
@@ -28,7 +26,6 @@ import lombok.RequiredArgsConstructor;
 public class ProjectController {
     private final ProjectService projectService;
     private final ProjectTaskService projectTaskService;
-    private final ValidationUtils validationUtils;
 
     @GetMapping
     public List<ProjectDto> getProjects(Principal principal) {
@@ -39,9 +36,7 @@ public class ProjectController {
 
     @GetMapping("/{id}")
     public ProjectDto getProject(@PathVariable Long id, Principal principal) {
-        Project project = validationUtils.checkNotNull(projectService.findById(id), "Không tìm thấy dự án: " + id);
-        validationUtils.checkProjectMember(project, principal, "Bạn không phải thành viên của dự án này");
-        return projectService.toDto(project);
+        return projectService.toDto(projectService.getProjectForMember(id, principal));
     }
 
     @PostMapping
@@ -62,16 +57,13 @@ public class ProjectController {
     /** GET /api/project/{id}/tasks — Danh sách công việc (ProjectTask) của dự án */
     @GetMapping("/{id}/tasks")
     public List<ProjectTaskDto> getProjectTasks(@PathVariable Long id, Principal principal) {
-        validationUtils.checkPrincipal(principal);
-        validationUtils.checkProjectMember(projectService.findById(id), principal, "Bạn không phải thành viên của dự án này");
-        return projectTaskService.findDtosByProjectId(id);
+        return projectTaskService.findDtosByProjectId(id, principal);
     }
 
     /** GET /api/project/{id}/members — Danh sách thành viên */
     @GetMapping("/{id}/members")
     public List<String> getMembers(@PathVariable Long id, Principal principal) {
-        validationUtils.checkProjectMember(projectService.findById(id), principal, "Bạn không phải thành viên của dự án này");
-        return projectService.getMembers(id);
+        return projectService.getMembers(id, principal);
     }
 
     /** POST /api/project/{id}/members — Thêm thành viên */

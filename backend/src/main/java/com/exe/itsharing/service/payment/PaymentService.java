@@ -1,5 +1,6 @@
 package com.exe.itsharing.service.payment;
 
+import java.security.Principal;
 import java.time.LocalDateTime;
 import java.util.List;
 
@@ -14,6 +15,7 @@ import com.exe.itsharing.enums.PaymentStatus;
 import com.exe.itsharing.interfaces.DtoMapping;
 import com.exe.itsharing.repository.payment.PaymentRepository;
 import com.exe.itsharing.service.bank.BankService;
+import com.exe.itsharing.util.ValidationUtils;
 
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
@@ -34,6 +36,7 @@ public class PaymentService implements DtoMapping<Payment, PaymentDto> {
     private final PaymentRepository paymentRepository;
     private final BankService bankService;
     private final VietQrService vietQrService;
+    private final ValidationUtils validationUtils;
 
     @Override
     @Transactional
@@ -98,8 +101,75 @@ public class PaymentService implements DtoMapping<Payment, PaymentDto> {
         return tradeId == null ? null : paymentRepository.findByTradeId(tradeId).orElse(null);
     }
 
+    /** True nếu trade đã có Payment và đang ở trạng thái PAID (bên nhận xác nhận đã nhận tiền). */
+    public boolean isPaid(Long tradeId) {
+        Payment payment = findByTradeId(tradeId);
+        return payment != null && payment.getStatus() == PaymentStatus.PAID;
+    }
+
+    /** True nếu trade đã có Payment (dù PENDING hay PAID) — dùng để biết QR đã sinh chưa. */
+    public boolean existsForTrade(Long tradeId) {
+        return findByTradeId(tradeId) != null;
+    }
+
     public PaymentDto findDtoByTradeId(Long tradeId) {
         return toDto(findByTradeId(tradeId));
+    }
+
+    // ─── Truy vấn/xác nhận thanh toán: kiểm tra quyền + tham số tại service ───
+
+    /**
+     * Payment (kèm QR) của một giao dịch. Chỉ người trả, người nhận hoặc admin/moderator
+     * được xem. Trả về null nếu giao dịch chưa có Payment.
+     */
+    public PaymentDto findDtoByTradeId(Long tradeId, Principal principal) {
+        validationUtils.checkPrincipal(principal);
+        Payment payment = findByTradeId(tradeId);
+        if (payment == null) {
+            return null;
+        }
+        boolean involved = principal.getName().equals(payment.getFromUsername())
+                || principal.getName().equals(payment.getToUsername());
+        if (!involved && !validationUtils.isAdminOrModerator(principal.getName())) {
+            throw new IllegalArgumentException("Bạn không có quyền xem thông tin thanh toán của giao dịch này");
+        }
+        return toDto(payment);
+    }
+
+    /**
+     * Xác nhận "đã nhận tiền": chỉ NGƯỜI NHẬN tiền hoặc admin/moderator được phép.
+     * Đây là phản hồi thành công từ bên nhận để trade được chuyển sang COMPLETION.
+     */
+    public PaymentDto confirmPaid(Long tradeId, Principal principal) {
+        validationUtils.checkPrincipal(principal);
+        Payment payment = findByTradeId(tradeId);
+        if (payment == null) {
+            throw new IllegalArgumentException("Chưa có yêu cầu thanh toán cho giao dịch này.");
+        }
+        boolean isReceiver = principal.getName().equals(payment.getToUsername());
+        if (!isReceiver && !validationUtils.isAdminOrModerator(principal.getName())) {
+            throw new IllegalArgumentException("Chỉ người nhận tiền mới được xác nhận đã nhận chuyển khoản.");
+        }
+        return markPaid(tradeId, principal.getName());
+    }
+
+    /** Các khoản mình đang phải trả. */
+    public List<PaymentDto> findMine(Principal principal) {
+        validationUtils.checkPrincipal(principal);
+        return findMine(principal.getName());
+    }
+
+    /** Các khoản mình được nhận. */
+    public List<PaymentDto> findReceived(Principal principal) {
+        validationUtils.checkPrincipal(principal);
+        return findReceived(principal.getName());
+    }
+
+    /** Danh sách Payment đang chờ thanh toán (chỉ admin/moderator). */
+    public List<PaymentDto> findPendingForAdmin(Principal principal) {
+        validationUtils.checkAdminOrModerator(principal,
+                "Bạn không có quyền xem danh sách thanh toán chờ xử lý");
+        return findByStatus(PaymentStatus.PENDING);
     }
 
     public List<PaymentDto> findMine(String username) {

@@ -32,19 +32,16 @@ public final class ValidationUtils {
     /** Kiểm tra entity không null */
     public <T> T checkNotNull(T entity, String message) {
         if (entity == null) {
-            throw new RuntimeException(message);
+            throw new IllegalArgumentException(message);
         }
         return entity;
     }
 
     public Principal checkPrincipal(Principal principal, String message) {
         if (principal == null) {
-            throw new RuntimeException(message);
+            throw new IllegalArgumentException(message);
         }
-        User user = userRepository.findById(principal.getName()).orElse(null);
-        if (user == null) {
-            throw new RuntimeException("User not found: " + principal.getName());
-        }
+        checkExists(principal.getName(), userRepository, "Không tìm thấy người dùng: " + principal.getName());
         return principal;
     }
 
@@ -55,18 +52,18 @@ public final class ValidationUtils {
     /** Kiểm tra entity tồn tại qua repository */
     public <T, ID> T checkExists(ID id, JpaRepository<T, ID> repository, String message) {
         if (id == null) {
-            throw new RuntimeException(message);
+            throw new IllegalArgumentException(message);
         }
-        return repository.findById(id).orElseThrow(() -> new RuntimeException(message));
+        return repository.findById(id).orElseThrow(() -> new IllegalArgumentException(message));
     }
 
     /** Kiểm tra entity không trùng khi tạo mới */
     public <T, ID> void checkNotDuplicate(ID id, JpaRepository<T, ID> repository, String message) {
         if (id == null) {
-            throw new RuntimeException(message);
+            throw new IllegalArgumentException(message);
         }
         if (repository.existsById(id)) {
-            throw new RuntimeException(message);
+            throw new IllegalArgumentException(message);
         }
     }
 
@@ -83,7 +80,7 @@ public final class ValidationUtils {
         checkNotNull(tradePost, "TradePost not found");
         checkPrincipal(principal);
         if (!isTradePostOwner(tradePost, principal)) {
-            throw new RuntimeException(message);
+            throw new IllegalArgumentException(message);
         }
     }
 
@@ -91,9 +88,9 @@ public final class ValidationUtils {
         checkNotNull(project, "Project not found");
         checkPrincipal(principal);
         ProjectMember projectMember = projectMemberRepository.findByProject_IdAndUser_Username(project.getId(), principal.getName())
-                .orElseThrow(() -> new RuntimeException(message));
+                .orElseThrow(() -> new IllegalArgumentException(message));
         if (!Boolean.TRUE.equals(projectMember.getIsOwner())) {
-            throw new RuntimeException(message);
+            throw new IllegalArgumentException(message);
         }
     }
 
@@ -101,7 +98,7 @@ public final class ValidationUtils {
         checkNotNull(project, "Project not found");
         checkPrincipal(principal);
         projectMemberRepository.findByProject_IdAndUser_Username(project.getId(), principal.getName())
-                .orElseThrow(() -> new RuntimeException(message));
+                .orElseThrow(() -> new IllegalArgumentException(message));
     }
 
     public boolean isAdminOrModerator(String username) {
@@ -110,20 +107,30 @@ public final class ValidationUtils {
         return user.getRole().contains(Role.ADMIN) || user.getRole().contains(Role.MODERATOR);
     }
 
+    /**
+     * Kiểm tra người dùng đã đăng nhập VÀ có vai trò ADMIN/MODERATOR.
+     * Ném IllegalArgumentException với message nếu không thoả — dùng tại tầng service.
+     */
+    public void checkAdminOrModerator(Principal principal, String message) {
+        checkPrincipal(principal);
+        if (!isAdminOrModerator(principal.getName())) {
+            throw new IllegalArgumentException(message);
+        }
+    }
+
     public boolean hasMoreInteractions(Long tradePostId) {
-        checkNotNull(tradePostId, "TradePost ID must not be null");
-        TradePost tradePost = tradePostRepository.findById(tradePostId).orElseThrow(() -> new RuntimeException("TradePost not found: " + tradePostId));
-        checkNotNull(tradePost, "TradePost not found");
+        checkNotNull(tradePostId, "TradePost ID không được null");
+        TradePost tradePost = checkExists(tradePostId, tradePostRepository, "Không tìm thấy TradePost: " + tradePostId);
         if (tradePost.getApplicationLimit() == null || tradePost.getApplicationLimit() < 0) {
-            throw new RuntimeException("TradePost application limit is invalid");
+            throw new IllegalArgumentException("Giới hạn nộp ứng tuyển của TradePost không hợp lệ");
         }
         return countValidTrades(tradePostId) < tradePost.getApplicationLimit();
     }
 
     public int countValidTrades(Long tradePostId) {
-        checkNotNull(tradePostId, "TradePost ID must not be null");
-        TradePost tradePost = tradePostRepository.findById(tradePostId).orElseThrow(() -> new RuntimeException("TradePost not found: " + tradePostId));
-        checkNotNull(tradePost, "TradePost not found");
+        checkNotNull(tradePostId, "TradePost ID không được null");
+        TradePost tradePost = checkExists(tradePostId, tradePostRepository, "Không tìm thấy TradePost: " + tradePostId);
+        checkNotNull(tradePost, "TradePost không tồn tại");
         List<Trade> validTrades = tradeRepository.findByTradePost_Id(tradePostId).stream()
                 .filter(trade -> trade.getBusinessStep() != null && trade.getBusinessStep().compareTo(TradeBusinessStep.APPLICATION_PENDING) > 0 )
                 .toList();
@@ -132,13 +139,30 @@ public final class ValidationUtils {
 
     public void checkUrl(String website, String errorMessage) {
         if (website == null || !website.matches("^(https?://)?([\\da-z\\.-]+)\\.([a-z\\.]{2,6})([\\w \\.-]*)*[/]?.*$")) {
-            throw new RuntimeException(errorMessage);
+            throw new IllegalArgumentException(errorMessage);
         }
     }
 
     public void checkPositive(Number value, String message) {
         if (value == null || value.doubleValue() <= 0) {
-            throw new RuntimeException(message);
+            throw new IllegalArgumentException(message);
+        }
+    }
+
+    public void checkStringNotEmpty(String value, String message) {
+        if (value == null || value.trim().isEmpty()) {
+            throw new IllegalArgumentException(message);
+        }
+    }
+
+    public void checkStringInRange(String value, Integer minLength, Integer maxLength, String message) {
+        Integer min = minLength != null ? minLength : 0;
+        Integer max = maxLength != null ? maxLength : Integer.MAX_VALUE;
+        if (min > max) {
+            throw new IllegalArgumentException("Chiều dài tối thiểu không thể lớn hơn chiều dài tối đa");
+        }
+        if (value == null || value.length() < min || value.length() > max) {
+            throw new IllegalArgumentException(message);
         }
     }
 }

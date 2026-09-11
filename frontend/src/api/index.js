@@ -26,4 +26,5 @@ export { default as projectsApi } from './projects';
 export { default as projectTasksApi } from './projectTasks';
 export { default as resourcesApi } from './resources';
 export { default as banksApi } from './banks';
+export { default as paymentApi } from './payment';
 export { default as apiClient } from './client';

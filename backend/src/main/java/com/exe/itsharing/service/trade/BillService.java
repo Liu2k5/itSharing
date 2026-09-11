@@ -39,6 +39,8 @@ public class BillService implements DtoMapping<Bill, BillDto> {
                 .id(entity.getId())
                 .tradePostTitle(entity.getTradePostTitle())
                 .amount(entity.getAmount())
+                .bankBin(entity.getBankBin())
+                .bankAccountNumber(entity.getBankAccountNumber())
                 .createdAt(entity.getCreatedAt())
                 .build();
     }
@@ -52,6 +54,8 @@ public class BillService implements DtoMapping<Bill, BillDto> {
                 .id(dto.getId())
                 .tradePostTitle(dto.getTradePostTitle())
                 .amount(dto.getAmount())
+                .bankBin(dto.getBankBin())
+                .bankAccountNumber(dto.getBankAccountNumber())
                 .createdAt(dto.getCreatedAt())
                 .build();
     }
@@ -113,10 +117,13 @@ public class BillService implements DtoMapping<Bill, BillDto> {
                 tradeRepository.save(trade);
             }
 
+            // Bản sao NH + số TK của NGƯỜI NHẬN thanh toán (to) tại thời điểm tạo hóa đơn
             Bill bill = billRepository.save(Bill.builder()
                     .trade(trade)
                     .tradePostTitle(post.getTitle())
                     .amount(trade.getPrice())
+                    .bankBin(to.getBankBin())
+                    .bankAccountNumber(to.getBankAccountNumber())
                     .createdAt(LocalDateTime.now().minusDays(3L - i))
                     .build());
 
@@ -125,4 +132,31 @@ public class BillService implements DtoMapping<Bill, BillDto> {
         }
     }
 
+    /**
+     * Tạo hóa đơn (Bill) thật cho một giao dịch đạt COMPLETION (nếu chưa có).
+     * Bill lưu bản sao NH + số TK của người nhận (trade.toUser) tại thời điểm tạo,
+     * để hóa đơn giữ thông tin thanh toán ngay cả khi user đổi NH sau này.
+     */
+    @Transactional
+    public BillDto createForCompletedTrade(Trade trade) {
+        if (trade == null) {
+            return null;
+        }
+        if (billRepository.existsById(trade.getId())) {
+            return toDto(billRepository.findById(trade.getId()).orElse(null));
+        }
+        TradePost post = trade.getTradePost();
+        User receiver = trade.getToUser();
+        Bill bill = billRepository.save(Bill.builder()
+                .trade(trade)
+                .tradePostTitle(post != null ? post.getTitle() : null)
+                .amount(trade.getPrice())
+                .bankBin(receiver != null ? receiver.getBankBin() : null)
+                .bankAccountNumber(receiver != null ? receiver.getBankAccountNumber() : null)
+                .createdAt(LocalDateTime.now())
+                .build());
+        log.info("BillService.createForCompletedTrade: tạo hóa đơn #{} cho trade #{} ({} đ)",
+                bill.getId(), trade.getId(), trade.getPrice());
+        return toDto(bill);
+    }
 }

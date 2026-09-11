@@ -1,5 +1,6 @@
 package com.exe.itsharing.service.user;
 
+import java.security.Principal;
 import java.util.List;
 
 import org.springframework.stereotype.Service;
@@ -10,6 +11,7 @@ import com.exe.itsharing.enums.entity.Permission;
 import com.exe.itsharing.enums.entity.Role;
 import com.exe.itsharing.interfaces.DtoMapping;
 import com.exe.itsharing.repository.user.RolePermissionRepository;
+import com.exe.itsharing.util.ValidationUtils;
 
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
@@ -18,6 +20,7 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 public class RolePermissionService implements DtoMapping<RolePermission, RolePermissionDto> {
     private final RolePermissionRepository rolePermissionRepository;
+    private final ValidationUtils validationUtils;
 
     @Override
     @Transactional
@@ -137,6 +140,46 @@ public class RolePermissionService implements DtoMapping<RolePermission, RolePer
         if (rolePermission != null) {
             rolePermissionRepository.delete(rolePermission);
         }
+    }
+
+    // ─── Thao tác quản trị phân quyền: kiểm tra tham số + vai trò tại service ───
+
+    private static final String PERMISSION_FORBIDDEN = "Bạn không có quyền quản lý phân quyền";
+
+    /** Chuyển chuỗi role từ URL thành enum, báo lỗi rõ ràng nếu không hợp lệ. */
+    public Role parseRole(String role) {
+        if (role == null || role.isBlank()) {
+            throw new IllegalArgumentException("Vai trò không được để trống");
+        }
+        try {
+            return Role.valueOf(role.trim().toUpperCase());
+        } catch (IllegalArgumentException e) {
+            throw new IllegalArgumentException("Vai trò không hợp lệ: " + role);
+        }
+    }
+
+    /** Chuyển chuỗi permission từ URL thành enum, báo lỗi rõ ràng nếu không hợp lệ. */
+    public Permission parsePermission(String permission) {
+        if (permission == null || permission.isBlank()) {
+            throw new IllegalArgumentException("Quyền không được để trống");
+        }
+        try {
+            return Permission.valueOf(permission.trim().toUpperCase());
+        } catch (IllegalArgumentException e) {
+            throw new IllegalArgumentException("Quyền không hợp lệ: " + permission);
+        }
+    }
+
+    @Transactional
+    public RolePermission add(Principal principal, String role, String permission) {
+        validationUtils.checkAdminOrModerator(principal, PERMISSION_FORBIDDEN);
+        return add(parseRole(role), parsePermission(permission));
+    }
+
+    @Transactional
+    public void remove(Principal principal, String role, String permission) {
+        validationUtils.checkAdminOrModerator(principal, PERMISSION_FORBIDDEN);
+        remove(parseRole(role), parsePermission(permission));
     }
 
 }

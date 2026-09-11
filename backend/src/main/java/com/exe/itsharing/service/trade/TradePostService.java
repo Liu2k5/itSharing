@@ -83,6 +83,8 @@ public class TradePostService implements DtoMapping<TradePost, TradePostDto> {
     private final ApplicationEventPublisher applicationEventPublisher;
     private final com.exe.itsharing.service.payment.PaymentService paymentService;
     private final NotificationService notificationService;
+    private final BillService billService;
+    private final com.exe.itsharing.service.message.ConversationService conversationService;
 
     @Override
     @Transactional
@@ -590,6 +592,41 @@ public class TradePostService implements DtoMapping<TradePost, TradePostDto> {
                 .toList();
     }
 
+    /**
+     * Các bài đăng của chính user theo MÃ loại giao dịch (chuỗi từ URL, ví dụ "survey").
+     * Việc chuyển đổi và kiểm tra tham số được thực hiện tại service.
+     */
+    @Transactional
+    public List<TradePostDto> findMineByType(String typeCode, Principal principal) {
+        validationUtils.checkPrincipal(principal);
+        validationUtils.checkStringNotEmpty(typeCode, "Loại giao dịch không được để trống");
+        TradeType type;
+        try {
+            type = TradeType.valueOf(typeCode.trim().toUpperCase());
+        } catch (IllegalArgumentException e) {
+            throw new IllegalArgumentException("Loại giao dịch không hợp lệ: " + typeCode);
+        }
+        return findMineByType(type, principal);
+    }
+
+    /**
+     * Tạo cuộc trò chuyện giữa người dùng hiện tại và chủ bài đăng, sau đó liên kết vào bài đăng.
+     * Toàn bộ việc kiểm tra tham số + nghiệp vụ được thực hiện tại service.
+     */
+    @Transactional
+    public Conversation createAndConnectConversation(Long tradePostId, String conversationName, Principal principal) {
+        validationUtils.checkPrincipal(principal);
+        validationUtils.checkStringNotEmpty(conversationName, "Tên cuộc trò chuyện không được để trống");
+        TradePost post = validationUtils.checkNotNull(findById(tradePostId),
+                "Không tìm thấy bài đăng: " + tradePostId);
+        User currentUser = userService.findRequired(principal.getName());
+        User postOwner = validationUtils.checkNotNull(post.getUser(), "Bài đăng không có người đăng");
+
+        Conversation conversation = conversationService.create(conversationName, List.of(postOwner), currentUser);
+        connectConversation(tradePostId, conversation.getId(), principal);
+        return conversation;
+    }
+
     /** Moderator duyệt bài đăng → hiển thị công khai. */
     @Transactional
     public TradePostDto approve(Long id, Principal principal) {
@@ -808,51 +845,30 @@ public class TradePostService implements DtoMapping<TradePost, TradePostDto> {
 
         String postUser = tradePost.getUser().getUsername();
         String principalUsername = principal.getName();
-        TradePostType postType = tradePost.getPostType();
-        String fromUsername = postType == TradePostType.REQUEST ? postUser : principalUsername;
-        String toUsername = postType == TradePostType.REQUEST ? principalUsername : postUser;
-            
-        if (!fromUsername.equals(principal.getName()) &&
-            !toUsername.equals(principal.getName()) &&
-            !validationUtils.isAdminOrModerator(principal.getName())
-        ) {
-            throw new RuntimeException("Người dùng không có quyền tải tệp đính kèm của bài đăng #" + tradePostId);
-        }
-        
-        try {
-            // chu bai viet va nguoi quan li / quan tri vien khong can kiem tra
-            if (!(fromUsername.equals(toUsername) || validationUtils.isAdminOrModerator(principal.getName()))) {
-                Trade trade = tradeRepository.findByTradePost_IdAndFromUser_UsernameAndToUser_Username(tradePostId, fromUsername, toUsername)
-                    .orElse(null);
-                // neu trade chua co -> tao moi trade (kèm ký quỹ cho OFFER)
-                if (trade == null) {
-                    if (!validationUtils.hasMoreInteractions(tradePostId)) {
-                        throw new RuntimeException("Bài đăng #" + tradePostId + " đã đạt giới hạn tương tác (" + tradePost.getApplicationLimit() + "), không thể tải tệp.");
-                    }
 
-                    trade = tradeService.createIfYetAndReturn(tradePostId, principal);
-                    tradePostRepository.save(tradePost);
-    
-                    if (trade.getBusinessStep() != TradeBusinessStep.COMPLETION) {
-                        trade.setBusinessStep(TradeBusinessStep.COMPLETION);
-                        // Không còn ký quỹ điểm ảo: tạo Payment kèm QR yêu cầu bên trả
-                        // chuyển khoản trực tiếp cho tài khoản ngân hàng của người nhận.
-                        try {
-                            paymentService.createForCompletedTrade(trade);
-                        } catch (Exception e) {
-                            log.warn("downloadAttachment: chưa tạo được Payment cho trade #{}: {}", trade.getId(), e.getMessage());
-                        }
-                        tradeRepository.save(trade);
-                    }
-                }
-
-            }
-
+        boolean isOwnerOrAdmin = postUser.equals(principalUsername)
+                || validationUtils.isAdminOrModerator(principalUsername);
+        if (isOwnerOrAdmin) {
+            // Chủ bài đăng / admin / moderator được tải trực tiếp (xem lại file của chính mình).
             return tradePost.getResource();
-            
-        } catch (Exception e) {
-            throw new RuntimeException("Lỗi khi tải tệp đính kèm của bài đăng #" + tradePostId + ": " + e.getMessage(), e);
         }
+
+        // Kể từ phiên bản "file = bằng chứng": giao dịch RESOURCE OFFER không còn được
+        // auto-complete khi bấm tải xuống nữa. Thay vào đó bên mua phải vào luồng
+        // ứng tuyển → duyệt → nộp bằng chứng → thanh toán → hoàn tất (COMPLETION + PAID)
+        // rồi mới được nhận file. Bên mua chỉ được tải tệp gốc nếu giao dịch đã COMPLETION
+        // (và đã PAID) — file giao thực tế thường được bên bán gửi qua bằng chứng.
+        Trade trade = tradeRepository.findByTradePost_IdAndFromUser_UsernameAndToUser_Username(
+                        tradePostId, principalUsername, postUser)
+                .orElse(null);
+        if (trade == null || trade.getBusinessStep() != TradeBusinessStep.COMPLETION
+                || !paymentService.isPaid(trade.getId())) {
+            throw new IllegalStateException(
+                    "Tài nguyên này được giao dịch qua luồng: bên mua gửi đơn ứng tuyển → chủ bài duyệt → "
+                    + "bên bán nộp tệp (bằng chứng) → bên mua thanh toán & xác nhận. Chỉ sau khi giao dịch "
+                    + "hoàn tất (COMPLETION + đã xác nhận nhận tiền) bạn mới tải được tệp của bài đăng này.");
+        }
+        return tradePost.getResource();
     }
 
     @Transactional

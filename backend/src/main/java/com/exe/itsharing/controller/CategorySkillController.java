@@ -17,7 +17,6 @@ import com.exe.itsharing.dto.skill.CategoryDto;
 import com.exe.itsharing.dto.skill.SkillDto;
 import com.exe.itsharing.service.skill.CategoryService;
 import com.exe.itsharing.service.skill.SkillService;
-import com.exe.itsharing.util.ValidationUtils;
 
 import lombok.RequiredArgsConstructor;
 
@@ -27,14 +26,6 @@ import lombok.RequiredArgsConstructor;
 public class CategorySkillController {
     private final CategoryService categoryService;
     private final SkillService skillService;
-    private final ValidationUtils validationUtils;
-
-    private void checkAdministrator(Principal principal) {
-        validationUtils.checkPrincipal(principal);
-        if (!validationUtils.isAdminOrModerator(principal.getName())) {
-            throw new IllegalArgumentException("Bạn không có quyền quản lý danh mục và kỹ năng");
-        }
-    }
 
     // ─── Category CRUD ─────────────────────────────
 
@@ -50,20 +41,17 @@ public class CategorySkillController {
 
     @PostMapping("/category")
     public CategoryDto createCategory(@RequestBody CategoryDto dto, Principal principal) {
-        checkAdministrator(principal);
-        return categoryService.toDto(categoryService.create(dto));
+        return categoryService.toDto(categoryService.create(principal, dto));
     }
 
     @PutMapping("/category/{id}")
     public CategoryDto updateCategory(@PathVariable Long id, @RequestBody CategoryDto dto, Principal principal) {
-        checkAdministrator(principal);
-        return categoryService.toDto(categoryService.update(id, dto));
+        return categoryService.toDto(categoryService.update(principal, id, dto));
     }
 
     @DeleteMapping("/category/{id}")
     public void deleteCategory(@PathVariable Long id, Principal principal) {
-        checkAdministrator(principal);
-        categoryService.delete(id);
+        categoryService.delete(principal, id);
     }
 
     // ─── Skill CRUD ────────────────────────────────
@@ -80,19 +68,16 @@ public class CategorySkillController {
 
     @PostMapping("/skill")
     public SkillDto createSkill(@RequestBody SkillDto dto, Principal principal) {
-        checkAdministrator(principal);
-        return skillService.toDto(skillService.create(dto));
+        return skillService.toDto(skillService.create(principal, dto));
     }
 
     @PutMapping("/skill/{id}")
     public SkillDto updateSkill(@PathVariable Long id, @RequestBody SkillDto dto, Principal principal) {
-        checkAdministrator(principal);
-        return skillService.toDto(skillService.update(id, dto));
+        return skillService.toDto(skillService.update(principal, id, dto));
     }
 
     @DeleteMapping("/skill/{id}")
     public void deleteSkill(@PathVariable Long id, Principal principal) {
-        checkAdministrator(principal);
-        skillService.delete(id);
+        skillService.delete(principal, id);
     }
 }

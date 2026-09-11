@@ -1,5 +1,6 @@
 package com.exe.itsharing.service.skill;
 
+import java.security.Principal;
 import java.util.List;
 
 import org.springframework.stereotype.Service;
@@ -188,6 +189,38 @@ public class UserSkillService implements DtoMapping<UserSkill, UserSkillDto> {
             throw new RuntimeException("Không tìm thấy kỹ năng của người dùng");
         }
         userSkillRepository.deleteById(id);
+    }
+
+    // ─── Các thao tác trên kỹ năng của chính người dùng đang đăng nhập ───
+    // Kiểm tra Principal được thực hiện tại service, controller không cần kiểm tra.
+
+    /** Lấy danh sách kỹ năng của chính người dùng đang đăng nhập. */
+    public List<UserSkill> findByUsername(Principal principal) {
+        validationUtils.checkPrincipal(principal);
+        return findByUsername(principal.getName());
+    }
+
+    /** Thêm kỹ năng cho chính người dùng đang đăng nhập. */
+    @Transactional
+    public UserSkill add(Principal principal, UserSkillDto dto) {
+        validationUtils.checkPrincipal(principal);
+        dto.setUsername(principal.getName());
+        return add(dto);
+    }
+
+    /** Cập nhật kỹ năng của chính người dùng đang đăng nhập. */
+    @Transactional
+    public UserSkill update(Principal principal, UserSkillDto dto) {
+        validationUtils.checkPrincipal(principal);
+        dto.setUsername(principal.getName());
+        return update(dto);
+    }
+
+    /** Xóa kỹ năng của chính người dùng đang đăng nhập. */
+    @Transactional
+    public void delete(Principal principal, Long skillId) {
+        validationUtils.checkPrincipal(principal);
+        delete(principal.getName(), skillId);
     }
 
 }

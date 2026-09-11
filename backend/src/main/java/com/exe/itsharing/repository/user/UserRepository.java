@@ -17,4 +17,6 @@ public interface UserRepository extends JpaRepository<User, String> {
 
     /** Người dùng có banner là tài nguyên (để set null khi xóa resource). */
     List<User> findByBanner_Id(Long resourceId);
+
+    boolean existsByEmail(String email);
 }

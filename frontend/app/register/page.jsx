@@ -1,8 +1,9 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import authApi from '@/src/api/auth';
+import banksApi from '@/src/api/banks';
 import Link from 'next/link';
 
 export default function RegisterPage() {
@@ -12,9 +13,20 @@ export default function RegisterPage() {
   const [confirmPassword, setConfirmPassword] = useState('');
   const [fullname, setFullname] = useState('');
   const [email, setEmail] = useState('');
+  const [banks, setBanks] = useState([]);
+  const [loadingBanks, setLoadingBanks] = useState(true);
+  const [bankBin, setBankBin] = useState('');
+  const [accountNumber, setAccountNumber] = useState('');
   const [error, setError] = useState('');
   const [successMessage, setSuccessMessage] = useState('');
   const [loading, setLoading] = useState(false);
+
+  useEffect(() => {
+    banksApi.getBanks()
+      .then(res => setBanks(Array.isArray(res.data) ? res.data : []))
+      .catch(() => setBanks([]))
+      .finally(() => setLoadingBanks(false));
+  }, []);
 
   const handleRegister = async (e) => {
     e.preventDefault();
@@ -53,12 +65,24 @@ export default function RegisterPage() {
       setError('Email không hợp lệ');
       return;
     }
+    if (!bankBin) {
+      setError('Vui lòng chọn ngân hàng');
+      return;
+    }
+    if (!accountNumber.trim()) {
+      setError('Vui lòng nhập số tài khoản ngân hàng');
+      return;
+    }
+    if (!/^[0-9A-Za-z]{8,20}$/.test(accountNumber.trim())) {
+      setError('Số tài khoản phải gồm 8–20 ký tự (chỉ chữ số và chữ cái A-Z)');
+      return;
+    }
 
     setLoading(true);
     setError('');
     setSuccessMessage('');
     try {
-      const response = await authApi.register(username, password, fullname, email);
+      const response = await authApi.register(username, password, fullname, email, bankBin, accountNumber.trim().toUpperCase());
       setSuccessMessage(response?.data?.message || 'Đăng ký thành công. Vui lòng kiểm tra email để kích hoạt tài khoản.');
     } catch (err) {
       const errorMsg = err.response?.data?.error || err.message || 'Đăng ký thất bại';
@@ -96,7 +120,19 @@ export default function RegisterPage() {
             <div style={{ marginBottom: '18px' }}><label style={labelStyle} htmlFor="register-fullname">Họ tên</label><input id="register-fullname" type="text" value={fullname} onChange={(e) => setFullname(e.target.value)} style={inputStyle} placeholder="Nhập họ tên đầy đủ..." disabled={loading} /></div>
             <div style={{ marginBottom: '18px' }}><label style={labelStyle} htmlFor="register-email">Email</label><input id="register-email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} style={inputStyle} placeholder="example@example.com" disabled={loading} /></div>
             <div style={{ marginBottom: '18px' }}><label style={labelStyle} htmlFor="register-password">Mật khẩu</label><input id="register-password" type="password" value={password} onChange={(e) => setPassword(e.target.value)} style={inputStyle} placeholder="Nhập mật khẩu..." disabled={loading} /><p style={{ color: 'var(--text-muted)', fontSize: '0.75rem', marginTop: '6px' }}>Tối thiểu 8 ký tự</p></div>
-            <div style={{ marginBottom: '26px' }}><label style={labelStyle} htmlFor="register-confirm-password">Xác nhận mật khẩu</label><input id="register-confirm-password" type="password" value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} style={inputStyle} placeholder="Nhập lại mật khẩu..." disabled={loading} /></div>
+            <div style={{ marginBottom: '18px' }}><label style={labelStyle} htmlFor="register-confirm-password">Xác nhận mật khẩu</label><input id="register-confirm-password" type="password" value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} style={inputStyle} placeholder="Nhập lại mật khẩu..." disabled={loading} /></div>
+            <div style={{ marginBottom: '18px' }}>
+              <label style={labelStyle} htmlFor="register-bank">Ngân hàng *</label>
+              <select id="register-bank" value={bankBin} onChange={(e) => setBankBin(e.target.value)} style={inputStyle} disabled={loading || loadingBanks}>
+                <option value="">{loadingBanks ? 'Đang tải danh sách ngân hàng…' : '— Chọn ngân hàng —'}</option>
+                {banks.map(b => <option key={b.bin} value={b.bin}>{b.shortName} ({b.name})</option>)}
+              </select>
+            </div>
+            <div style={{ marginBottom: '18px' }}>
+              <label style={labelStyle} htmlFor="register-account">Số tài khoản ngân hàng *</label>
+              <input id="register-account" type="text" value={accountNumber} onChange={(e) => setAccountNumber(e.target.value.replace(/\s+/g, ''))} style={inputStyle} placeholder="Nhập số tài khoản (8–20 chữ số)" disabled={loading} />
+              <p style={{ color: 'var(--text-muted)', fontSize: '0.75rem', marginTop: '6px' }}>Dùng để nhận thanh toán khi có giao dịch hoàn thành.</p>
+            </div>
             <button type="submit" disabled={loading} className="btn btn-primary" style={{ width: '100%', padding: '14px', fontSize: '1rem', fontWeight: 700 }}>{loading ? 'Đang đăng ký...' : 'Đăng ký'}</button>
           </form>
         ) : (

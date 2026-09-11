@@ -178,6 +178,22 @@ public class ProjectService implements DtoMapping<Project, ProjectDto> {    priv
                 .toList();
     }
 
+    // ─── Truy vấn có kiểm tra quyền thành viên (kiểm tra tại service) ───
+
+    /** Lấy dự án và kiểm tra người dùng hiện tại là thành viên của dự án. */
+    public Project getProjectForMember(Long id, Principal principal) {
+        Project project = validationUtils.checkNotNull(findById(id), "Không tìm thấy dự án: " + id);
+        validationUtils.checkProjectMember(project, principal, "Bạn không phải thành viên của dự án này");
+        return project;
+    }
+
+    /** Danh sách thành viên dự án (người gọi phải là thành viên của dự án). */
+    public List<String> getMembers(Long projectId, Principal principal) {
+        validationUtils.checkProjectMember(findById(projectId), principal,
+                "Bạn không phải thành viên của dự án này");
+        return getMembers(projectId);
+    }
+
     /** Thêm thành viên vào dự án (chỉ owner) */
     @Transactional
     public void addMember(Long projectId, String username, Principal principal) {

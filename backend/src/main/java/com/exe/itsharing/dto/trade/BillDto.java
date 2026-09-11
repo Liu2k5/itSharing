@@ -18,5 +18,7 @@ public class BillDto {
     private Long id;
     private String tradePostTitle;
     private Long amount;
+    private String bankBin;
+    private String bankAccountNumber;
     private LocalDateTime createdAt;
 }

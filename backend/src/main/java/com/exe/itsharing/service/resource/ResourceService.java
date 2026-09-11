@@ -1,10 +1,13 @@
 package com.exe.itsharing.service.resource;
 
+import java.io.IOException;
 import java.io.InputStream;
+import java.security.Principal;
 import java.time.LocalDateTime;
 import java.util.List;
 
 import org.springframework.stereotype.Service;
+import org.springframework.web.multipart.MultipartFile;
 
 import com.exe.itsharing.dto.resource.ResourceDto;
 import com.exe.itsharing.entity.resource.Resource;
@@ -182,8 +185,83 @@ public class ResourceService implements DtoMapping<Resource, ResourceDto> {
                 .toList();
     }
 
+    // ─── Thao tác của chính người dùng đang đăng nhập: kiểm tra tham số tại service ───
+
+    /** Các tài nguyên do chính người dùng đang đăng nhập tải lên. */
+    @Transactional
+    public List<ResourceDto> findMine(Principal principal) {
+        validationUtils.checkPrincipal(principal);
+        return findMine(principal.getName());
+    }
+
+    /** Chuyển chuỗi bucket từ URL thành enum, báo lỗi rõ ràng nếu không hợp lệ. */
+    public StorageBucket parseBucket(String bucketString) {
+        if (bucketString == null || bucketString.isBlank()) {
+            throw new IllegalArgumentException("Bucket không được để trống");
+        }
+        try {
+            return StorageBucket.valueOf(bucketString.trim().toUpperCase());
+        } catch (IllegalArgumentException e) {
+            throw new IllegalArgumentException("Bucket không hợp lệ: " + bucketString);
+        }
+    }
+
     /**
-     * Xóa tài nguyên: trước tiên đặt tham chiếu null / gỡ khỏi danh sách ở các thực thể
+     * Tải tài nguyên lên: kiểm tra người dùng, kiểm tra tệp rỗng/thiếu và bucket hợp lệ
+     * ngay tại service (controller không cần kiểm tra tham số).
+     */
+    @Transactional
+    public Resource upload(MultipartFile file, String bucketString, Principal principal) throws IOException {
+        validationUtils.checkPrincipal(principal);
+        validationUtils.checkNotNull(file, "Tệp không được để trống");
+        if (file.isEmpty()) {
+            throw new IllegalArgumentException("Tệp không được rỗng");
+        }
+        StorageBucket bucket = parseBucket(bucketString);
+        return upload(
+                file.getOriginalFilename(),
+                file.getContentType(),
+                file.getSize(),
+                bucket,
+                principal.getName(),
+                file.getInputStream());
+    }
+
+    /** Tải tài nguyên lên một bucket đã biết (không cần parse chuỗi). */
+    @Transactional
+    public Resource upload(MultipartFile file, StorageBucket bucket, Principal principal) throws IOException {
+        validationUtils.checkPrincipal(principal);
+        validationUtils.checkNotNull(file, "Tệp không được để trống");
+        if (file.isEmpty()) {
+            throw new IllegalArgumentException("Tệp không được rỗng");
+        }
+        validationUtils.checkNotNull(bucket, "Bucket không được để trống");
+        return upload(
+                file.getOriginalFilename(),
+                file.getContentType(),
+                file.getSize(),
+                bucket,
+                principal.getName(),
+                file.getInputStream());
+    }
+
+    /** Xóa tài nguyên: chỉ chủ sở hữu hoặc admin/moderator mới được xóa. */
+    @Transactional
+    public void delete(Principal principal, Long id) {
+        validationUtils.checkPrincipal(principal);
+        Resource resource = findById(id);
+        if (resource == null) {
+            return;
+        }
+        boolean isOwner = resource.getOwnerUsername() != null
+                && resource.getOwnerUsername().equals(principal.getName());
+        if (!isOwner && !validationUtils.isAdminOrModerator(principal.getName())) {
+            throw new IllegalArgumentException("Bạn chỉ có thể xóa tài nguyên do chính mình tải lên");
+        }
+        delete(id);
+    }
+
+    /** Xóa tài nguyên: trước tiên đặt tham chiếu null / gỡ khỏi danh sách ở các thực thể
      * liên quan (bài đăng trao đổi, công việc, bằng chứng, avatar/banner, bài viết diễn đàn,
      * bình luận, tin nhắn...), sau đó xóa object trên S3 và bản ghi trong DB.
      */

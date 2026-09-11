@@ -72,26 +72,25 @@ public class TradeBusinessService implements DtoMapping<TradeBusiness, TradeBusi
                         .tradeType(TradeType.SURVEY)
                         .currentStep(TradeBusinessStep.NEW)
                         .action(TradeBusinessAction.SEND_EVIDENCE)
-                        .nextStep(TradeBusinessStep.COMPLETION)
-                        // .nextStep(TradeBusinessStep.COMPLETION_PENDING)
+                        .nextStep(TradeBusinessStep.COMPLETION_PENDING)
                         .forPostOwner(false)
                         .build();
-                // TradeBusiness surveyRequestEvidenceApproved = TradeBusiness.builder()
-                //         .postType(TradePostType.REQUEST)
-                //         .tradeType(TradeType.SURVEY)
-                //         .currentStep(TradeBusinessStep.COMPLETION_PENDING)
-                //         .action(TradeBusinessAction.APPROVE_EVIDENCE)
-                //         .nextStep(TradeBusinessStep.COMPLETION)
-                //         .forPostOwner(true)
-                //         .build();
-                // TradeBusiness surveyRequestEvidenceRejected = TradeBusiness.builder()
-                //         .postType(TradePostType.REQUEST)
-                //         .tradeType(TradeType.SURVEY)
-                //         .currentStep(TradeBusinessStep.COMPLETION_PENDING)
-                //         .action(TradeBusinessAction.REJECT_EVIDENCE)
-                //         .nextStep(TradeBusinessStep.NEW)
-                //         .forPostOwner(true)
-                //         .build();
+                TradeBusiness surveyRequestEvidenceApproved = TradeBusiness.builder()
+                        .postType(TradePostType.REQUEST)
+                        .tradeType(TradeType.SURVEY)
+                        .currentStep(TradeBusinessStep.COMPLETION_PENDING)
+                        .action(TradeBusinessAction.APPROVE_EVIDENCE)
+                        .nextStep(TradeBusinessStep.COMPLETION)
+                        .forPostOwner(true)
+                        .build();
+                TradeBusiness surveyRequestEvidenceRejected = TradeBusiness.builder()
+                        .postType(TradePostType.REQUEST)
+                        .tradeType(TradeType.SURVEY)
+                        .currentStep(TradeBusinessStep.COMPLETION_PENDING)
+                        .action(TradeBusinessAction.REJECT_EVIDENCE)
+                        .nextStep(TradeBusinessStep.NEW)
+                        .forPostOwner(true)
+                        .build();
 
 
                 TradeBusiness surveyOfferApplicationSent = TradeBusiness.builder()
@@ -217,13 +216,54 @@ public class TradeBusinessService implements DtoMapping<TradeBusiness, TradeBusi
                     .forPostOwner(true)
                     .build();
 
-
-                // TradeBusiness resourceOfferComplete = TradeBusiness.builder()
-                //     .postType(TradePostType.OFFER)
-                //     .tradeType(TradeType.RESOURCE)
-                //     .currentStep(TradeBusinessStep.NEW)
-                //     .action(TradeBusinessAction.APPROVE_EVIDENCE)
-                //     .build();
+                TradeBusiness resourceOfferApplicationSent = TradeBusiness.builder()
+                    .postType(TradePostType.OFFER)
+                    .tradeType(TradeType.RESOURCE)
+                    .currentStep(TradeBusinessStep.NEW)
+                    .action(TradeBusinessAction.SEND_APPLICATION)
+                    .nextStep(TradeBusinessStep.APPLICATION_PENDING)
+                    .forPostOwner(false)
+                    .build();
+                TradeBusiness resourceOfferApplicationApproved = TradeBusiness.builder()
+                    .postType(TradePostType.OFFER)
+                    .tradeType(TradeType.RESOURCE)
+                    .currentStep(TradeBusinessStep.APPLICATION_PENDING)
+                    .action(TradeBusinessAction.APPROVE_APPLICATION)
+                    .nextStep(TradeBusinessStep.APPLICATION)
+                    .forPostOwner(true)
+                    .build();
+                TradeBusiness resourceOfferApplicationRejected = TradeBusiness.builder()
+                    .postType(TradePostType.OFFER)
+                    .tradeType(TradeType.RESOURCE)
+                    .currentStep(TradeBusinessStep.APPLICATION_PENDING)
+                    .action(TradeBusinessAction.REJECT_APPLICATION)
+                    .nextStep(TradeBusinessStep.NEW)
+                    .forPostOwner(true)
+                    .build();
+                TradeBusiness resourceOfferEvidenceSent = TradeBusiness.builder()
+                    .postType(TradePostType.OFFER)
+                    .tradeType(TradeType.RESOURCE)
+                    .currentStep(TradeBusinessStep.APPLICATION)
+                    .action(TradeBusinessAction.SEND_EVIDENCE)
+                    .nextStep(TradeBusinessStep.COMPLETION_PENDING)
+                    .forPostOwner(true)
+                    .build();
+                TradeBusiness resourceOfferEvidenceApproved = TradeBusiness.builder()
+                    .postType(TradePostType.OFFER)
+                    .tradeType(TradeType.RESOURCE)
+                    .currentStep(TradeBusinessStep.COMPLETION_PENDING)
+                    .action(TradeBusinessAction.APPROVE_EVIDENCE)
+                    .nextStep(TradeBusinessStep.COMPLETION)
+                    .forPostOwner(false)
+                    .build();
+                TradeBusiness resourceOfferEvidenceRejected = TradeBusiness.builder()
+                    .postType(TradePostType.OFFER)
+                    .tradeType(TradeType.RESOURCE)
+                    .currentStep(TradeBusinessStep.COMPLETION_PENDING)
+                    .action(TradeBusinessAction.REJECT_EVIDENCE)
+                    .nextStep(TradeBusinessStep.APPLICATION)
+                    .forPostOwner(false)
+                    .build();
 
 
                 TradeBusiness supportRequestApplicationSent = TradeBusiness.builder()
@@ -625,14 +665,14 @@ public class TradeBusinessService implements DtoMapping<TradeBusiness, TradeBusi
 
 
             tradeBusinessRepository.saveAll(List.of(
-                surveyRequestEvidenceSent, 
-                // surveyRequestEvidenceApproved, surveyRequestEvidenceRejected,
+                surveyRequestEvidenceSent, surveyRequestEvidenceApproved, surveyRequestEvidenceRejected,
                 surveyOfferApplicationSent, surveyOfferApplicationApproved, surveyOfferApplicationRejected,
                 surveyOfferTaskSent, surveyOfferTaskApproved, surveyOfferTaskRejected,
                 surveyOfferEvidenceSent, surveyOfferEvidenceApproved, surveyOfferEvidenceRejected,
                 resourceRequestApplicationSent, resourceRequestApplicationApproved, resourceRequestApplicationRejected,
                 resourceRequestEvidenceSent, resourceRequestEvidenceApproved, resourceRequestEvidenceRejected,
-                // resourceOfferComplete,
+                resourceOfferApplicationSent, resourceOfferApplicationApproved, resourceOfferApplicationRejected,
+                resourceOfferEvidenceSent, resourceOfferEvidenceApproved, resourceOfferEvidenceRejected,
                 supportRequestApplicationSent, supportRequestApplicationApproved, supportRequestApplicationRejected,
                 supportRequestTaskSent, supportRequestTaskApproved, supportRequestTaskRejected,
                 supportRequestEvidenceSent, supportRequestEvidenceApproved, supportRequestEvidenceRejected,
@@ -729,6 +769,18 @@ public class TradeBusinessService implements DtoMapping<TradeBusiness, TradeBusi
                 .filter(tb -> tb.getForPostOwner() == isPostOwner)
                 .map(TradeBusiness::getAction)
                 .toList();
+    }
+
+    /**
+     * Trả về nextStep của một action (nếu có) tại currentStep, KHÔNG ném lỗi khi không có
+     * — dùng để getPermittedActions quyết định hành động nào dẫn tới COMPLETION (để gate thanh toán).
+     */
+    public TradeBusinessStep nextStepIfPresent(TradePostType postType, TradeType tradeType,
+                                               TradeBusinessStep currentStep, TradeBusinessAction action) {
+        return tradeBusinessRepository.findByPostTypeAndTradeTypeAndCurrentStepAndAction(
+                        postType, tradeType, currentStep, action)
+                .map(TradeBusiness::getNextStep)
+                .orElse(null);
     }
 
 }

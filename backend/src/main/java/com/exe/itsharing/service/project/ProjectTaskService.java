@@ -101,6 +101,14 @@ public class ProjectTaskService implements DtoMapping<ProjectTask, ProjectTaskDt
                 .toList();
     }
 
+    /** Danh sách công việc của dự án (người gọi phải là thành viên của dự án). */
+    public List<ProjectTaskDto> findDtosByProjectId(Long projectId, Principal principal) {
+        Project project = validationUtils.checkExists(projectId, projectRepository,
+                "Không tìm thấy dự án: " + projectId);
+        validationUtils.checkProjectMember(project, principal, "Bạn không phải thành viên của dự án này");
+        return findDtosByProjectId(projectId);
+    }
+
     public ProjectTask findById(Long id) {
         if (id == null) {
             return null;
@@ -200,6 +208,18 @@ public class ProjectTaskService implements DtoMapping<ProjectTask, ProjectTaskDt
         ProjectTask task = validationUtils.checkExists(id, projectTaskRepository, "Không tìm thấy công việc: " + id);
         validationUtils.checkProjectMember(task.getProject(), principal, "Bạn không phải thành viên của dự án này");
         return toDtoWithTradePost(task);
+    }
+
+    /**
+     * Các trạng thái có thể chuyển tới của một công việc (kiểm tra quyền thành viên dự án tại service).
+     */
+    @Transactional
+    public List<ProjectTaskStatus> getNextStatusesForTask(Long id, Principal principal) {
+        ProjectTaskDto task = getTaskDto(id, principal);
+        if (task == null) {
+            return List.of();
+        }
+        return getNextStatuses(task.getStatus());
     }
 
     /**

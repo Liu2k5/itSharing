@@ -11,9 +11,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import com.exe.itsharing.config.Urls;
 import com.exe.itsharing.dto.payment.PaymentDto;
-import com.exe.itsharing.enums.PaymentStatus;
 import com.exe.itsharing.service.payment.PaymentService;
-import com.exe.itsharing.util.ValidationUtils;
 
 import lombok.RequiredArgsConstructor;
 
@@ -22,46 +20,39 @@ import lombok.RequiredArgsConstructor;
 @RequestMapping(Urls.API + Urls.PAYMENT)
 public class PaymentController {
     private final PaymentService paymentService;
-    private final ValidationUtils validationUtils;
 
     /** GET /api/payment/by-trade/{tradeId} — Payment (kèm QR) của một giao dịch. */
     @GetMapping("/by-trade/{tradeId}")
     public PaymentDto getByTrade(@PathVariable Long tradeId, Principal principal) {
-        validationUtils.checkPrincipal(principal);
-        return paymentService.findDtoByTradeId(tradeId);
+        return paymentService.findDtoByTradeId(tradeId, principal);
     }
 
     /**
      * POST /api/payment/by-trade/{tradeId}/confirm
-     * Bên trả (hoặc admin/moderator) xác nhận đã chuyển khoản cho trade đã hoàn thành.
+     * Chỉ NGƯỜI NHẬN tiền (payment.toUsername — tức trade.toUser) hoặc admin/moderator mới được
+     * xác nhận "đã nhận tiền" → Payment về PAID. Đây là phản hồi thành công từ bên nhận để
+     * getPermittedActions cho phép chuyển trade sang COMPLETION.
      */
     @PostMapping("/by-trade/{tradeId}/confirm")
     public PaymentDto confirmPaid(@PathVariable Long tradeId, Principal principal) {
-        validationUtils.checkPrincipal(principal);
-        return paymentService.markPaid(tradeId, principal.getName());
+        return paymentService.confirmPaid(tradeId, principal);
     }
 
     /** GET /api/payment/mine — Các khoản mình đang phải trả. */
     @GetMapping("/mine")
     public List<PaymentDto> getMine(Principal principal) {
-        validationUtils.checkPrincipal(principal);
-        return paymentService.findMine(principal.getName());
+        return paymentService.findMine(principal);
     }
 
     /** GET /api/payment/received — Các khoản mình được nhận. */
     @GetMapping("/received")
     public List<PaymentDto> getReceived(Principal principal) {
-        validationUtils.checkPrincipal(principal);
-        return paymentService.findReceived(principal.getName());
+        return paymentService.findReceived(principal);
     }
 
     /** GET /api/payment/pending — Danh sách Payment chờ thanh toán (admin). */
     @GetMapping("/pending")
     public List<PaymentDto> getPending(Principal principal) {
-        validationUtils.checkPrincipal(principal);
-        if (!validationUtils.isAdminOrModerator(principal.getName())) {
-            throw new IllegalArgumentException("Bạn không có quyền xem danh sách thanh toán chờ xử lý");
-        }
-        return paymentService.findByStatus(PaymentStatus.PENDING);
+        return paymentService.findPendingForAdmin(principal);
     }
 }

@@ -17,9 +17,9 @@ const authApi = {
       });
   },
 
-  /** POST /api/auth/register — Đăng ký user mới */
-  register(username, password, fullname, email) {
-    return apiClient.post('/auth/register', { username, password, fullname, email });
+  /** POST /api/auth/register — Đăng ký user mới (NH + số TK bắt buộc) */
+  register(username, password, fullname, email, bankBin, bankAccountNumber) {
+    return apiClient.post('/auth/register', { username, password, fullname, email, bankBin, bankAccountNumber });
   },
 
   /** GET /api/auth/verify-email — Kích hoạt tài khoản bằng token xác thực */

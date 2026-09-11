@@ -1,5 +1,6 @@
 package com.exe.itsharing.service.skill;
 
+import java.security.Principal;
 import java.util.List;
 
 import org.springframework.stereotype.Service;
@@ -84,6 +85,28 @@ public class CategoryService implements DtoMapping<Category, CategoryDto> {
         validationUtils.checkExists(
                 id, categoryRepository, "Category not found: " + id);
         categoryRepository.deleteById(id);
+    }
+
+    // ─── Thao tác quản trị danh mục: kiểm tra vai trò tại service ───
+
+    private static final String CATEGORY_FORBIDDEN = "Bạn không có quyền quản lý danh mục và kỹ năng";
+
+    @Transactional
+    public Category create(Principal principal, CategoryDto dto) {
+        validationUtils.checkAdminOrModerator(principal, CATEGORY_FORBIDDEN);
+        return create(dto);
+    }
+
+    @Transactional
+    public Category update(Principal principal, Long id, CategoryDto dto) {
+        validationUtils.checkAdminOrModerator(principal, CATEGORY_FORBIDDEN);
+        return update(id, dto);
+    }
+
+    @Transactional
+    public void delete(Principal principal, Long id) {
+        validationUtils.checkAdminOrModerator(principal, CATEGORY_FORBIDDEN);
+        delete(id);
     }
 
     public List<CategoryDto> getCategories() {

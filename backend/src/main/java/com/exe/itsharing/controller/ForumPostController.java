@@ -52,15 +52,7 @@ public class ForumPostController {
 
     @PostMapping("/{id}/comment")
     public CommentDto addComment(@PathVariable Long id, @RequestBody Map<String, String> body, Principal principal) {
-        Long parentId = null;
-        if (body.containsKey("parentId") && body.get("parentId") != null && !body.get("parentId").isBlank()) {
-            try {
-                parentId = Long.valueOf(body.get("parentId"));
-            } catch (NumberFormatException ignored) {
-                // bỏ qua nếu parentId không hợp lệ
-            }
-        }
-        return forumPostService.addComment(id, body.get("content"), parentId, principal);
+        return forumPostService.addComment(id, body, principal);
     }
 
     @GetMapping("/{id}/comments")

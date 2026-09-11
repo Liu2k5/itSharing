@@ -15,7 +15,6 @@ import org.springframework.web.bind.annotation.RestController;
 import com.exe.itsharing.config.Urls;
 import com.exe.itsharing.dto.user.UserDto;
 import com.exe.itsharing.service.user.UserService;
-import com.exe.itsharing.util.ValidationUtils;
 
 import lombok.RequiredArgsConstructor;
 
@@ -24,56 +23,41 @@ import lombok.RequiredArgsConstructor;
 @RequestMapping(Urls.API + Urls.USER_MANAGEMENT)
 public class UserManagementController {
     private final UserService userService;
-    private final ValidationUtils validationUtils;
-
-    private void checkAdministrator(Principal principal) {
-        validationUtils.checkPrincipal(principal);
-        if (!validationUtils.isAdminOrModerator(principal.getName())) {
-            throw new IllegalArgumentException("Bạn không có quyền quản lý người dùng");
-        }
-    }
 
     @GetMapping
     public List<UserDto> getUsers(Principal principal) {
-        checkAdministrator(principal);
-        return userService.findAll().stream()
+        return userService.findAllForAdmin(principal).stream()
                 .map(userService::toDto)
                 .toList();
     }
 
     @GetMapping("/{username}")
     public UserDto getUser(@PathVariable String username, Principal principal) {
-        checkAdministrator(principal);
-        return userService.toDto(userService.findById(username));
+        return userService.toDto(userService.findForAdmin(username, principal));
     }
 
     @PostMapping
     public UserDto createUser(@RequestBody UserDto userDto, Principal principal) {
-        checkAdministrator(principal);
-        return userService.toDto(userService.create(userDto));
+        return userService.toDto(userService.createForAdmin(userDto, principal));
     }
 
     @PutMapping("/{username}")
     public UserDto updateUser(@PathVariable String username, @RequestBody UserDto userDto, Principal principal) {
-        checkAdministrator(principal);
-        return userService.toDto(userService.update(username, userDto));
+        return userService.toDto(userService.updateForAdmin(username, userDto, principal));
     }
 
     @DeleteMapping("/{username}")
     public void deleteUser(@PathVariable String username, Principal principal) {
-        checkAdministrator(principal);
-        userService.delete(username);
+        userService.deleteForAdmin(username, principal);
     }
 
     @PutMapping("/enable/{username}")
     public UserDto enableUser(@PathVariable String username, Principal principal) {
-        checkAdministrator(principal);
-        return userService.toDto(userService.enable(username));
+        return userService.toDto(userService.setEnabledForAdmin(username, true, principal));
     }
 
     @PutMapping("/disable/{username}")
     public UserDto disableUser(@PathVariable String username, Principal principal) {
-        checkAdministrator(principal);
-        return userService.toDto(userService.disable(username));
+        return userService.toDto(userService.setEnabledForAdmin(username, false, principal));
     }
 }

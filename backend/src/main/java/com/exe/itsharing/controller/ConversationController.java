@@ -20,14 +20,7 @@ import com.exe.itsharing.config.Urls;
 import com.exe.itsharing.dto.message.ConversationDto;
 import com.exe.itsharing.dto.message.MessageDto;
 import com.exe.itsharing.dto.resource.ResourceDto;
-import com.exe.itsharing.entity.resource.Resource;
-import com.exe.itsharing.entity.user.User;
-import com.exe.itsharing.enums.StorageBucket;
 import com.exe.itsharing.service.message.ConversationService;
-import com.exe.itsharing.service.message.MessageService;
-import com.exe.itsharing.service.resource.ResourceService;
-import com.exe.itsharing.service.user.UserService;
-import com.exe.itsharing.util.ValidationUtils;
 
 import lombok.RequiredArgsConstructor;
 
@@ -36,16 +29,11 @@ import lombok.RequiredArgsConstructor;
 @RequestMapping(Urls.API + Urls.CONVERSATION)
 public class ConversationController {
     private final ConversationService conversationService;
-    private final UserService userService;
-    private final MessageService messageService;
-    private final ValidationUtils validationUtils;
-    private final ResourceService resourceService;
 
     /** GET /api/conversation — Danh sách cuộc hội thoại của tôi */
     @GetMapping
     public List<ConversationDto> getMyConversations(Principal principal) {
         return conversationService.getMyConversations(principal);
-        
     }
 
     /** GET /api/conversation/{id}/messages?page=0&size=20 — Messages phân trang (mới nhất trước) */
@@ -55,31 +43,21 @@ public class ConversationController {
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int size,
             Principal principal) {
-        validationUtils.checkPrincipal(principal);
-        requireParticipant(id, principal);
-        return messageService.getConversationMessages(id, page, size);
+        return conversationService.getConversationMessages(id, page, size, principal);
     }
 
     /** POST /api/conversation — Tạo cuộc hội thoại mới */
     @PostMapping
     public ConversationDto createConversation(@RequestBody CreateConversationRequest request, Principal principal) {
-        validationUtils.checkPrincipal(principal);
-        User creator = userService.findById(principal.getName());
-        List<User> participants = request.usernames().stream()
-                .map(userService::findById)
-                .toList();
         return conversationService.toDto(
-                conversationService.create(request.name(), participants, creator));
+                conversationService.createForPrincipal(request.name(), request.usernames(), principal));
     }
 
     /** POST /api/conversation/{id}/message — Gửi tin nhắn */
     @PostMapping("/{id}/message")
     public ConversationDto sendMessage(@PathVariable Long id, @RequestBody MessageDto messageDto, Principal principal) {
-        validationUtils.checkPrincipal(principal);
-        requireParticipant(id, principal);
-        User sender = userService.findById(principal.getName());
         return conversationService.toDto(
-                conversationService.addMessage(id, messageDto.getContent(), sender));
+                conversationService.sendMessage(id, messageDto.getContent(), principal));
     }
 
     /**
@@ -92,28 +70,13 @@ public class ConversationController {
             @PathVariable Long messageId,
             @RequestParam("file") MultipartFile file,
             Principal principal) throws IOException {
-        validationUtils.checkPrincipal(principal);
-        requireParticipant(id, principal);
-        Resource resource = resourceService.upload(
-                file.getOriginalFilename(),
-                file.getContentType(),
-                file.getSize(),
-                StorageBucket.MESSAGE,
-                principal.getName(),
-                file.getInputStream());
-        return messageService.attachResource(id, messageId, resource, principal);
+        return conversationService.attachResourceToMessage(id, messageId, file, principal);
     }
 
     /** GET /api/conversation/{id}/participants — Danh sách participants */
     @GetMapping("/{id}/participants")
     public List<String> getParticipants(@PathVariable Long id, Principal principal) {
-        validationUtils.checkPrincipal(principal);
-        requireParticipant(id, principal);
-        return conversationService.getParticipants(id);
-    }
-
-    private void requireParticipant(Long conversationId, Principal principal) {
-        conversationService.checkParticipant(conversationId, principal);
+        return conversationService.getParticipants(id, principal);
     }
 
     @PutMapping("/{id}/name")

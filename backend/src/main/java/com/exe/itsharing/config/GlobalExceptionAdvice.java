@@ -7,30 +7,16 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 
-import com.exe.itsharing.controller.AdminNotificationController;
-import com.exe.itsharing.controller.ConversationController;
-import com.exe.itsharing.controller.DashboardStatsController;
-import com.exe.itsharing.controller.ForumPostController;
-import com.exe.itsharing.controller.ReportController;
-import com.exe.itsharing.controller.SanctionController;
-import com.exe.itsharing.controller.TradePostController;
-import com.exe.itsharing.controller.UserController;
-
 /**
- * Xử lý lỗi cho riêng các controller kiểm duyệt/thống kê để trả về
- * JSON {message} cho frontend hiển thị popup, không làm ảnh hưởng các controller khác.
+ * Xử lý ngoại lệ TOÀN CỤC cho mọi controller.
+ *
+ * Mọi lệnh kiểm tra tham số / phân quyền đã được chuyển từ controller xuống service;
+ * service ném {@link IllegalArgumentException} hoặc {@link RuntimeException} khi dữ liệu
+ * không hợp lệ. Advice này "hứng" các ngoại lệ đó và trả về JSON {@code {message}} với
+ * HTTP 400 để frontend hiển thị popup, thay vì phải try/catch thủ công ở từng controller.
  */
-@RestControllerAdvice(assignableTypes = {
-        ReportController.class,
-        DashboardStatsController.class,
-        AdminNotificationController.class,
-        TradePostController.class,
-        ForumPostController.class,
-        ConversationController.class,
-        SanctionController.class,
-        UserController.class
-})
-public class ModerationExceptionAdvice {
+@RestControllerAdvice
+public class GlobalExceptionAdvice {
 
     @ExceptionHandler(IllegalArgumentException.class)
     public ResponseEntity<Map<String, String>> handleIllegalArgument(IllegalArgumentException e) {

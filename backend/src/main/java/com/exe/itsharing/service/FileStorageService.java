@@ -1,10 +1,13 @@
 package com.exe.itsharing.service;
 
 import java.io.InputStream;
+import java.security.Principal;
 import java.util.List;
 import java.util.stream.Collectors;
 
 import org.springframework.stereotype.Service;
+
+import com.exe.itsharing.util.ValidationUtils;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -21,6 +24,7 @@ import software.amazon.awssdk.services.s3.model.ListObjectsV2Response;
 @Slf4j
 public class FileStorageService {
     private final S3Client s3Client;
+    private final ValidationUtils validationUtils;
 
     public void upload(String bucketName, String key, InputStream data) {
         log.error("Bucket: {}, key: {}", bucketName, key);
@@ -52,6 +56,25 @@ public class FileStorageService {
         return res.contents().stream()
                 .map(obj -> new S3ObjectSummary(obj.key(), obj.size(), obj.lastModified()))
                 .collect(Collectors.toList());
+    }
+
+    // ─── Thao tác quản trị tệp: kiểm tra tham số + vai trò tại service ───
+
+    private static final String FILE_STORAGE_FORBIDDEN = "Bạn không có quyền quản lý tệp";
+
+    /** Liệt kê object trong bucket (chỉ admin/moderator). */
+    public List<S3ObjectSummary> listObjects(Principal principal, String bucketName) {
+        validationUtils.checkAdminOrModerator(principal, FILE_STORAGE_FORBIDDEN);
+        validationUtils.checkStringNotEmpty(bucketName, "Bucket không được để trống");
+        return listObjects(bucketName);
+    }
+
+    /** Xóa object khỏi bucket (chỉ admin/moderator). */
+    public void delete(Principal principal, String bucketName, String key) {
+        validationUtils.checkAdminOrModerator(principal, FILE_STORAGE_FORBIDDEN);
+        validationUtils.checkStringNotEmpty(bucketName, "Bucket không được để trống");
+        validationUtils.checkStringNotEmpty(key, "Khóa tệp không được để trống");
+        delete(bucketName, key);
     }
 
     public record S3ObjectSummary(String key, long size, java.time.Instant lastModified) {}

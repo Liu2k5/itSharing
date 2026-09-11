@@ -22,16 +22,11 @@ import org.springframework.web.bind.annotation.RestController;
 import com.exe.itsharing.config.Urls;
 import com.exe.itsharing.dto.trade.TradePostDto;
 import com.exe.itsharing.dto.trade.TradePostDetailDto;
-import com.exe.itsharing.entity.user.User;
 import com.exe.itsharing.enums.TradeBusinessAction;
-import com.exe.itsharing.enums.entity.TradeType;
-import com.exe.itsharing.service.message.ConversationService;
 import com.exe.itsharing.service.task.ApplicationService;
 import com.exe.itsharing.service.FileStorageService;
 import com.exe.itsharing.service.trade.TradePostService;
 import com.exe.itsharing.service.trade.TradeService;
-import com.exe.itsharing.service.user.UserService;
-import com.exe.itsharing.util.ValidationUtils;
 
 import org.springframework.core.io.ByteArrayResource;
 import org.springframework.core.io.Resource;
@@ -52,10 +47,7 @@ public class TradePostController {
     private final TradePostService tradePostService;
     private final ApplicationService applicationService;
     private final TradeService tradeService;
-    private final ConversationService conversationService;
-    private final UserService userService;
     private final FileStorageService fileStorageService;
-    private final ValidationUtils validationUtils;
 
     @GetMapping("/{postTypeCode}/{typeCode}")
     public Page<TradePostDto> getTradePosts(
@@ -112,8 +104,7 @@ public class TradePostController {
     /** GET /api/trade-post/my/{typeCode} — Các bài đã đăng của chính user theo loại (tab "Bài của tôi"). */
     @GetMapping("/my/{typeCode}")
     public List<TradePostDto> getMyPosts(@PathVariable String typeCode, Principal principal) {
-        TradeType type = TradeType.valueOf(typeCode.toUpperCase());
-        return tradePostService.findMineByType(type, principal);
+        return tradePostService.findMineByType(typeCode, principal);
     }
 
     @DeleteMapping("/{id}")
@@ -130,16 +121,7 @@ public class TradePostController {
     /** POST /api/trade-post/{id}/connect-conversation — Tạo + liên kết cuộc trò chuyện */
     @PostMapping("/{id}/connect-conversation")
     public Map<String, Object> connectConversation(@PathVariable Long id, @RequestBody Map<String, String> body, Principal principal) {
-        validationUtils.checkPrincipal(principal);
-        validationUtils.checkNotNull(body, "Dữ liệu cuộc trò chuyện không được để trống");
-        String conversationName = body.get("conversationName");
-        TradePostDto post = tradePostService.findDtoById(id);
-        User currentUser = userService.findById(principal.getName());
-        User postOwner = userService.findById(post.getUsername());
-
-        var conversation = conversationService.create(conversationName, List.of(postOwner), currentUser);
-        tradePostService.connectConversation(id, conversation.getId(), principal);
-
+        var conversation = tradePostService.createAndConnectConversation(id, body.get("conversationName"), principal);
         return Map.of("conversationId", conversation.getId());
     }
 

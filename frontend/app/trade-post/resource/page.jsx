@@ -363,10 +363,25 @@ function ResourceView({ currentUser, addNotification, loadingUser }) {
                   {currentUser && (
                     <>
                       <div style={{ display: 'flex', gap: '8px' }}>
-                        <button className="btn btn-primary btn-sm" style={{ flex: 1 }} onClick={() => handleDownloadResource(dataset)}>
-                          {isOwner ? 'Tải xuống (Free)' : `Tải xuống (${dataset.price}đ)`}
-                        </button>
+                        {isOwner ? (
+                          <button className="btn btn-primary btn-sm" style={{ flex: 1 }} onClick={() => handleDownloadResource(dataset)}>
+                            Tải xuống (Free)
+                          </button>
+                        ) : (
+                          <a
+                            className="btn btn-primary btn-sm"
+                            style={{ flex: 1, textDecoration: 'none', textAlign: 'center' }}
+                            href={`/trade-post/detail?id=${dataset.id}`}
+                          >
+                            Giao dịch tài nguyên
+                          </a>
+                        )}
                         <TradePostContactButton tradePost={dataset} currentUser={currentUser} onActionDone={handleFetchOffers} />
+                      </div>
+                      <div style={{ marginTop: '6px', fontSize: '0.75rem', color: 'var(--text-muted)' }}>
+                        {isOwner
+                          ? 'Bạn là tác giả — tải trực tiếp để xem lại tệp.'
+                          : 'Tệp được chuyển qua luồng giao dịch: ứng tuyển → chủ bài gửi bằng chứng → thanh toán (QR) → nhận tệp.'}
                       </div>
                       <TradePostActions tradePost={dataset} currentUser={currentUser} onActionDone={handleFetchOffers} />
                     </>

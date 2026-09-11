@@ -6,6 +6,7 @@ import { useSearchParams } from 'next/navigation';
 import AppShell, { useAppShell } from '../../AppShell';
 import { tradePostsApi, tradesApi, applicationsApi, evidenceApi, tasksApi, resourcesApi } from '../../../src/api';
 import TradePostActions from '../TradePostActions';
+import PaymentPanel from '../PaymentPanel';
 import EditPostModal from '../EditPostModal';
 import SendTaskForm from '../forms/SendTaskForm';
 import RelatedProject from '../RelatedProject';
@@ -494,6 +495,16 @@ function ParticipantCard({ participant, tradePostId, tradePostUsername, currentU
         tasks={participant.tasks}
         evidence={participant.evidence}
       />
+
+      {/* PaymentPanel — hiển thị QR + xác nhận "đã nhận tiền" (bên nhận) khi trade đã vào
+          COMPLETION_PENDING. Sau khi PAID, getAvailableActions mới trả về action hoàn tất. */}
+      {participant.tradeId && (
+        <PaymentPanel
+          tradeId={participant.tradeId}
+          currentUser={currentUser}
+          onChanged={onRefresh}
+        />
+      )}
     </div>
   );
 }

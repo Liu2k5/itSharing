@@ -67,6 +67,24 @@ public class BankService implements DtoMapping<Bank, BankDto> {
         return toDto(findByBin(bin));
     }
 
+    /**
+     * Kiểm tra CÚ PHÁP số tài khoản theo ngân hàng (không gọi API xác minh chủ tài khoản):
+     * - Ngân hàng phải tồn tại trong danh sách (bin hợp lệ).
+     * - Số tài khoản chỉ gồm chữ SỐ hoặc chữ cái A–Z (không dấu) và có độ dài 8–20 ký tự.
+     *   (Hệ thống sẽ chuẩn hoá thành chữ HOA khi lưu.)
+     */
+    public void validateAccount(String bin, String accountNumber) {
+        if (bin == null || bin.isBlank()) {
+            throw new IllegalArgumentException("Vui lòng chọn ngân hàng");
+        }
+        if (findByBin(bin) == null) {
+            throw new IllegalArgumentException("Ngân hàng không hợp lệ trong danh sách");
+        }
+        if (accountNumber == null || !accountNumber.matches("[0-9A-Za-z]{8,20}")) {
+            throw new IllegalArgumentException("Số tài khoản phải gồm 8–20 ký tự (chỉ chữ số và chữ cái A-Z, không dấu)");
+        }
+    }
+
     /** Danh sách mã BIN của các ngân hàng phổ biến tại Việt Nam. */
     public void init() {
         if (bankRepository.count() > 0) {

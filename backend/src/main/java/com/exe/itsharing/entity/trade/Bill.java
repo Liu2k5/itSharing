@@ -30,6 +30,12 @@ public class Bill {
 
     private Long amount;
 
+    /** Bản sao MÃ NGÂN HÀNG của người nhận thanh toán tại thời điểm tạo hóa đơn. */
+    private String bankBin;
+
+    /** Bản sao SỐ TÀI KHOẢN của người nhận thanh toán tại thời điểm tạo hóa đơn. */
+    private String bankAccountNumber;
+
     private LocalDateTime createdAt;
 
 }

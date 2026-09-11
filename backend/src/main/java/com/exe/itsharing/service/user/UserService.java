@@ -1,5 +1,6 @@
 package com.exe.itsharing.service.user;
 
+import java.security.Principal;
 import java.time.LocalDateTime;
 import java.util.List;
 
@@ -16,12 +17,16 @@ import com.exe.itsharing.dto.resource.ResourceDto;
 import com.exe.itsharing.dto.user.UserDto;
 import com.exe.itsharing.entity.resource.Resource;
 import com.exe.itsharing.entity.user.User;
+import com.exe.itsharing.enums.TradeBusinessStep;
 import com.exe.itsharing.enums.entity.Role;
 import com.exe.itsharing.interfaces.DtoMapping;
 import com.exe.itsharing.repository.resource.ResourceRepository;
+import com.exe.itsharing.repository.trade.TradeRepository;
 import com.exe.itsharing.repository.user.UserRepository;
+import com.exe.itsharing.service.bank.BankService;
 import com.exe.itsharing.service.sanction.SanctionService;
-
+import com.exe.itsharing.service.trade.TradeService;
+import com.exe.itsharing.util.SafeUtils;
 import com.exe.itsharing.util.ValidationUtils;
 
 import jakarta.transaction.Transactional;
@@ -39,6 +44,9 @@ public class UserService implements UserDetailsService, DtoMapping<User, UserDto
     private final ValidationUtils validationUtils;
     private final EmailService emailService;
     private final SanctionService sanctionService;
+    private final BankService bankService;
+    private final SafeUtils safeUtils;
+    private final TradeRepository tradeRepository;
 
     private ResourceDto toResourceDto(Resource resource) {
         if (resource == null) return null;
@@ -116,6 +124,9 @@ public class UserService implements UserDetailsService, DtoMapping<User, UserDto
                     .fullname("Lê Bron James")
                     .email("member@example.com")
                     .enabled(true)
+                    .bankBin("970422")
+                    .bankAccountNumber("1234567801")
+                    .bankVerified(true)
                     .build();
             userRepository.save(member);
             User member2 = User.builder()
@@ -125,6 +136,9 @@ public class UserService implements UserDetailsService, DtoMapping<User, UserDto
                     .fullname("Donald Duck")
                     .email("member2@example.com")
                     .enabled(true)
+                    .bankBin("970422")
+                    .bankAccountNumber("1234567802")
+                    .bankVerified(true)
                     .build();
             userRepository.save(member2);
             User member3 = User.builder()
@@ -134,6 +148,9 @@ public class UserService implements UserDetailsService, DtoMapping<User, UserDto
                     .fullname("Megahard")
                     .email("member3@example.com")
                     .enabled(true)
+                    .bankBin("970422")
+                    .bankAccountNumber("1234567803")
+                    .bankVerified(true)
                     .build();
             userRepository.save(member3);
             User moderator = User.builder()
@@ -143,10 +160,39 @@ public class UserService implements UserDetailsService, DtoMapping<User, UserDto
                     .fullname("Nguyễn van Dijk")
                     .email("moderator@example.com")
                     .enabled(true)
+                    .bankBin("970436")
+                    .bankAccountNumber("3456789012")
+                    .bankVerified(true)
                     .build();
             userRepository.save(moderator);
         }
     }
+
+    /**
+     * Backfill NH + số TK mẫu cho các user demo đã có sẵn trong DB (member/member2/member3/moderator)
+     * nếu chưa có — để luồng thanh toán COMPLETION không bị chặn vì người nhận thiếu tài khoản.
+     */
+    @Transactional
+    public void ensureDemoBankAccounts() {
+        String[][] demo = {
+            { "member", "970422", "1234567801" },
+            { "member2", "970422", "1234567802" },
+            { "member3", "970422", "1234567803" },
+            { "moderator", "970436", "3456789012" },
+        };
+        for (String[] row : demo) {
+            User user = userRepository.findById(row[0]).orElse(null);
+            if (user != null && (user.getBankAccountNumber() == null || user.getBankAccountNumber().isBlank())) {
+                user.setBankBin(row[1]);
+                user.setBankAccountNumber(row[2]);
+                user.setBankAccountName(null);
+                user.setBankVerified(true);
+                userRepository.save(user);
+                log.info("UserService.ensureDemoBankAccounts: gán NH mẫu cho '{}'", row[0]);
+            }
+        }
+    }
+
 
     @Value("${system.username}")
     private String systemUsername;
@@ -201,6 +247,23 @@ public class UserService implements UserDetailsService, DtoMapping<User, UserDto
         return userRepository.findById(id).orElse(null);
     }
 
+    /** Tìm người dùng theo username, ném IllegalArgumentException nếu không tồn tại. */
+    public User findRequired(String username) {
+        return validationUtils.checkExists(username, userRepository,
+                "Không tìm thấy người dùng: " + username);
+    }
+
+    /**
+     * Trả về thông báo chặn đăng nhập nếu tài khoản đang bị khóa/vô hiệu hóa,
+     * ngược lại trả về null. Việc kiểm tra nằm ở service (không ở controller).
+     */
+    public String loginBlockMessage(String username) {
+        if (username == null) {
+            return null;
+        }
+        User existing = findById(username);
+        return existing == null ? null : sanctionService.loginBlockMessage(existing.getUsername());
+    }
 
     public Boolean existsByUsername(String username) {
         return userRepository.existsById(username);
@@ -210,20 +273,96 @@ public class UserService implements UserDetailsService, DtoMapping<User, UserDto
         return userRepository.findAll();
     }
 
+    // ─── Các thao tác yêu cầu đăng nhập: kiểm tra Principal tại service ───
+
+    /** Lấy profile của chính người dùng đang đăng nhập. */
+    public User getProfile(Principal principal) {
+        validationUtils.checkPrincipal(principal);
+        return findRequired(principal.getName());
+    }
+
+    /** Cập nhật profile của chính người dùng đang đăng nhập. */
+    public User updateProfile(Principal principal, UserDto userDto) {
+        validationUtils.checkPrincipal(principal);
+        return updateProfile(principal.getName(), userDto);
+    }
+
+    /** Cập nhật thông tin ngân hàng của chính người dùng đang đăng nhập. */
+    public User updateBankInfo(Principal principal, String bankBin, String bankAccountNumber) {
+        validationUtils.checkPrincipal(principal);
+        return updateBankInfo(principal.getName(), bankBin, bankAccountNumber);
+    }
+
+    /** Xóa thông tin ngân hàng của chính người dùng đang đăng nhập. */
+    public User clearBankInfo(Principal principal) {
+        validationUtils.checkPrincipal(principal);
+        return clearBankInfo(principal.getName());
+    }
+
+    /** Đổi mật khẩu của chính người dùng đang đăng nhập. */
+    public void changePassword(Principal principal, String oldPassword, String newPassword) {
+        validationUtils.checkPrincipal(principal);
+        changePassword(principal.getName(), oldPassword, newPassword);
+    }
+
+    // ─── Các thao tác quản trị người dùng: kiểm tra vai trò tại service ───
+
+    private static final String USER_MANAGEMENT_FORBIDDEN = "Bạn không có quyền quản lý người dùng";
+
+    public List<User> findAllForAdmin(Principal principal) {
+        validationUtils.checkAdminOrModerator(principal, USER_MANAGEMENT_FORBIDDEN);
+        return findAll();
+    }
+
+    public User findForAdmin(String username, Principal principal) {
+        validationUtils.checkAdminOrModerator(principal, USER_MANAGEMENT_FORBIDDEN);
+        return findById(username);
+    }
+
+    public User createForAdmin(UserDto userDto, Principal principal) {
+        validationUtils.checkAdminOrModerator(principal, USER_MANAGEMENT_FORBIDDEN);
+        return create(userDto);
+    }
+
+    public User updateForAdmin(String username, UserDto userDto, Principal principal) {
+        validationUtils.checkAdminOrModerator(principal, USER_MANAGEMENT_FORBIDDEN);
+        return update(username, userDto);
+    }
+
+    public void deleteForAdmin(String username, Principal principal) {
+        validationUtils.checkAdminOrModerator(principal, USER_MANAGEMENT_FORBIDDEN);
+        delete(username);
+    }
+
+    public User setEnabledForAdmin(String username, boolean enabled, Principal principal) {
+        validationUtils.checkAdminOrModerator(principal, USER_MANAGEMENT_FORBIDDEN);
+        return enabled ? enable(username) : disable(username);
+    }
+
+    @Transactional
     public User enable(String username) {
         User user = userRepository.findById(username).orElse(null);
         if (user != null) {
             user.setEnabled(true);
-            return userRepository.save(user);
+            try {
+                return userRepository.save(user);
+            } catch (RuntimeException e) {
+                throw new RuntimeException("Lỗi khi kích hoạt người dùng: " + e.getMessage(), e);
+            }
         }
         return null;
     }
 
+    @Transactional
     public User disable(String username) {
         User user = userRepository.findById(username).orElse(null);
         if (user != null) {
             user.setEnabled(false);
-            return userRepository.save(user);
+            try {
+                return userRepository.save(user);
+            } catch (RuntimeException e) {
+                throw new RuntimeException("Lỗi khi vô hiệu hóa người dùng: " + e.getMessage(), e);
+            }
         }
         return null;
     }
@@ -239,21 +378,32 @@ public class UserService implements UserDetailsService, DtoMapping<User, UserDto
         if (user.getRole() == null || user.getRole().isEmpty()) {
             user.setRole(List.of(Role.MEMBER));
         }
-        return userRepository.save(user);
+        try {
+            return userRepository.save(user);
+        } catch (RuntimeException e) {
+            throw new RuntimeException("Lỗi khi tạo người dùng: " + e.getMessage(), e);
+        }
     }
 
-    /** Đăng ký user mới (tự động gán role MEMBER) */
+    /** Đăng ký user mới (tự động gán role MEMBER). NH + số TK là BẮT BUỘC. */
     @Transactional
-    public User register(String username, String password, String fullname, String email) {
-        if (userRepository.existsById(username)) {
-            throw new IllegalArgumentException("Username đã được sử dụng");
-        }
-        if (password == null || password.length() < 8) {
-            throw new IllegalArgumentException("Mật khẩu phải có ít nhất 8 ký tự");
-        }
-        if (email == null || email.isBlank()) {
-            throw new IllegalArgumentException("Email không được để trống");
-        }
+    public User register(String username, String password, String fullname, String email,
+            String bankBin, String bankAccountNumber) {
+        validationUtils.checkStringNotEmpty(username, "Tên đăng nhập không được để trống");
+        validationUtils.checkStringNotEmpty(password, "Mật khẩu không được để trống");
+        validationUtils.checkStringNotEmpty(fullname, "Họ tên không được để trống");
+        validationUtils.checkStringNotEmpty(email, "Email không được để trống");
+        validationUtils.checkStringNotEmpty(bankBin, "Ngân hàng không được để trống");
+        validationUtils.checkStringNotEmpty(bankAccountNumber, "Số tài khoản không được để trống");
+        validationUtils.checkStringInRange(username, 3, 20, "Tên đăng nhập phải có từ 3 đến 20 ký tự");
+        validationUtils.checkStringInRange(password, 8, 100, "Mật khẩu phải có từ 8 đến 100 ký tự");
+        validationUtils.checkStringInRange(bankAccountNumber, 8, 20, "Số tài khoản phải có từ 8 đến 20 ký tự");
+        validationUtils.checkNotDuplicate(username, userRepository, "Tên đăng nhập đã tồn tại: " + username);
+        validationUtils.checkNotDuplicate(email, userRepository, "Email đã tồn tại: " + email);
+
+        // Kiểm tra cú pháp số TK (chữ số + chữ cái, 8–20) — không gọi API xác minh chủ tài khoản.
+        bankService.validateAccount(bankBin, bankAccountNumber);
+        String normalizedAccount = bankAccountNumber.trim().toUpperCase();
 
         String verificationToken = UUID.randomUUID().toString();
         User user = User.builder()
@@ -265,11 +415,19 @@ public class UserService implements UserDetailsService, DtoMapping<User, UserDto
                 .verificationToken(verificationToken)
                 .verificationTokenExpiresAt(LocalDateTime.now().plusHours(24))
                 .role(List.of(Role.MEMBER))
+                .bankBin(bankBin)
+                .bankAccountNumber(normalizedAccount)
+                .bankAccountName(null)
+                .bankVerified(true)
                 .build();
 
-        User savedUser = userRepository.save(user);
-        emailService.sendAccountActivationEmail(savedUser.getEmail(), savedUser.getUsername(), verificationToken);
-        return savedUser;
+        try {
+            User savedUser = userRepository.save(user);
+            emailService.sendAccountActivationEmail(savedUser.getEmail(), savedUser.getUsername(), verificationToken);
+            return savedUser;
+        } catch (RuntimeException e) {
+            throw new RuntimeException("Lỗi khi đăng ký người dùng: " + e.getMessage(), e);
+        }
     }
 
     @Transactional
@@ -290,8 +448,13 @@ public class UserService implements UserDetailsService, DtoMapping<User, UserDto
         user.setEnabled(true);
         user.setVerificationToken(null);
         user.setVerificationTokenExpiresAt(null);
-        userRepository.save(user);
-        return true;
+
+        try {
+            userRepository.save(user);
+            return true;
+        } catch (RuntimeException e) {
+            throw new RuntimeException("Lỗi khi xác nhận tài khoản: " + e.getMessage(), e);
+        }
     }
 
     @Transactional
@@ -309,16 +472,20 @@ public class UserService implements UserDetailsService, DtoMapping<User, UserDto
         String resetToken = UUID.randomUUID().toString();
         user.setVerificationToken(resetToken);
         user.setVerificationTokenExpiresAt(LocalDateTime.now().plusHours(1));
-        userRepository.save(user);
 
-        emailService.sendPasswordResetEmail(user.getEmail(), user.getUsername(), resetToken);
+        try {
+            userRepository.save(user);
+            emailService.sendPasswordResetEmail(user.getEmail(), user.getUsername(), resetToken);
+        } catch (RuntimeException e) {
+            throw new RuntimeException("Lỗi khi gửi email đặt lại mật khẩu: " + e.getMessage(), e);
+        }
     }
 
     @Transactional
     public boolean resetPassword(String token, String newPassword) {
-        if (newPassword == null || newPassword.length() < 8) {
-            throw new IllegalArgumentException("Mật khẩu mới phải có ít nhất 8 ký tự");
-        }
+        validationUtils.checkStringNotEmpty(token, "Token không được để trống");
+        validationUtils.checkStringNotEmpty(newPassword, "Mật khẩu mới không được để trống");
+        validationUtils.checkStringInRange(newPassword, 8, 100, "Mật khẩu mới phải có từ 8 đến 100 ký tự");
 
         User user = userRepository.findByVerificationToken(token)
                 .orElse(null);
@@ -333,41 +500,45 @@ public class UserService implements UserDetailsService, DtoMapping<User, UserDto
             userRepository.save(user);
             return false;
         }
-
         user.setPassword(passwordEncoder.encode(newPassword));
         user.setVerificationToken(null);
         user.setVerificationTokenExpiresAt(null);
-        userRepository.save(user);
-        return true;
+
+        try {
+            userRepository.save(user);
+            return true;
+        } catch (RuntimeException e) {
+            throw new RuntimeException("Lỗi khi đặt lại mật khẩu: " + e.getMessage(), e);
+        }
     }
 
     @Transactional
     public User update(String username, UserDto userDto) {
+        validationUtils.checkNotNull(userDto, "Dữ liệu người dùng không được để trống");
         User user = validationUtils.checkExists(
                 username, userRepository, "Không tìm thấy người dùng: " + username);
-        if (userDto.getFullname() != null) {
-            user.setFullname(userDto.getFullname());
+
+        user.setFullname(safeUtils.orGet(userDto.getFullname(), user.getFullname()));
+        user.setEmail(safeUtils.orGet(userDto.getEmail(), user.getEmail()));
+        user.setAvatar(safeUtils.orGet(toResourceEntity(userDto.getAvatar()), user.getAvatar()));
+        user.setBanner(safeUtils.orGet(toResourceEntity(userDto.getBanner()), user.getBanner()));
+        user.setRole(safeUtils.orGet(userDto.getRoles(), user.getRole()));
+        try {
+            return userRepository.save(user);
+        } catch (RuntimeException e) {
+            throw new RuntimeException("Lỗi khi cập nhật thông tin người dùng: " + e.getMessage(), e);
         }
-        if (userDto.getEmail() != null) {
-            user.setEmail(userDto.getEmail());
-        }
-        if (userDto.getAvatar() != null && userDto.getAvatar().getId() != null) {
-            user.setAvatar(toResourceEntity(userDto.getAvatar()));
-        }
-        if (userDto.getBanner() != null && userDto.getBanner().getId() != null) {
-            user.setBanner(toResourceEntity(userDto.getBanner()));
-        }
-        if (userDto.getRoles() != null) {
-            user.setRole(userDto.getRoles());
-        }
-        return userRepository.save(user);
     }
 
     @Transactional
     public void delete(String username) {
         validationUtils.checkExists(
                 username, userRepository, "Không tìm thấy người dùng: " + username);
-        userRepository.deleteById(username);
+        try {
+            userRepository.deleteById(username);
+        } catch (RuntimeException e) {
+            throw new RuntimeException("Lỗi khi xóa người dùng: " + e.getMessage(), e);
+        }
     }
 
     @Transactional
@@ -378,26 +549,27 @@ public class UserService implements UserDetailsService, DtoMapping<User, UserDto
             throw new RuntimeException("Mật khẩu cũ không đúng");
         }
         user.setPassword(passwordEncoder.encode(newPassword));
-        userRepository.save(user);
+        try {
+            userRepository.save(user);          
+        } catch (RuntimeException e) {
+            throw new RuntimeException("Lỗi khi thay đổi mật khẩu: " + e.getMessage(), e);
+        }
     }
 
     @Transactional
     public User updateProfile(String username, UserDto userDto) {
         User user = validationUtils.checkExists(
                 username, userRepository, "Không tìm thấy người dùng: " + username);
-        if (userDto.getFullname() != null) {
-            user.setFullname(userDto.getFullname());
+        validationUtils.checkNotNull(userDto, "Dữ liệu người dùng không được để trống");
+        user.setFullname(safeUtils.orGet(userDto.getFullname(), user.getFullname()));
+        user.setEmail(safeUtils.orGet(userDto.getEmail(), user.getEmail()));
+        user.setAvatar(safeUtils.orGet(toResourceEntity(userDto.getAvatar()), user.getAvatar()));
+        user.setBanner(safeUtils.orGet(toResourceEntity(userDto.getBanner()), user.getBanner()));
+        try {
+            return userRepository.save(user);
+        } catch (RuntimeException e) {
+            throw new RuntimeException("Lỗi khi cập nhật thông tin người dùng: " + e.getMessage(), e);
         }
-        // if (userDto.getEmail() != null) {
-        //     user.setEmail(userDto.getEmail());
-        // }
-        if (userDto.getAvatar() != null && userDto.getAvatar().getId() != null) {
-            user.setAvatar(toResourceEntity(userDto.getAvatar()));
-        }
-        if (userDto.getBanner() != null && userDto.getBanner().getId() != null) {
-            user.setBanner(toResourceEntity(userDto.getBanner()));
-        }
-        return userRepository.save(user);
     }
 
     /**
@@ -409,21 +581,36 @@ public class UserService implements UserDetailsService, DtoMapping<User, UserDto
         User user = validationUtils.checkExists(
                 username, userRepository, "Không tìm thấy người dùng: " + username);
 
+        // Không cho đổi thông tin khi còn giao dịch đang chờ xử lý (COMPLETION_PENDING) → tránh rủi ro tiền gửi nhầm.
+        boolean hasPending = tradeRepository.hasInStatus(username, TradeBusinessStep.COMPLETION_PENDING);
+        if (hasPending) {
+            throw new RuntimeException("Không thể thay đổi thông tin ngân hàng khi còn giao dịch đang chờ xử lý. Vui lòng hoàn tất hoặc huỷ các giao dịch trước khi thay đổi thông tin ngân hàng.");
+        }
+
+        // Kiểm tra xem có thay đổi nào không
         boolean changed = (bankBin != null && !bankBin.equals(user.getBankBin()))
                 || (bankAccountNumber != null && !bankAccountNumber.equals(user.getBankAccountNumber()));
         if (!changed) {
             return user;
         }
-        if (bankBin == null || bankBin.isBlank() || bankAccountNumber == null || bankAccountNumber.isBlank()) {
-            throw new IllegalArgumentException("Vui lòng chọn ngân hàng và nhập số tài khoản");
-        }
+        validationUtils.checkStringNotEmpty(bankBin, "Ngân hàng không được để trống");
+        validationUtils.checkStringNotEmpty(bankAccountNumber, "Số tài khoản không được để trống");
+        validationUtils.checkStringInRange(bankAccountNumber, 8, 20, "Số tài khoản phải có từ 8 đến 20 ký tự");
+
+        // Kiểm tra cú pháp số TK (chữ số + chữ cái, 8–20) — không gọi API xác minh chủ tài khoản.
+        bankService.validateAccount(bankBin, bankAccountNumber);
+        String normalizedAccount = bankAccountNumber.trim().toUpperCase();
 
         user.setBankBin(bankBin);
-        user.setBankAccountNumber(bankAccountNumber);
+        user.setBankAccountNumber(normalizedAccount);
         // Không còn xác minh chủ tài khoản bên ngoài → chỉ đánh dấu đã lưu, xoá tên cũ nếu có.
         user.setBankAccountName(null);
         user.setBankVerified(true);
-        return userRepository.save(user);
+        try {
+            return userRepository.save(user);
+        } catch (RuntimeException e) {
+            throw new RuntimeException("Lỗi khi cập nhật thông tin ngân hàng: " + e.getMessage(), e);
+        }
     }
 
     /** Xóa thông tin tài khoản ngân hàng đã lưu của người dùng. */
@@ -435,6 +622,10 @@ public class UserService implements UserDetailsService, DtoMapping<User, UserDto
         user.setBankAccountNumber(null);
         user.setBankAccountName(null);
         user.setBankVerified(false);
-        return userRepository.save(user);
+        try {
+            return userRepository.save(user);
+        } catch (RuntimeException e) {
+            throw new RuntimeException("Lỗi khi xoá thông tin ngân hàng: " + e.getMessage(), e);
+        }
     }
 }

@@ -3,6 +3,7 @@ package com.exe.itsharing.service.forum;
 import java.security.Principal;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Map;
 
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
@@ -248,6 +249,25 @@ public class ForumPostService implements DtoMapping<ForumPost, ForumPostDto> {
 
             forumPostRepository.saveAll(List.of(p1, p2, p3, p4, p5));
         }
+    }
+
+    /**
+     * Thêm bình luận từ body dạng Map ("content", "parentId" tuỳ chọn).
+     * Việc phân tích và kiểm tra tham số được thực hiện tại service, không tại controller.
+     */
+    @Transactional
+    public CommentDto addComment(Long postId, Map<String, String> body, Principal principal) {
+        validationUtils.checkNotNull(body, "Dữ liệu bình luận không được để trống");
+        Long parentId = null;
+        String rawParentId = body.get("parentId");
+        if (rawParentId != null && !rawParentId.isBlank()) {
+            try {
+                parentId = Long.valueOf(rawParentId.trim());
+            } catch (NumberFormatException e) {
+                throw new IllegalArgumentException("parentId không hợp lệ: " + rawParentId);
+            }
+        }
+        return addComment(postId, body.get("content"), parentId, principal);
     }
 
     @Transactional

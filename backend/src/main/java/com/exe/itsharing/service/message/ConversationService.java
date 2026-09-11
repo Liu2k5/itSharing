@@ -1,21 +1,29 @@
 package com.exe.itsharing.service.message;
 
+import java.io.IOException;
 import java.security.Principal;
 import java.time.LocalDateTime;
 import java.util.List;
 
+import org.springframework.data.domain.Page;
 import org.springframework.stereotype.Service;
+import org.springframework.web.multipart.MultipartFile;
 
 import com.exe.itsharing.dto.message.ConversationDto;
+import com.exe.itsharing.dto.message.MessageDto;
+import com.exe.itsharing.dto.resource.ResourceDto;
 import com.exe.itsharing.entity.message.Conversation;
 import com.exe.itsharing.entity.message.ConversationParticipant;
 import com.exe.itsharing.entity.message.ConversationParticipantId;
+import com.exe.itsharing.entity.resource.Resource;
 import com.exe.itsharing.entity.user.User;
+import com.exe.itsharing.enums.StorageBucket;
 import com.exe.itsharing.interfaces.DtoMapping;
 import com.exe.itsharing.repository.message.ConversationParticipantRepository;
 import com.exe.itsharing.repository.message.ConversationRepository;
 import com.exe.itsharing.repository.trade.TradePostRepository;
 import com.exe.itsharing.repository.user.UserRepository;
+import com.exe.itsharing.service.resource.ResourceService;
 import com.exe.itsharing.service.user.UserService;
 import com.exe.itsharing.util.ValidationUtils;
 
@@ -31,6 +39,7 @@ public class ConversationService implements DtoMapping<Conversation, Conversatio
     private final UserService userService;
     private final UserRepository userRepository;
     private final TradePostRepository tradePostRepository;
+    private final ResourceService resourceService;
     private final ValidationUtils validationUtils;
     
     @Override
@@ -283,6 +292,54 @@ public class ConversationService implements DtoMapping<Conversation, Conversatio
         return findByParticipant(principal.getName()).stream()
                 .map(this::toDto)
                 .toList();
+    }
+
+    // ─── Thao tác hội thoại: kiểm tra tham số + quyền tại service ───
+
+    /** Tạo cuộc trò chuyện mới (người tạo trở thành chủ nhóm). */
+    @Transactional
+    public Conversation createForPrincipal(String name, List<String> usernames, Principal principal) {
+        validationUtils.checkPrincipal(principal);
+        validationUtils.checkStringNotEmpty(name, "Tên cuộc trò chuyện không được để trống");
+        validationUtils.checkNotNull(usernames, "Danh sách thành viên không được để trống");
+        User creator = userService.findRequired(principal.getName());
+        List<User> participants = usernames.stream()
+                .map(userService::findRequired)
+                .toList();
+        return create(name, participants, creator);
+    }
+
+    /** Tin nhắn phân trang của một cuộc trò chuyện (phải là thành viên mới xem được). */
+    public Page<MessageDto> getConversationMessages(Long conversationId, int page, int size, Principal principal) {
+        checkParticipant(conversationId, principal);
+        return messageService.getConversationMessages(conversationId, page, size);
+    }
+
+    /** Gửi tin nhắn vào cuộc trò chuyện (phải là thành viên). */
+    @Transactional
+    public Conversation sendMessage(Long conversationId, String content, Principal principal) {
+        checkParticipant(conversationId, principal);
+        User sender = userService.findRequired(principal.getName());
+        return addMessage(conversationId, content, sender);
+    }
+
+    /**
+     * Đính kèm tệp vào một tin nhắn trong cuộc trò chuyện (bucket MESSAGE).
+     * Kiểm tra thành viên + kiểm tra tệp tại service.
+     */
+    @Transactional
+    public ResourceDto attachResourceToMessage(Long conversationId, Long messageId,
+            MultipartFile file, Principal principal) throws IOException {
+        validationUtils.checkPrincipal(principal);
+        checkParticipant(conversationId, principal);
+        Resource resource = resourceService.upload(file, StorageBucket.MESSAGE, principal);
+        return messageService.attachResource(conversationId, messageId, resource, principal);
+    }
+
+    /** Danh sách participants của cuộc trò chuyện (phải là thành viên mới xem được). */
+    public List<String> getParticipants(Long conversationId, Principal principal) {
+        checkParticipant(conversationId, principal);
+        return getParticipants(conversationId);
     }
 
 }

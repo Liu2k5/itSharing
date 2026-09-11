@@ -20,7 +20,6 @@ import com.exe.itsharing.config.JwtService;
 import com.exe.itsharing.config.Urls;
 import com.exe.itsharing.dto.user.UserDto;
 import com.exe.itsharing.entity.user.User;
-import com.exe.itsharing.service.sanction.SanctionService;
 import com.exe.itsharing.service.user.UserService;
 
 import lombok.RequiredArgsConstructor;
@@ -32,15 +31,13 @@ public class AuthController {
     private final UserService userService;
     private final JwtService jwtService;
     private final AuthenticationManager authenticationManager;
-    private final SanctionService sanctionService;
 
     @GetMapping("/me")
     public UserDto getCurrentUser(Principal principal) {
         if (principal == null) {
             return null; // Trả về null nếu người dùng chưa đăng nhập
         }
-        User user = userService.findById(principal.getName());
-        return userService.toDto(user);
+        return userService.toDto(userService.findRequired(principal.getName()));
     }
 
     /** POST /api/auth/login — Đăng nhập, trả về JWT token + thông tin user */
@@ -48,14 +45,9 @@ public class AuthController {
     public ResponseEntity<?> login(@RequestBody LoginRequest request) {
         try {
             // Tài khoản đang bị khóa tạm thời / vô hiệu hóa → chặn đăng nhập kèm thông báo rõ ràng
-            if (request.username() != null) {
-                User existing = userService.findById(request.username());
-                if (existing != null) {
-                    String blockMsg = sanctionService.loginBlockMessage(existing.getUsername());
-                    if (blockMsg != null) {
-                        return ResponseEntity.status(HttpStatus.FORBIDDEN).body(Map.of("error", blockMsg));
-                    }
-                }
+            String blockMsg = userService.loginBlockMessage(request.username());
+            if (blockMsg != null) {
+                return ResponseEntity.status(HttpStatus.FORBIDDEN).body(Map.of("error", blockMsg));
             }
             Authentication authentication = authenticationManager.authenticate(
                     new UsernamePasswordAuthenticationToken(request.username(), request.password()));
@@ -79,24 +71,13 @@ public class AuthController {
     @PostMapping("/register")
     public ResponseEntity<?> register(@RequestBody RegisterRequest request) {
         try {
-            if (request.username() == null || request.username().isBlank()) {
-                return ResponseEntity.badRequest()
-                        .body(Map.of("error", "Tên đăng nhập không được để trống"));
-            }
-            if (request.password() == null || request.password().length() < 8) {
-                return ResponseEntity.badRequest()
-                        .body(Map.of("error", "Mật khẩu phải có ít nhất 8 ký tự"));
-            }
-            if (request.email() == null || request.email().isBlank()) {
-                return ResponseEntity.badRequest()
-                        .body(Map.of("error", "Email không được để trống"));
-            }
-
             User newUser = userService.register(
                     request.username(),
                     request.password(),
                     request.fullname(),
-                    request.email());
+                    request.email(),
+                    request.bankBin(),
+                    request.bankAccountNumber());
             return ResponseEntity.ok(Map.of(
                     "message", "Đăng ký thành công. Vui lòng kiểm tra email để kích hoạt tài khoản.",
                     "user", userService.toDto(newUser)));
@@ -122,11 +103,6 @@ public class AuthController {
     @PostMapping("/forgot-password")
     public ResponseEntity<?> forgotPassword(@RequestBody ForgotPasswordRequest request) {
         try {
-            if (request.email() == null || request.email().isBlank()) {
-                return ResponseEntity.badRequest()
-                        .body(Map.of("error", "Email không được để trống"));
-            }
-
             userService.forgotPassword(request.email());
             return ResponseEntity.ok(Map.of(
                     "message", "Nếu email đã được đăng ký, chúng tôi đã gửi hướng dẫn đặt lại mật khẩu."));
@@ -142,15 +118,6 @@ public class AuthController {
     @PostMapping("/reset-password")
     public ResponseEntity<?> resetPassword(@RequestBody ResetPasswordRequest request) {
         try {
-            if (request.token() == null || request.token().isBlank()) {
-                return ResponseEntity.badRequest()
-                        .body(Map.of("error", "Token không được để trống"));
-            }
-            if (request.password() == null || request.password().length() < 8) {
-                return ResponseEntity.badRequest()
-                        .body(Map.of("error", "Mật khẩu mới phải có ít nhất 8 ký tự"));
-            }
-
             boolean reset = userService.resetPassword(request.token(), request.password());
             if (!reset) {
                 return ResponseEntity.status(HttpStatus.BAD_REQUEST)
@@ -170,7 +137,8 @@ public class AuthController {
     public record LoginRequest(String username, String password) {
     }
 
-    public record RegisterRequest(String username, String password, String fullname, String email) {
+    public record RegisterRequest(String username, String password, String fullname, String email,
+            String bankBin, String bankAccountNumber) {
     }
 
     public record ForgotPasswordRequest(String email) {

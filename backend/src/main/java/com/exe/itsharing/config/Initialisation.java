@@ -46,6 +46,8 @@ public class Initialisation implements CommandLineRunner {
     public void run(String... args) throws Exception {
         userService.init();
         userService.initAdmin();
+        // Gán NH + số TK mẫu cho user demo đã tồn tại (để Bill/Payment COMPLETION không bị chặn)
+        userService.ensureDemoBankAccounts();
         notificationService.init();
         rolePermissionService.init();
         categoryService.init();

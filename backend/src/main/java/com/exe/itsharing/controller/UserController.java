@@ -30,7 +30,6 @@ import com.exe.itsharing.service.FileStorageService;
 import com.exe.itsharing.service.resource.ResourceService;
 import com.exe.itsharing.service.skill.UserSkillService;
 import com.exe.itsharing.service.user.UserService;
-import com.exe.itsharing.util.ValidationUtils;
 
 import lombok.RequiredArgsConstructor;
 import software.amazon.awssdk.core.ResponseInputStream;
@@ -45,19 +44,16 @@ public class UserController {
     private final ReputationScoreRepository reputationScoreRepository;
     private final ResourceService resourceService;
     private final FileStorageService fileStorageService;
-    private final ValidationUtils validationUtils;
 
     // ─── Profile ───────────────────────────────────────────────
     @GetMapping("/profile")
     public UserDto getProfile(Principal principal) {
-        validationUtils.checkPrincipal(principal);
-        return userService.toDto(userService.findById(principal.getName()));
+        return userService.toDto(userService.getProfile(principal));
     }
 
     @PutMapping("/profile")
     public UserDto updateProfile(@RequestBody UserDto userDto, Principal principal) {
-        validationUtils.checkPrincipal(principal);
-        return userService.toDto(userService.updateProfile(principal.getName(), userDto));
+        return userService.toDto(userService.updateProfile(principal, userDto));
     }
 
     /**
@@ -66,52 +62,43 @@ public class UserController {
      */
     @PutMapping("/bank")
     public UserDto updateBank(@RequestBody UserDto userDto, Principal principal) {
-        validationUtils.checkPrincipal(principal);
         return userService.toDto(userService.updateBankInfo(
-                principal.getName(), userDto.getBankBin(), userDto.getBankAccountNumber()));
+                principal, userDto.getBankBin(), userDto.getBankAccountNumber()));
     }
 
     /** DELETE /api/user/bank — Xóa thông tin ngân hàng (gỡ liên kết). */
     @DeleteMapping("/bank")
     public UserDto clearBank(Principal principal) {
-        validationUtils.checkPrincipal(principal);
-        return userService.toDto(userService.clearBankInfo(principal.getName()));
+        return userService.toDto(userService.clearBankInfo(principal));
     }
 
-    // ─── Password ──────────────────────────────────────────────
+    // ─── Password ─────────────────────────────────────────────
     @PutMapping("/password")
     public void changePassword(@RequestBody PasswordChangeDto dto, Principal principal) {
-        validationUtils.checkPrincipal(principal);
-        userService.changePassword(principal.getName(), dto.getOldPassword(), dto.getNewPassword());
+        userService.changePassword(principal, dto.getOldPassword(), dto.getNewPassword());
     }
 
     // ─── Skills ────────────────────────────────────────────────
     @GetMapping("/skill")
     public List<UserSkillDto> getSkills(Principal principal) {
-        validationUtils.checkPrincipal(principal);
-        return userSkillService.findByUsername(principal.getName()).stream()
+        return userSkillService.findByUsername(principal).stream()
                 .map(userSkillService::toDto)
                 .toList();
     }
 
     @PostMapping("/skill")
     public UserSkillDto add(@RequestBody UserSkillDto dto, Principal principal) {
-        validationUtils.checkPrincipal(principal);
-        dto.setUsername(principal.getName());
-        return userSkillService.toDto(userSkillService.add(dto));
+        return userSkillService.toDto(userSkillService.add(principal, dto));
     }
 
     @PutMapping("/skill")
     public UserSkillDto update(@RequestBody UserSkillDto dto, Principal principal) {
-        validationUtils.checkPrincipal(principal);
-        dto.setUsername(principal.getName());
-        return userSkillService.toDto(userSkillService.update(dto));
+        return userSkillService.toDto(userSkillService.update(principal, dto));
     }
 
     @DeleteMapping("/skill/{skillId}")
     public void delete(@PathVariable Long skillId, Principal principal) {
-        validationUtils.checkPrincipal(principal);
-        userSkillService.delete(principal.getName(), skillId);
+        userSkillService.delete(principal, skillId);
     }
 
     // ─── Member public profile ─────────────────────────────────

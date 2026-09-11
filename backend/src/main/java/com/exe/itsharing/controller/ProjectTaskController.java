@@ -16,7 +16,6 @@ import com.exe.itsharing.config.Urls;
 import com.exe.itsharing.dto.project.ProjectTaskDto;
 import com.exe.itsharing.enums.entity.ProjectTaskStatus;
 import com.exe.itsharing.service.project.ProjectTaskService;
-import com.exe.itsharing.util.ValidationUtils;
 
 import lombok.RequiredArgsConstructor;
 
@@ -25,12 +24,10 @@ import lombok.RequiredArgsConstructor;
 @RequestMapping(Urls.API + Urls.PROJECT_TASK)
 public class ProjectTaskController {
     private final ProjectTaskService projectTaskService;
-    private final ValidationUtils validationUtils;
 
     /** GET /api/project-task/{id} — Chi tiết một công việc */
     @GetMapping("/{id}")
     public ProjectTaskDto getTask(@PathVariable Long id, Principal principal) {
-        validationUtils.checkPrincipal(principal);
         return projectTaskService.getTaskDto(id, principal);
     }
 
@@ -55,12 +52,7 @@ public class ProjectTaskController {
     /** GET /api/project-task/{id}/next-statuses — Các trạng thái có thể chuyển tới */
     @GetMapping("/{id}/next-statuses")
     public List<ProjectTaskStatus> getNextStatuses(@PathVariable Long id, Principal principal) {
-        validationUtils.checkPrincipal(principal);
-        ProjectTaskDto task = projectTaskService.getTaskDto(id, principal);
-        if (task == null) {
-            return List.of();
-        }
-        return projectTaskService.getNextStatuses(task.getStatus());
+        return projectTaskService.getNextStatusesForTask(id, principal);
     }
 
     /** PUT /api/project-task/{id}/status — Cập nhật trạng thái (body: { "status": "PROCESSING" }) */

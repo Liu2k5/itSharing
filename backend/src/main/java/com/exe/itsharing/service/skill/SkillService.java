@@ -1,5 +1,6 @@
 package com.exe.itsharing.service.skill;
 
+import java.security.Principal;
 import java.util.List;
 import java.util.stream.Collectors;
 
@@ -137,6 +138,28 @@ public class SkillService implements DtoMapping<Skill, SkillDto> {
         validationUtils.checkExists(
                 id, skillRepository, "Skill not found: " + id);
         skillRepository.deleteById(id);
+    }
+
+    // ─── Thao tác quản trị kỹ năng: kiểm tra vai trò tại service ───
+
+    private static final String SKILL_FORBIDDEN = "Bạn không có quyền quản lý danh mục và kỹ năng";
+
+    @Transactional
+    public Skill create(Principal principal, SkillDto dto) {
+        validationUtils.checkAdminOrModerator(principal, SKILL_FORBIDDEN);
+        return create(dto);
+    }
+
+    @Transactional
+    public Skill update(Principal principal, Long id, SkillDto dto) {
+        validationUtils.checkAdminOrModerator(principal, SKILL_FORBIDDEN);
+        return update(id, dto);
+    }
+
+    @Transactional
+    public void delete(Principal principal, Long id) {
+        validationUtils.checkAdminOrModerator(principal, SKILL_FORBIDDEN);
+        delete(id);
     }
 
     @Transactional
