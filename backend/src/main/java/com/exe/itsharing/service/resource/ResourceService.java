@@ -173,7 +173,7 @@ public class ResourceService implements DtoMapping<Resource, ResourceDto> {
             save(res);
             fileStorageService.upload(bucket.getName().toLowerCase(), res.getKey(), data);
             return res;
-        } catch (Exception e)
+        } catch (Exception e) {
             throw new RuntimeException("Lỗi khi tải tài nguyên lên: " + e.getMessage(), e);
         }
     }

@@ -36,7 +36,8 @@ public class TradePostModerationListener {
             content += " (\"" + title + "\")";
         }
         try {
-            notificationService.create(
+            // Listener chạy ở AFTER_COMMIT → phải dùng giao dịch độc lập mới commit được thông báo
+            notificationService.createInNewTransaction(
                     event.authorUsername(),
                     content,
                     NotificationUrl.TRADE_POST.getPath(),

@@ -18,6 +18,7 @@ import com.exe.itsharing.entity.user.User;
 import com.exe.itsharing.enums.entity.ProjectTaskStatus;
 import com.exe.itsharing.enums.entity.Stage;
 import com.exe.itsharing.event.project.ProjectTaskAssignedEvent;
+import com.exe.itsharing.event.project.ProjectTaskDeadlineEvent;
 import com.exe.itsharing.event.project.ProjectTaskStatusChangedEvent;
 import com.exe.itsharing.interfaces.DtoMapping;
 import com.exe.itsharing.repository.project.ProjectMemberRepository;
@@ -297,9 +298,88 @@ public class ProjectTaskService implements DtoMapping<ProjectTask, ProjectTaskDt
         }
     }
 
+    // ─── Quét deadline công việc dự án (dùng cho job định kỳ) ────────────────────
+
+    /** Trạng thái còn phải theo dõi deadline — bỏ qua công việc đã hoàn thành / đã huỷ. */
+    private static final List<ProjectTaskStatus> OPEN_TASK_STATUSES =
+            List.of(ProjectTaskStatus.TODO, ProjectTaskStatus.PROCESSING);
+
+    /** Số giờ trước hạn chót để nhắc "sắp đến hạn". */
+    private static final long UPCOMING_DEADLINE_HOURS = 24;
+
+    /**
+     * Hàm 1: kiểm tra các công việc dự án ĐÃ QUÁ HẠN
+     * (endDate < hiện tại và trạng thái chưa DONE/CANCELLED) → phát sự kiện để thông báo
+     * cho người được giao việc và chủ dự án.
+     *
+     * @return số công việc quá hạn đã phát thông báo
+     */
+    @Transactional
+    public int checkOverdueProjectTasks() {
+        List<ProjectTask> overdueTasks = projectTaskRepository
+                .findByEndDateBeforeAndStatusIn(new Date(), OPEN_TASK_STATUSES);
+        int notified = 0;
+        for (ProjectTask task : overdueTasks) {
+            if (publishProjectTaskDeadline(task, true)) {
+                notified++;
+            }
+        }
+        if (notified > 0) {
+            log.info("checkOverdueProjectTasks: đã phát thông báo {} công việc dự án quá hạn.", notified);
+        }
+        return notified;
+    }
+
+    /**
+     * Hàm 2: kiểm tra các công việc dự án SẮP ĐẾN HẠN
+     * (endDate trong vòng {@link #UPCOMING_DEADLINE_HOURS} giờ tới và trạng thái chưa DONE/CANCELLED)
+     * → phát sự kiện để thông báo cho người được giao việc và chủ dự án.
+     *
+     * @return số công việc sắp đến hạn đã phát thông báo
+     */
+    @Transactional
+    public int checkUpcomingProjectTaskDeadlines() {
+        Date now = new Date();
+        Date soon = new Date(now.getTime() + UPCOMING_DEADLINE_HOURS * 3600_000L);
+        List<ProjectTask> upcomingTasks = projectTaskRepository
+                .findByEndDateBetweenAndStatusIn(now, soon, OPEN_TASK_STATUSES);
+        int notified = 0;
+        for (ProjectTask task : upcomingTasks) {
+            if (publishProjectTaskDeadline(task, false)) {
+                notified++;
+            }
+        }
+        if (notified > 0) {
+            log.info("checkUpcomingProjectTaskDeadlines: đã phát thông báo {} công việc dự án sắp đến hạn.", notified);
+        }
+        return notified;
+    }
+
+    /**
+     * Phát sự kiện deadline cho một công việc. Bỏ qua công việc không có hạn chót
+     * hoặc không xác định được dự án (không thể tạo thông báo).
+     */
+    private boolean publishProjectTaskDeadline(ProjectTask task, boolean overdue) {
+        if (task == null || task.getEndDate() == null) {
+            return false;
+        }
+        Long projectId = safeUtils.safe(() -> task.getProject().getId());
+        if (projectId == null) {
+            return false;
+        }
+        applicationEventPublisher.publishEvent(new ProjectTaskDeadlineEvent(
+                projectId,
+                task.getId(),
+                task.getTitle(),
+                safeUtils.safe(() -> task.getProject().getName(), ""),
+                safeUtils.safe(() -> task.getAssignee().getUsername()),
+                task.getEndDate(),
+                overdue));
+        return true;
+    }
+
     /** Kiểm tra user có phải chủ sở hữu dự án không. */
-    private boolean isProjectOwner(Project project, String username) {
-        if (project == null) {
+    private boolean isProjectOwner(Project project, String username) {        if (project == null) {
             return false;
         }
         ProjectMember pm = projectMemberRepository

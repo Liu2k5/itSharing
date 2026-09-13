@@ -60,7 +60,7 @@ public class OverdueTaskListener {
             return;
         }
 
-        notificationService.create(assignee.getUsername(), content, NotificationUrl.TASK.getPath(), String.valueOf(event.tradePostId()));
+        notificationService.createInNewTransaction(assignee.getUsername(), content, NotificationUrl.TASK.getPath(), String.valueOf(event.tradePostId()));
         log.info("Đã tạo thông báo task {} cho {}", event.overdue() ? "quá hạn" : "sắp đến hạn", assignee.getUsername());
     }
 }

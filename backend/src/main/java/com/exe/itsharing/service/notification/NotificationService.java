@@ -185,6 +185,22 @@ public class NotificationService implements DtoMapping<Notification, Notificatio
         }
     }
 
+    /**
+     * Tạo thông báo trong một GIAO DỊCH ĐỘC LẬP (REQUIRES_NEW) — dùng cho các listener chạy ở
+     * pha {@code AFTER_COMMIT} (thông báo deadline, duyệt bài, giao việc...).
+     *
+     * Lý do: khi AFTER_COMMIT chạy, giao dịch cũ ĐÃ commit nhưng tài nguyên JDBC vẫn còn gắn với
+     * thread hiện tại. Một lệnh gọi {@code REQUIRED} (mặc định) sẽ "tham gia" vào giao dịch đã kết
+     * thúc đó → Hibernate flush INSERT nhưng không có commit thật, và HikariCP rollback connection
+     * khi trả về pool ⇒ thông báo bị mất (id bị tiêu thụ nhưng không có dòng nào trong DB).
+     * REQUIRES_NEW tạm treo tài nguyên cũ và mở giao dịch mới ⇒ bản ghi được commit thật.
+     */
+    @org.springframework.transaction.annotation.Transactional(
+            propagation = org.springframework.transaction.annotation.Propagation.REQUIRES_NEW)
+    public Notification createInNewTransaction(String username, String content, String url, String relatedId) {
+        return create(username, content, url, relatedId);
+    }
+
     private void checkUser(Principal principal) {
         validationUtils.checkPrincipal(principal, "Người dùng chưa đăng nhập");
         if (userService.existsByUsername(principal.getName()) == null) {

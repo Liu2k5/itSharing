@@ -5,6 +5,7 @@ import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
 import com.exe.itsharing.service.notification.NotificationService;
+import com.exe.itsharing.service.project.ProjectTaskService;
 import com.exe.itsharing.service.task.TaskService;
 
 import lombok.RequiredArgsConstructor;
@@ -15,6 +16,7 @@ import lombok.RequiredArgsConstructor;
 public class TimingTasksConfig {
     private final NotificationService notificationService;
     private final TaskService taskService;
+    private final ProjectTaskService projectTaskService;
     
     private static final String CRON_EXPRESSION = "0 0 0 * * *"; // Run every day at midnight
 
@@ -25,12 +27,24 @@ public class TimingTasksConfig {
     }
 
     @Scheduled(fixedRate = 3600000) // mỗi giờ
-    public void markOverdueTasks() {
+    public void notifyOverdueTasks() {
         taskService.checkOverdueTasks();
     }
 
     @Scheduled(fixedRate = 3600000) // mỗi giờ
     public void checkUpcomingTasks() {
         taskService.checkUpcomingDeadlineTasks();
+    }
+
+    /** Mỗi giờ: thông báo các CÔNG VIỆC DỰ ÁN đã quá hạn (ProjectTask quá endDate). */
+    @Scheduled(fixedRate = 3600000)
+    public void notifyOverdueProjectTasks() {
+        projectTaskService.checkOverdueProjectTasks();
+    }
+
+    /** Mỗi giờ: thông báo các CÔNG VIỆC DỰ ÁN sắp đến hạn (trong vòng 24 giờ tới). */
+    @Scheduled(fixedRate = 3600000)
+    public void checkUpcomingProjectTaskDeadlines() {
+        projectTaskService.checkUpcomingProjectTaskDeadlines();
     }
 }

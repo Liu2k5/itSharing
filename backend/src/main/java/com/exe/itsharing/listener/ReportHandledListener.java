@@ -31,7 +31,8 @@ public class ReportHandledListener {
                 ? "Báo cáo #" + event.reportId() + " của bạn đã được xử lý. Cảm ơn bạn đã đóng góp cho cộng đồng."
                 : "Báo cáo #" + event.reportId() + " của bạn đã bị từ chối (không đủ căn cứ vi phạm).";
         try {
-            notificationService.create(
+            // Listener chạy ở AFTER_COMMIT → dùng giao dịch độc lập
+            notificationService.createInNewTransaction(
                     event.reporterUsername(),
                     content,
                     NotificationUrl.HOME.getPath(),

@@ -35,7 +35,8 @@ public class ForumNotificationListener {
                 ? "@" + event.actorUsername() + " đã phản hồi bình luận của bạn: " + preview
                 : "@" + event.actorUsername() + " đã bình luận bài viết của bạn: " + preview;
         try {
-            notificationService.create(
+            // Listener chạy ở AFTER_COMMIT → dùng giao dịch độc lập
+            notificationService.createInNewTransaction(
                     event.targetUsername(),
                     content,
                     NotificationUrl.FORUM.getPath(),

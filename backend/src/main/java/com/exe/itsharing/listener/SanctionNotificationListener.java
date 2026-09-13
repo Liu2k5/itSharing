@@ -38,7 +38,8 @@ public class SanctionNotificationListener {
                     + ". Nếu bạn cho rằng có sai sót, vui lòng liên hệ quản trị viên.";
         }
         try {
-            notificationService.create(
+            // Listener chạy ở AFTER_COMMIT → dùng giao dịch độc lập
+            notificationService.createInNewTransaction(
                     event.targetUsername(),
                     content,
                     NotificationUrl.HOME.getPath(),

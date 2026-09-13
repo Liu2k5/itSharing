@@ -1,6 +1,9 @@
 package com.exe.itsharing.listener;
 
 import com.exe.itsharing.util.SafeUtils;
+import java.text.SimpleDateFormat;
+import java.util.ArrayList;
+import java.util.Date;
 import java.util.List;
 
 import org.springframework.stereotype.Component;
@@ -10,6 +13,7 @@ import org.springframework.transaction.event.TransactionalEventListener;
 import com.exe.itsharing.enums.NotificationUrl;
 import com.exe.itsharing.enums.entity.ProjectTaskStatus;
 import com.exe.itsharing.event.project.ProjectTaskAssignedEvent;
+import com.exe.itsharing.event.project.ProjectTaskDeadlineEvent;
 import com.exe.itsharing.event.project.ProjectTaskStatusChangedEvent;
 import com.exe.itsharing.repository.project.ProjectMemberRepository;
 import com.exe.itsharing.service.notification.NotificationService;
@@ -42,7 +46,8 @@ public class ProjectTaskNotificationListener {
                 + (event.projectName() == null || event.projectName().isBlank()
                         ? "" : " trong dự án " + event.projectName());
         try {
-            notificationService.create(
+            // Listener chạy ở AFTER_COMMIT → dùng giao dịch độc lập
+            notificationService.createInNewTransaction(
                     event.assigneeUsername(),
                     content,
                     NotificationUrl.PROJECT_TRACKING.getPath(),
@@ -72,7 +77,8 @@ public class ProjectTaskNotificationListener {
                 + (projectName.isBlank() ? "" : " (" + projectName + ")");
         for (String owner : owners) {
             try {
-                notificationService.create(
+                // Listener chạy ở AFTER_COMMIT → dùng giao dịch độc lập
+                notificationService.createInNewTransaction(
                         owner,
                         content,
                         NotificationUrl.PROJECT_TRACKING.getPath(),
@@ -82,6 +88,63 @@ public class ProjectTaskNotificationListener {
                 log.warn("Không tạo được notification cho {}: {}", owner, ex.getMessage());
             }
         }
+    }
+
+    /**
+     * Công việc dự án QUÁ HẠN / SẮP ĐẾN HẠN → thông báo cho người được giao việc và chủ sở hữu dự án
+     * (nội dung trùng sẽ được bỏ qua để job định kỳ không tạo thông báo lặp lại).
+     */
+    @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
+    public void onTaskDeadline(ProjectTaskDeadlineEvent event) {
+        if (event.projectId() == null || event.taskTitle() == null) {
+            return;
+        }
+        String projectName = safeUtils.orGet(event.projectName(), "");
+        String deadline = formatDate(event.endDate());
+        String content = event.overdue()
+                ? String.format("Công việc \"%s\"%s đã quá hạn (hạn chót %s) và chưa được hoàn thành.",
+                        event.taskTitle(), projectName.isBlank() ? "" : " trong dự án " + projectName, deadline)
+                : String.format("Công việc \"%s\"%s sắp đến hạn (hạn chót %s). Hãy hoàn thành trước deadline!",
+                        event.taskTitle(), projectName.isBlank() ? "" : " trong dự án " + projectName, deadline);
+
+        // Người nhận: người được giao việc + (các) chủ sở hữu dự án
+        List<String> recipients = new ArrayList<>();
+        if (event.assigneeUsername() != null && !event.assigneeUsername().isBlank()) {
+            recipients.add(event.assigneeUsername());
+        }
+        projectMemberRepository.findByProject_Id(event.projectId()).stream()
+                .filter(pm -> Boolean.TRUE.equals(pm.getIsOwner()))
+                .map(pm -> safeUtils.safe(() -> pm.getUser().getUsername()))
+                .filter(username -> username != null && !recipients.contains(username))
+                .forEach(recipients::add);
+
+        for (String username : recipients) {
+            // Tránh tạo trùng thông báo mỗi lần job định kỳ chạy
+            if (notificationService.existsByUsernameAndContent(username, content)) {
+                continue;
+            }
+            try {
+                // Dùng giao dịch độc lập: listener chạy ở AFTER_COMMIT nên REQUIRED sẽ không commit thật
+                notificationService.createInNewTransaction(
+                        username,
+                        content,
+                        NotificationUrl.PROJECT_TRACKING.getPath(),
+                        String.valueOf(event.projectId()));
+                log.info("Đã tạo thông báo công việc dự án #{} {} cho {}",
+                        event.taskId(), event.overdue() ? "quá hạn" : "sắp đến hạn", username);
+            } catch (Exception ex) {
+                // Không để lỗi thông báo ảnh hưởng tới luồng nghiệp vụ
+                log.warn("Không tạo được thông báo deadline cho {}: {}", username, ex.getMessage());
+            }
+        }
+    }
+
+    /** Định dạng hạn chót để hiển thị trong nội dung thông báo. */
+    private String formatDate(Date date) {
+        if (date == null) {
+            return "không xác định";
+        }
+        return new SimpleDateFormat("dd/MM/yyyy HH:mm").format(date);
     }
 
     private String labelStatus(ProjectTaskStatus status) {
