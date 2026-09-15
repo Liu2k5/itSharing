@@ -27,4 +27,7 @@ public class ForumPostDto {
     private LocalDateTime createdAt;
     private Integer commentCount;
     private List<ResourceDto> resources;
+
+    /** null = chờ duyệt (gói Free), true = đã duyệt/duyệt tự động (Bạc, Vàng, nhân viên), false = bị từ chối. */
+    private Boolean approved;
 }

@@ -44,6 +44,7 @@ public class TradeService implements DtoMapping<Trade, TradeDto> {
     private final ApplicationEventPublisher applicationEventPublisher;
     private final PaymentService paymentService;
     private final BillService billService;
+    private final com.exe.itsharing.service.user.MembershipService membershipService;
 
     @Override
     @Transactional
@@ -168,6 +169,10 @@ public class TradeService implements DtoMapping<Trade, TradeDto> {
                 fromUsername, userRepository, "Không tìm thấy người dùng: " + fromUsername);
         User toUser = validationUtils.checkExists(
                 toUsername, userRepository, "Không tìm thấy người dùng: " + toUsername);
+
+        // Hạn mức theo gói: số GIAO DỊCH ĐANG THỰC HIỆN mà bên tạo (principal) được phép có cùng lúc
+        membershipService.checkActiveTransactions(principalUsername);
+
         TradeBusinessStep businessStep = TradeBusinessStep.NEW;
         // Ghi nhận giá giao dịch = giá niêm yết của bài đăng (sẽ được chốt lại theo đơn khi duyệt)
         Long amount = tradePost.getPrice();
@@ -177,6 +182,7 @@ public class TradeService implements DtoMapping<Trade, TradeDto> {
                 .toUser(toUser)
                 .businessStep(businessStep)
                 .price(amount)
+                .createdAt(java.time.LocalDateTime.now())
                 .build();
         try {
             tradeRepository.save(trade);

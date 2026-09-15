@@ -57,6 +57,8 @@ public class SecurityConfig {
 
                 // phạm vi quyền cho người dùng đã đăng nhập
                     .requestMatchers(LOGGED_IN_ALLOWED).authenticated()
+                    .requestMatchers(Urls.MEMBERSHIP + "/**", Urls.API + Urls.MEMBERSHIP + "/**").authenticated()
+                    .requestMatchers(HttpMethod.PUT, Urls.API + Urls.MEMBERSHIP + "/users/**").hasAuthority(Permission.USER_MANAGEMENT.name())
                     .requestMatchers(Urls.USER + "/**", Urls.API + Urls.USER + "/**").authenticated()
                     .requestMatchers(Urls.CONVERSATION + "/**", Urls.API + Urls.CONVERSATION + "/**").authenticated()
                     .requestMatchers(Urls.PROJECT + "/**", Urls.API + Urls.PROJECT + "/**").authenticated()

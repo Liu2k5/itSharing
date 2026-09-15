@@ -4,6 +4,7 @@ import React, { useState, useEffect } from 'react';
 import AppShell, { useAppShell } from '../AppShell';
 import { userProfileApi, categorySkillsApi, resourcesApi, banksApi } from '../../src/api';
 import { avatarSrc, bannerSrc, PLACEHOLDER_AVATAR, PLACEHOLDER_BANNER } from '../../src/imageUrls';
+import MembershipSection from './MembershipSection';
 
 export default function SettingsPage() {
   return (
@@ -42,6 +43,7 @@ function SettingsView({ currentUser, loadingUser, retryFetchUser }) {
     { key: 'password', label: 'Đổi mật khẩu', icon: '🔒' },
     { key: 'skills', label: 'Kỹ năng', icon: '⚡' },
     { key: 'bank', label: 'Tài khoản ngân hàng', icon: '🏦' },
+    { key: 'membership', label: 'Gói thành viên', icon: '💎' },
   ];
 
   return (
@@ -82,6 +84,7 @@ function SettingsView({ currentUser, loadingUser, retryFetchUser }) {
       {activeSection === 'password' && <PasswordSection />}
       {activeSection === 'skills' && <SkillsSection />}
       {activeSection === 'bank' && <BankSection currentUser={currentUser} retryFetchUser={retryFetchUser} />}
+      {activeSection === 'membership' && <MembershipSection currentUser={currentUser} />}
     </div>
   );
 }

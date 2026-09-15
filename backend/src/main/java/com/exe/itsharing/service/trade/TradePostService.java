@@ -85,6 +85,7 @@ public class TradePostService implements DtoMapping<TradePost, TradePostDto> {
     private final NotificationService notificationService;
     private final BillService billService;
     private final com.exe.itsharing.service.message.ConversationService conversationService;
+    private final com.exe.itsharing.service.user.MembershipService membershipService;
 
     @Override
     @Transactional
@@ -138,10 +139,12 @@ public class TradePostService implements DtoMapping<TradePost, TradePostDto> {
         TradePostType postType = dto.getPostType();
         User user = userService.findById(dto.getUsername());
         TradeType type = dto.getTradeType();
-        List<Skill> skills = dto.getSkillId()
-                                .stream()
-                                .map(skillService::findById)
-                                .toList();
+        List<Skill> skills = dto.getSkillId() == null
+                ? List.of()
+                : dto.getSkillId()
+                        .stream()
+                        .map(skillService::findById)
+                        .toList();
         ProjectTask projectTask = dto.getProjectTaskId() != null 
             ? projectTaskService.findById(dto.getProjectTaskId()) 
             : null;
@@ -437,12 +440,22 @@ public class TradePostService implements DtoMapping<TradePost, TradePostDto> {
             throw new IllegalArgumentException("Giới hạn tham gia phải là số nguyên dương");
         }
 
+        // ─── Hạn mức theo GÓI người dùng (FREE / Bạc / Vàng) ───
+        membershipService.checkTradePostQuota(principal.getName());
+        membershipService.checkMaxTransactionValue(principal.getName(), tradePostDto.getPrice());
+
+        // Chủ bài đăng LUÔN là người đang đăng nhập (không tin username do client gửi lên)
+        tradePostDto.setUsername(principal.getName());
+
         try {
             TradePost tradePost = toEntity(tradePostDto);
             tradePost.setId(null);
             tradePost.setClosed(false);
-            // Bài đăng mới cần Moderator duyệt trước khi hiển thị công khai
-            tradePost.setApproved(false);
+            // Thời điểm tạo do BACKEND quyết định (dùng cho hạn mức "bài giao dịch/tháng" của gói)
+            tradePost.setCreatedAt(java.time.LocalDateTime.now());
+            // Gói Bạc/Vàng (và nhân viên): KHÔNG cần chờ duyệt — duyệt tự động.
+            // Gói Free: giữ approved = false để vào hàng chờ Moderator duyệt.
+            tradePost.setApproved(membershipService.canAutoApprove(principal.getName()) ? Boolean.TRUE : Boolean.FALSE);
 
             TradePost saved = tradePostRepository.save(tradePost);
 

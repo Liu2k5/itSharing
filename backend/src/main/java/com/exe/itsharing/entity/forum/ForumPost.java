@@ -51,4 +51,10 @@ public class ForumPost implements Serializable {
     private String content;
 
     private LocalDateTime createdAt;
+
+    /**
+     * Trạng thái duyệt bài viết: null = chờ duyệt (gói Free), true = đã duyệt/được duyệt tự động
+     * (gói Bạc/Vàng hoặc nhân viên), false = bị từ chối.
+     */
+    private Boolean approved;
 }

@@ -46,6 +46,7 @@ public class ForumPostService implements DtoMapping<ForumPost, ForumPostDto> {
     private final SafeUtils safeUtils;
     private final SanctionService sanctionService;
     private final ApplicationEventPublisher applicationEventPublisher;
+    private final com.exe.itsharing.service.user.MembershipService membershipService;
 
     @Override
     @Transactional
@@ -62,6 +63,7 @@ public class ForumPostService implements DtoMapping<ForumPost, ForumPostDto> {
                 .title(entity.getTitle())
                 .content(entity.getContent())
                 .createdAt(entity.getCreatedAt())
+                .approved(entity.getApproved())
                 .commentCount(commentRepository.findByPost_Id(entity.getId()).size())
                 .resources(safeUtils.safe(() -> entity.getResources().stream()
                         .map(resourceService::toDto).toList()))
@@ -104,9 +106,19 @@ public class ForumPostService implements DtoMapping<ForumPost, ForumPostDto> {
                 .build();
     }
 
+    /**
+     * Danh sách bài diễn đàn HIỂN THỊ CÔNG KHAI: chỉ bài đã duyệt.
+     * Gói Free có bài "chờ duyệt" → tác giả vẫn thấy bài của mình; Moderator/Admin thấy tất cả.
+     */
     @Transactional
-    public List<ForumPostDto> findAll(String q) {
-        java.util.stream.Stream<ForumPost> stream = forumPostRepository.findAll().stream();
+    public List<ForumPostDto> findAll(String q, Principal principal) {
+        String username = principal == null ? null : principal.getName();
+        boolean staff = username != null && safeUtils.safe(() -> validationUtils.isAdminOrModerator(username), false);
+        java.util.stream.Stream<ForumPost> stream = forumPostRepository.findAll().stream()
+                .filter(post -> Boolean.TRUE.equals(post.getApproved())
+                        || staff
+                        || (username != null && post.getAuthor() != null
+                                && username.equals(post.getAuthor().getUsername())));
         if (q != null && !q.isBlank()) {
             String term = q.trim().toLowerCase();
             stream = stream.filter(p ->
@@ -114,6 +126,28 @@ public class ForumPostService implements DtoMapping<ForumPost, ForumPostDto> {
                     || (p.getContent() != null && p.getContent().toLowerCase().contains(term)));
         }
         return stream.map(this::toDto).toList();
+    }
+
+    /** Danh sách bài diễn đàn CHỜ DUYỆT (Moderator/Admin). */
+    @Transactional
+    public List<ForumPostDto> findPending(Principal principal) {
+        validationUtils.checkAdminOrModerator(principal, "Bạn không có quyền duyệt bài diễn đàn");
+        return forumPostRepository.findPending().stream()
+                .map(this::toDto)
+                .toList();
+    }
+
+    /** Duyệt / từ chối bài diễn đàn (Moderator/Admin). */
+    @Transactional
+    public ForumPostDto moderate(Long id, boolean approved, Principal principal) {
+        validationUtils.checkAdminOrModerator(principal, "Bạn không có quyền duyệt bài diễn đàn");
+        ForumPost post = validationUtils.checkExists(id, forumPostRepository, "Không tìm thấy bài viết: " + id);
+        post.setApproved(approved);
+        try {
+            return toDto(forumPostRepository.save(post));
+        } catch (Exception e) {
+            throw new RuntimeException("Không thể duyệt bài diễn đàn: " + e.getMessage(), e);
+        }
     }
 
     @Transactional
@@ -126,12 +160,16 @@ public class ForumPostService implements DtoMapping<ForumPost, ForumPostDto> {
         validationUtils.checkPrincipal(principal);
         // Người dùng bị cấm đăng bài diễn đàn / khóa / vô hiệu hóa không được tạo bài viết
         sanctionService.ensureAllowed(principal.getName(), ReportContentType.FORUM_POST);
+        // Hạn mức theo gói người dùng (số bài diễn đàn / tháng)
+        membershipService.checkForumPostQuota(principal.getName());
 
         try {
             dto.setAuthorUsername(principal.getName());
             dto.setCreatedAt(LocalDateTime.now());
             ForumPost post = toEntity(dto);
             post.setId(null);
+            // Gói Bạc/Vàng (và nhân viên): không cần chờ duyệt; gói Free: chờ Moderator duyệt
+            post.setApproved(membershipService.canAutoApprove(principal.getName()) ? Boolean.TRUE : null);
             forumPostRepository.save(post);
             return toDto(post);
             
@@ -226,6 +264,7 @@ public class ForumPostService implements DtoMapping<ForumPost, ForumPostDto> {
                     .categories(List.of(catSE, catAI))
                     .title("Spring Boot + React: Kinh nghiệm xây dựng full-stack app")
                     .content("Mình đang làm một dự án ITSharing sử dụng Spring Boot 3 + Next.js 16. Có bạn nào từng làm kiểu kiến trúc này chưa? Mình muốn chia sẻ một số kinh nghiệm:\n\n1. Dùng DTO để tránh LazyInitializationException\n2. @Transactional rất quan trọng khi truy cập quan hệ lazy\n3. Nên dùng fetch join cho các truy vấn phức tạp\n\nMọi người có tips gì hay không?")
+                    .approved(true)
                     .createdAt(LocalDateTime.now().minusDays(2))
                     .build();
 
@@ -234,6 +273,7 @@ public class ForumPostService implements DtoMapping<ForumPost, ForumPostDto> {
                     .categories(List.of(catAI))
                     .title("Học máy cơ bản cho người mới bắt đầu")
                     .content("Chào mọi người! Mình mới bắt đầu học về machine learning. \nMình đang tìm hiểu về:\n- supervised learning\n- neural networks\n- Python với scikit-learn\n\nCó ai có tài liệu hay giới thiệu không? Mình muốn tìm hiểu từ cơ bản đến nâng cao ạ.")
+                    .approved(true)
                     .createdAt(LocalDateTime.now().minusDays(1))
                     .build();
 
@@ -242,6 +282,7 @@ public class ForumPostService implements DtoMapping<ForumPost, ForumPostDto> {
                     .categories(List.of(catSecurity, catSE))
                     .title("Lỗ hổng bảo mật phổ biến trong Web App 2026")
                     .content("Năm 2026 này, mình thấy vẫn còn rất nhiều web app bị tấn công bởi các lỗ hổng cơ bản:\n\n• SQL Injection - vẫn còn xuất hiện ở nhiều nơi\n• XSS - đặc biệt là các app dùng React mà quên sanitize\n• CSRF - quên implement token\n• Lỗi auth - session không an toàn\n\nMọi người có tools nào để check tự động không?")
+                    .approved(true)
                     .createdAt(LocalDateTime.now().minusHours(12))
                     .build();
 
@@ -250,6 +291,7 @@ public class ForumPostService implements DtoMapping<ForumPost, ForumPostDto> {
                     .categories(List.of(catDesign, catSE))
                     .title("UI/UX Tips cho ứng dụng IT Sharing")
                     .content("Xin chào! Mình là moderator. Hôm nay mình muốn chia sẻ một số tips UI/UX:\n\n1. Glassomorphic design đang hot, nhưng đừng lạm dụng\n2. Màu sắc cần có contrast tốt cho accessibility\n3. Animation giúp UX mượt mà hơn\n4. Mobile-first là bắt buộc\n\nCác bạn có feedback gì cho giao diện hiện tại của IT Sharing không?")
+                    .approved(true)
                     .createdAt(LocalDateTime.now().minusHours(6))
                     .build();
 
@@ -258,6 +300,7 @@ public class ForumPostService implements DtoMapping<ForumPost, ForumPostDto> {
                     .categories(List.of(catAI))
                     .title("RAG (Retrieval-Augmented Generation) là gì?")
                     .content("Mình mới tìm hiểu về RAG - một kỹ thuật kết hợp giữa retrieval và generation để cải thiện chất lượng LLM.\n\nCách hoạt động:\n1. Nhận câu hỏi từ user\n2. Truy xuất documents liên quan từ vector database\n3. Đưa context vào prompt cho LLM\n4. LLM sinh câu trả lời dựa trên context\n\nRất hữu ích cho chatbot hỗ trợ khách hàng!")
+                    .approved(true)
                     .createdAt(LocalDateTime.now().minusHours(3))
                     .build();
 

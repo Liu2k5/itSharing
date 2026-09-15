@@ -13,4 +13,10 @@ public interface ResourceRepository extends JpaRepository<Resource, Long> {
 
     boolean existsByOwnerUsername(String ownerUsername);
 
+    /** Tổng dung lượng (bytes) tài nguyên do người dùng tải lên (dùng cho hạn mức "tổng storage"). */
+    @org.springframework.data.jpa.repository.Query("""
+            SELECT COALESCE(SUM(r.size), 0) FROM Resource r WHERE r.ownerUsername = :username
+            """)
+    Long sumSizeByOwnerUsername(@org.springframework.data.repository.query.Param("username") String username);
+
 }

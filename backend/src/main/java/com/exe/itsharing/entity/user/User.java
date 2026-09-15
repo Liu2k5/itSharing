@@ -7,6 +7,7 @@ import java.util.List;
 import org.hibernate.annotations.CreationTimestamp;
 
 import com.exe.itsharing.entity.resource.Resource;
+import com.exe.itsharing.enums.entity.MembershipPackage;
 import com.exe.itsharing.enums.entity.Role;
 
 import jakarta.persistence.Column;
@@ -72,4 +73,14 @@ public class User implements Serializable {
 
     @Enumerated(EnumType.STRING)
     private List<Role> role;
+
+    /**
+     * Gói người dùng hiện tại của MEMBER (FREE/SILVER/GOLD).
+     * null (dữ liệu cũ) được coi là {@link MembershipPackage#FREE}.
+     */
+    @Enumerated(EnumType.STRING)
+    private MembershipPackage membershipPackage;
+
+    /** Ngày hết hạn của gói trả phí (null = không hết hạn / gói FREE). */
+    private LocalDateTime packageExpiresAt;
 }

@@ -13,4 +13,12 @@ public interface ResourceDownloadRepository extends JpaRepository<ResourceDownlo
 
     void deleteByResource_Id(Long resourceId);
 
+    /** Tổng dung lượng (bytes) người dùng đã tải xuống từ một mốc thời gian (hạn mức "download/tháng"). */
+    @org.springframework.data.jpa.repository.Query("""
+            SELECT COALESCE(SUM(rd.resource.size), 0) FROM ResourceDownload rd
+            WHERE rd.user.username = :username AND rd.downloadedAt >= :from
+            """)
+    Long sumDownloadedSizeByUsername(@org.springframework.data.repository.query.Param("username") String username,
+            @org.springframework.data.repository.query.Param("from") java.time.LocalDateTime from);
+
 }

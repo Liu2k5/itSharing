@@ -61,16 +61,23 @@ public class ResourceController {
     }
 
     @GetMapping("/{id}/download")
-    public ResponseEntity<InputStreamResource> download(@PathVariable Long id) throws IOException {
+    public ResponseEntity<InputStreamResource> download(@PathVariable Long id, Principal principal) throws IOException {
         Resource resource = resourceService.findById(id);
         if (resource == null) {
             return ResponseEntity.notFound().build();
         }
 
+        // Hạn mức "download/tháng" theo gói người dùng (staff không bị giới hạn)
+        String username = principal == null ? null : principal.getName();
+        resourceService.checkDownloadQuota(username, id);
+
         String bucket = resource.getBucket().getName().toLowerCase();
         String key = resource.getKey();
         
         ResponseInputStream<GetObjectResponse> s3Stream = fileStorageService.download(bucket, key);
+
+        // Ghi nhận lượt tải để tính hạn mức tháng
+        resourceService.recordDownload(username, id);
 
         InputStreamResource body = new InputStreamResource(s3Stream);
         return ResponseEntity.ok()

@@ -44,6 +44,7 @@ public class UserService implements UserDetailsService, DtoMapping<User, UserDto
     private final EmailService emailService;
     private final SanctionService sanctionService;
     private final BankService bankService;
+    private final MembershipService membershipService;
     private final SafeUtils safeUtils;
     private final TradeRepository tradeRepository;
 
@@ -84,6 +85,10 @@ public class UserService implements UserDetailsService, DtoMapping<User, UserDto
                 .bankVerified(entity.getBankVerified())
                 .createdAt(entity.getCreatedAt())
                 .roles(entity.getRole())
+                // Gói người dùng hiệu lực (gói hết hạn ⇒ Free; nhân viên ⇒ Vàng)
+                .packageCode(membershipService.effectivePackage(entity).name())
+                .packageLabel(membershipService.effectivePackage(entity).getLabel())
+                .packageExpiresAt(entity.getPackageExpiresAt())
                 .permissions(entity.getRole().stream()
                         .map(role -> rolePermissionService.findByRole(role))
                         .flatMap(List::stream)
@@ -192,6 +197,30 @@ public class UserService implements UserDetailsService, DtoMapping<User, UserDto
         }
     }
 
+
+    /**
+     * Gán GÓI MẪU cho các user demo để thấy rõ khác biệt giữa 3 gói:
+     * member = FREE, member2 = Bạc (180 ngày), member3 = Vàng (365 ngày).
+     * Chỉ gán khi user chưa có gói (không ghi đè dữ liệu đã thiết lập).
+     */
+    @Transactional
+    public void ensureDemoPackages() {
+        Object[][] demo = {
+            { "member2", com.exe.itsharing.enums.entity.MembershipPackage.SILVER },
+            { "member3", com.exe.itsharing.enums.entity.MembershipPackage.GOLD },
+        };
+        for (Object[] row : demo) {
+            User user = userRepository.findById((String) row[0]).orElse(null);
+            if (user != null && user.getMembershipPackage() == null) {
+                com.exe.itsharing.enums.entity.MembershipPackage pkg =
+                        (com.exe.itsharing.enums.entity.MembershipPackage) row[1];
+                user.setMembershipPackage(pkg);
+                user.setPackageExpiresAt(java.time.LocalDateTime.now().plusDays(pkg.getDurationDays()));
+                userRepository.save(user);
+                log.info("UserService.ensureDemoPackages: gán gói {} cho '{}'", pkg, row[0]);
+            }
+        }
+    }
 
     @Value("${system.username}")
     private String systemUsername;

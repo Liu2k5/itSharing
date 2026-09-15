@@ -2,6 +2,8 @@ package com.exe.itsharing.entity.trade;
 
 import java.io.Serializable;
 
+import java.time.LocalDateTime;
+
 import com.exe.itsharing.entity.user.User;
 import com.exe.itsharing.enums.TradeBusinessStep;
 
@@ -47,5 +49,8 @@ public class Trade implements Serializable {
 
     @Enumerated(EnumType.STRING)
     private TradeBusinessStep businessStep;
+
+    /** Thời điểm giao dịch được tạo (dùng để tính hạn mức "giá trị giao dịch/tháng"). */
+    private LocalDateTime createdAt;
     
 }

@@ -31,8 +31,26 @@ public class ForumPostController {
     private final ForumPostService forumPostService;
 
     @GetMapping
-    public List<ForumPostDto> getAll(@RequestParam(required = false) String q) {
-        return forumPostService.findAll(q);
+    public List<ForumPostDto> getAll(@RequestParam(required = false) String q, Principal principal) {
+        return forumPostService.findAll(q, principal);
+    }
+
+    /** GET /api/forum/moderation/pending — bài viết chờ duyệt (Moderator/Admin). */
+    @GetMapping("/moderation/pending")
+    public List<ForumPostDto> getPendingPosts(Principal principal) {
+        return forumPostService.findPending(principal);
+    }
+
+    /** POST /api/forum/{id}/approve — duyệt bài viết (Moderator/Admin). */
+    @PostMapping("/{id}/approve")
+    public ForumPostDto approvePost(@PathVariable Long id, Principal principal) {
+        return forumPostService.moderate(id, true, principal);
+    }
+
+    /** POST /api/forum/{id}/reject — từ chối bài viết (Moderator/Admin). */
+    @PostMapping("/{id}/reject")
+    public ForumPostDto rejectPost(@PathVariable Long id, Principal principal) {
+        return forumPostService.moderate(id, false, principal);
     }
 
     @GetMapping("/{id}")

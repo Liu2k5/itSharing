@@ -5,6 +5,7 @@ import java.util.Optional;
 
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 
 import com.exe.itsharing.entity.trade.Trade;
 import com.exe.itsharing.enums.TradeBusinessStep;
@@ -32,5 +33,22 @@ public interface TradeRepository extends JpaRepository<Trade, Long> {
         """
     )
     boolean hasInStatus(String username, TradeBusinessStep step);
+
+    /** Đếm số giao dịch ĐANG THỰC HIỆN (chưa tới bước hoàn tất) mà người dùng tham gia (bên trả hoặc bên nhận). */
+    @Query("""
+            SELECT COUNT(t) FROM Trade t
+            WHERE t.businessStep IS NOT NULL AND t.businessStep <> :completedStep
+                AND (t.fromUser.username = :username OR t.toUser.username = :username)
+            """)
+    long countActiveByUsername(@Param("username") String username,
+            @Param("completedStep") TradeBusinessStep completedStep);
+
+    /** Tổng giá trị (price) các giao dịch người dùng ĐÃ TẠO với vai trò bên trả tiền từ một mốc thời gian. */
+    @Query("""
+            SELECT COALESCE(SUM(t.price), 0) FROM Trade t
+            WHERE t.fromUser.username = :username AND t.createdAt >= :from
+            """)
+    Long sumMonthlyValueByPayer(@Param("username") String username,
+            @Param("from") java.time.LocalDateTime from);
 
 }

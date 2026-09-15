@@ -33,4 +33,11 @@ public class UserDto {
     private LocalDateTime createdAt;
     private List<Role> roles;
     private List<Permission> permissions;
+
+    /** Gói người dùng hiệu lực: FREE | SILVER | GOLD. */
+    private String packageCode;
+    /** Nhãn gói hiển thị: "Miễn phí" / "Bạc" / "Vàng". */
+    private String packageLabel;
+    /** Ngày hết hạn gói trả phí (null với gói Free). */
+    private LocalDateTime packageExpiresAt;
 }

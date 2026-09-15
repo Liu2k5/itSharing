@@ -48,6 +48,8 @@ public class Initialisation implements CommandLineRunner {
         userService.initAdmin();
         // Gán NH + số TK mẫu cho user demo đã tồn tại (để Bill/Payment COMPLETION không bị chặn)
         userService.ensureDemoBankAccounts();
+        // Gán gói mẫu: member = Free, member2 = Bạc, member3 = Vàng
+        userService.ensureDemoPackages();
         notificationService.init();
         rolePermissionService.init();
         categoryService.init();

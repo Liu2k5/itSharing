@@ -69,6 +69,9 @@ public interface TradePostRepository extends JpaRepository<TradePost, Long> {
 
     boolean existsByConversation_Id(Long id);
 
+    /** Số bài đăng giao dịch của người dùng từ một mốc thời gian (dùng cho hạn mức theo tháng). */
+    long countByUser_UsernameAndCreatedAtGreaterThanEqual(String username, java.time.LocalDateTime from);
+
     /** Số bài đăng còn hiệu lực theo loại (đã duyệt và chưa đóng). */
     @Query("""
             SELECT COUNT(post)

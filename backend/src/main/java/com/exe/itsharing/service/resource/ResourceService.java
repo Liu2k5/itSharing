@@ -48,6 +48,7 @@ public class ResourceService implements DtoMapping<Resource, ResourceDto> {
     private final ForumPostRepository forumPostRepository;
     private final CommentRepository commentRepository;
     private final MessageRepository messageRepository;
+    private final com.exe.itsharing.service.user.MembershipService membershipService;
 
     @Override
     @Transactional
@@ -158,6 +159,11 @@ public class ResourceService implements DtoMapping<Resource, ResourceDto> {
     @Transactional
     public Resource upload(String originalName, String mimeType, long size,
             StorageBucket bucket, String ownerUsername, InputStream data) {
+        // Hạn mức theo GÓI người dùng: dung lượng 1 tệp + tổng dung lượng lưu trữ
+        if (ownerUsername != null) {
+            membershipService.checkFileSize(ownerUsername, size);
+            membershipService.checkTotalStorage(ownerUsername, size);
+        }
         Resource res = Resource.builder()
                 .name(originalName)
                 .mimeType(mimeType != null ? mimeType : "application/octet-stream")
@@ -196,6 +202,23 @@ public class ResourceService implements DtoMapping<Resource, ResourceDto> {
     public List<ResourceDto> findMine(Principal principal) {
         validationUtils.checkPrincipal(principal);
         return findMine(principal.getName());
+    }
+
+    /** Kiểm tra hạn mức tải xuống của người dùng trước khi trả tệp (theo gói). */
+    public void checkDownloadQuota(String username, Long resourceId) {
+        if (username == null) {
+            return;
+        }
+        Resource resource = findById(resourceId);
+        if (resource == null) {
+            return;
+        }
+        membershipService.checkDownloadQuota(username, resource.getSize() == null ? 0L : resource.getSize());
+    }
+
+    /** Ghi nhận một lượt tải xuống (để tính hạn mức "download/tháng" của gói). */
+    public void recordDownload(String username, Long resourceId) {
+        membershipService.recordDownload(username, findById(resourceId));
     }
 
     /** Chuyển chuỗi bucket từ URL thành enum, báo lỗi rõ ràng nếu không hợp lệ. */

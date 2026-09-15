@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect } from 'react';
 import AppShell, { useAppShell } from '../AppShell';
-import { userManagementApi } from '../../src/api';
+import { userManagementApi, membershipApi } from '../../src/api';
 import { avatarSrc } from '../../src/imageUrls';
 
 // alias cho tương thích với các lời gọi usersApi trong file
@@ -39,6 +39,8 @@ function UserView({ currentUser, loadingUser }) {
 
   // Edit roles state
   const [editRoles, setEditRoles] = useState([]);
+  // Gói đang được cập nhật (để disable select)
+  const [savingPackage, setSavingPackage] = useState(null);
 
   const fetchUsers = () => {
     setLoading(true);
@@ -64,8 +66,22 @@ function UserView({ currentUser, loadingUser }) {
       .catch(err => window.__appPopup('Lỗi khi tạo user: ' + (err.response?.data?.message || err.message)));
   };
 
-  const handleToggleEnable = (user) => {
-    if (user.enabled) {
+  /**
+   * Đổi GÓI người dùng (Free / Bạc / Vàng) — chỉ Admin/Moderator.
+   * Gói trả phí dùng thời hạn mặc định của gói (Bạc 180 ngày, Vàng 365 ngày).
+   */
+  const handleChangePackage = (user, code) => {
+    setSavingPackage(user.username);
+    membershipApi.setUserPackage(user.username, code)
+      .then(() => {
+        fetchUsers();
+        window.__appPopup(`Đã đặt gói ${code} cho @${user.username}.`, 'success');
+      })
+      .catch(err => window.__appPopup('Lỗi khi đổi gói: ' + (err.response?.data?.message || err.message)))
+      .finally(() => setSavingPackage(null));
+  };
+
+  const handleToggleEnable = (user) => {    if (user.enabled) {
       usersApi.disable(user.username)
         .then(() => {
           fetchUsers();
@@ -217,6 +233,7 @@ function UserView({ currentUser, loadingUser }) {
                 <th style={{ padding: '16px 20px', textAlign: 'left', fontWeight: '600' }}>Người dùng</th>
                 <th style={{ padding: '16px 20px', textAlign: 'left', fontWeight: '600' }}>Tên đăng nhập</th>
                 <th style={{ padding: '16px 20px', textAlign: 'left', fontWeight: '600' }}>Vai trò</th>
+                <th style={{ padding: '16px 20px', textAlign: 'left', fontWeight: '600' }}>Gói</th>
                 <th style={{ padding: '16px 20px', textAlign: 'center', fontWeight: '600' }}>Trạng thái</th>
                 <th style={{ padding: '16px 20px', textAlign: 'center', fontWeight: '600' }}>Thao tác</th>
               </tr>
@@ -224,11 +241,11 @@ function UserView({ currentUser, loadingUser }) {
             <tbody>
               {loading ? (
                 <tr>
-                  <td colSpan="6" style={{ padding: '40px', textAlign: 'center', color: 'var(--text-secondary)' }}>Đang tải...</td>
+                  <td colSpan="7" style={{ padding: '40px', textAlign: 'center', color: 'var(--text-secondary)' }}>Đang tải...</td>
                 </tr>
               ) : users.length === 0 ? (
                 <tr>
-                  <td colSpan="6" style={{ padding: '40px', textAlign: 'center', color: 'var(--text-secondary)' }}>Chưa có người dùng nào.</td>
+                  <td colSpan="7" style={{ padding: '40px', textAlign: 'center', color: 'var(--text-secondary)' }}>Chưa có người dùng nào.</td>
                 </tr>
               ) : (
                 users.map((user, idx) => (
@@ -271,6 +288,29 @@ function UserView({ currentUser, loadingUser }) {
                               {role}
                             </span>
                           ))}
+                        </div>
+                      )}
+                    </td>
+                    <td style={{ padding: '14px 20px' }}>
+                      {/* Gói người dùng: Free / Bạc / Vàng (áp dụng cho MEMBER; Admin/Moderator không giới hạn) */}
+                      <select
+                        value={user.packageCode || 'FREE'}
+                        disabled={user.roles?.includes('ADMIN') || user.roles?.includes('MODERATOR') || savingPackage === user.username}
+                        onChange={e => handleChangePackage(user, e.target.value)}
+                        style={{
+                          padding: '6px 10px', borderRadius: '8px', fontSize: '0.8rem',
+                          background: 'rgba(255,255,255,0.04)', color: 'var(--text-primary)',
+                          border: '1px solid var(--border-subtle)', cursor: 'pointer',
+                        }}
+                        title={user.packageExpiresAt ? `Hết hạn: ${new Date(user.packageExpiresAt).toLocaleDateString('vi-VN')}` : 'Gói miễn phí'}
+                      >
+                        <option value="FREE">🆓 Free</option>
+                        <option value="SILVER">🥈 Bạc</option>
+                        <option value="GOLD">🥇 Vàng</option>
+                      </select>
+                      {user.packageExpiresAt && (
+                        <div style={{ fontSize: '0.7rem', color: 'var(--text-muted)', marginTop: '4px' }}>
+                          Hết hạn {new Date(user.packageExpiresAt).toLocaleDateString('vi-VN')}
                         </div>
                       )}
                     </td>

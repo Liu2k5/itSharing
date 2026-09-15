@@ -24,7 +24,6 @@ import com.exe.itsharing.service.trade.TradeService;
 import com.exe.itsharing.service.user.UserService;
 import com.exe.itsharing.util.SafeUtils;
 import com.exe.itsharing.util.ValidationUtils;
-
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -42,6 +41,7 @@ public class ApplicationService implements DtoMapping<Application, ApplicationDt
     private final UserRepository userRepository;
     private final TradeRepository tradeRepository;
     private final SafeUtils safeUtils;
+    private final com.exe.itsharing.service.user.MembershipService membershipService;
 
     @Override
     @Transactional
