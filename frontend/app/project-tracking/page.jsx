@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, Suspense } from 'react';
 import Link from 'next/link';
 import { useSearchParams, useRouter } from 'next/navigation';
 import AppShell, { useAppShell } from '../AppShell';
@@ -38,7 +38,9 @@ const toDateInputValue = (d) => {
 export default function ProjectTrackingPage() {
   return (
     <AppShell>
-      <TrackingView />
+      <Suspense fallback={<div style={{ minHeight: '100vh', display: 'grid', placeItems: 'center' }}>Đang tải…</div>}>
+        <TrackingView />
+      </Suspense>
     </AppShell>
   );
 }

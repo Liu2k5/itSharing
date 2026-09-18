@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, Suspense } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import AppShell, { useAppShell } from '../../AppShell';
@@ -16,7 +16,9 @@ import ReportButton from '../../report/ReportDialog';
 export default function TradePostDetailPage() {
   return (
     <AppShell>
-      <DetailView />
+      <Suspense fallback={<div style={{ padding: '40px', textAlign: 'center', color: 'var(--text-secondary)' }}>Đang tải...</div>}>
+        <DetailView />
+      </Suspense>
     </AppShell>
   );
 }

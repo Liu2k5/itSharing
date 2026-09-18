@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect, useRef, useCallback } from 'react';
+import React, { useState, useEffect, useRef, useCallback, Suspense } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { Client } from '@stomp/stompjs';
 import SockJS from 'sockjs-client';
@@ -16,7 +16,9 @@ const WS_URL = 'http://localhost:8080/ws';
 export default function ConversationPage() {
   return (
     <AppShell>
-      <ConversationInner />
+      <Suspense fallback={<div style={{ minHeight: '100vh', display: 'grid', placeItems: 'center' }}>Đang tải…</div>}>
+        <ConversationInner />
+      </Suspense>
     </AppShell>
   );
 }
@@ -25,7 +27,14 @@ function ConversationInner() {
   const { currentUser, loadingUser } = useAppShell();
   const searchParams = useSearchParams();
   const initialConvId = searchParams.get('id') ? Number(searchParams.get('id')) : null;
-  return <ConversationView currentUser={currentUser} loadingUser={loadingUser} initialConvId={initialConvId} />;
+
+  return (
+    <ConversationView
+      currentUser={currentUser}
+      loadingUser={loadingUser}
+      initialConvId={initialConvId}
+    />
+  );
 }
 
 function ConversationView({ currentUser, loadingUser, initialConvId }) {
