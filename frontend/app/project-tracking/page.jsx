@@ -35,6 +35,9 @@ const toDateInputValue = (d) => {
   return `${y}-${m}-${day}`;
 };
 
+/** Hôm nay (yyyy-mm-dd) — dùng làm giá trị min cho ô "Hạn chót" của công việc dự án. */
+const todayInputValue = () => toDateInputValue(new Date());
+
 export default function ProjectTrackingPage() {
   return (
     <AppShell>
@@ -132,13 +135,23 @@ function TrackingView() {
   const handleTaskSubmit = async (e) => {
     e.preventDefault();
     if (taskSaving) return;
+    // Hạn chót phải ở SAU thời gian hiện tại (backend cũng kiểm tra lại)
+    if (!taskForm.endDate) {
+      window.__appPopup('Vui lòng chọn hạn chót của công việc.');
+      return;
+    }
+    const endDate = new Date(`${taskForm.endDate}T23:59:59`);
+    if (endDate.getTime() <= Date.now()) {
+      window.__appPopup('Hạn chót của công việc dự án phải ở sau thời gian hiện tại.');
+      return;
+    }
     setTaskSaving(true);
     const payload = {
       projectId: selectedProjectId,
       title: taskForm.title.trim(),
       description: taskForm.description.trim(),
       stage: taskForm.stage,
-      endDate: taskForm.endDate ? new Date(`${taskForm.endDate}T00:00:00`).toISOString() : null,
+      endDate: endDate.toISOString(),
       startDate: editingTask?.startDate || null,
       assigneeUsername: taskForm.assigneeUsername || null,
     };
@@ -313,9 +326,12 @@ function TrackingView() {
                     </div>
                     <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '14px', marginBottom: '14px' }}>
                       <div>
-                        <label style={{ display: 'block', fontSize: '0.85rem', color: 'var(--text-secondary)', marginBottom: '6px' }}>Hạn chót</label>
+                        <label style={{ display: 'block', fontSize: '0.85rem', color: 'var(--text-secondary)', marginBottom: '6px' }}>Hạn chót *</label>
                         <input
                           type="date"
+                          required
+                          min={todayInputValue()}
+                          title="Hạn chót phải ở sau thời gian hiện tại"
                           style={{ width: '100%', padding: '9px 12px', borderRadius: '8px', border: '1px solid var(--border-subtle)', background: 'rgba(255,255,255,0.03)', color: 'var(--text-primary)', fontSize: '0.9rem' }}
                           value={taskForm.endDate}
                           onChange={e => setTaskForm({ ...taskForm, endDate: e.target.value })}

@@ -4,6 +4,8 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { authApi } from "../../src/api";
+import Logo from "../Logo";
+import PasswordInput from "../PasswordInput";
 
 export default function Login() {
   const [error, setError] = useState(null);
@@ -46,18 +48,9 @@ export default function Login() {
           padding: "40px 36px",
         }}
       >
-        {/* Logo / Brand */}
+        {/* Logo / Brand — dùng ảnh logo chính thức app/logo.png */}
         <div style={{ textAlign: "center", marginBottom: "32px" }}>
-          <div
-            style={{
-              width: "48px",
-              height: "48px",
-              borderRadius: "50%",
-              background: "var(--primary)",
-              boxShadow: "0 0 20px var(--primary)",
-              margin: "0 auto 16px",
-            }}
-          />
+          <Logo width={200} height={58} style={{ margin: "0 auto 16px", display: "flex" }} />
           <h1
             style={{
               fontSize: "1.6rem",
@@ -153,23 +146,19 @@ export default function Login() {
             >
               Mật khẩu
             </label>
-            <input
-              type="password"
+            <PasswordInput
               id="password"
               name="password"
               required
               placeholder="Nhập mật khẩu..."
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              style={{
-                width: "100%",
-                padding: "12px 16px",
+              autoComplete="current-password"
+              inputStyle={{
+                padding: "12px 46px 12px 16px",
                 borderRadius: "var(--radius-sm)",
-                border: "1px solid var(--border-subtle)",
                 background: "rgba(255,255,255,0.03)",
-                color: "var(--text-primary)",
                 fontSize: "0.95rem",
-                outline: "none",
                 transition: "var(--transition-fast)",
               }}
               onFocus={(e) => {

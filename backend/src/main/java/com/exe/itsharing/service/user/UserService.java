@@ -159,7 +159,7 @@ public class UserService implements UserDetailsService, DtoMapping<User, UserDto
             userRepository.save(member3);
             User moderator = User.builder()
                     .username("moderator")
-                    .password(passwordEncoder.encode("moderator"))
+                    .password(passwordEncoder.encode("moderator@2048"))
                     .role(List.of(Role.MODERATOR))
                     .fullname("Nguyễn van Dijk")
                     .email("moderator@example.com")
@@ -228,6 +228,9 @@ public class UserService implements UserDetailsService, DtoMapping<User, UserDto
     @Value("${system.password}")
     private String systemPassword;
 
+    @Value("${spring.mail.username}")
+    private String systemEmail;
+
     public void initAdmin() {
         if (!userRepository.existsById(systemUsername)) {
             User admin = User.builder()
@@ -235,7 +238,7 @@ public class UserService implements UserDetailsService, DtoMapping<User, UserDto
                     .password(passwordEncoder.encode(systemPassword))
                     .role(List.of(Role.ADMIN))
                     .fullname("Nguyễn Thành Nam")
-                    .email("admin@example.com")
+                    .email(systemEmail)
                     .enabled(true)
                     .build();
             userRepository.save(admin);

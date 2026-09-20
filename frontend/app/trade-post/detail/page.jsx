@@ -11,6 +11,7 @@ import EditPostModal from '../EditPostModal';
 import SendTaskForm from '../forms/SendTaskForm';
 import RelatedProject from '../RelatedProject';
 import TradePostSkills from '../TradePostSkills';
+import OwnerName from '../OwnerName';
 import ReportButton from '../../report/ReportDialog';
 
 export default function TradePostDetailPage() {
@@ -36,7 +37,7 @@ const STEP_LABELS = {
 function DetailView() {
   const searchParams = useSearchParams();
   const postId = searchParams.get('id');
-  const { currentUser } = useAppShell();
+  const { currentUser, loadingUser } = useAppShell();
 
   const [detail, setDetail] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -139,7 +140,8 @@ function DetailView() {
         <div style={{ display: 'flex', gap: '16px', flexWrap: 'wrap', marginBottom: '12px', fontSize: '0.9rem', color: 'var(--text-secondary)' }}>
           <span>💰 <strong>{tradePost.price}</strong>đ</span>
           {tradePost.minutes && <span>⏱ {tradePost.minutes} phút</span>}
-          <a href={`/member/${tradePost.username}`} style={{ color: 'var(--text-secondary)', textDecoration: 'none' }}>👤 @{tradePost.username}</a>
+          <OwnerName username={tradePost.username} currentUser={currentUser} loadingUser={loadingUser}
+            style={{ color: 'var(--text-secondary)' }} />
         </div>
 
         <p style={{ color: 'var(--text-secondary)', lineHeight: '1.6', marginBottom: '12px' }}>{tradePost.content}</p>

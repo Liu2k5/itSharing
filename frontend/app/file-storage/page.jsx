@@ -2,12 +2,28 @@
 
 import React, { useState, useEffect } from 'react';
 import AppShell from '../AppShell';
+import { fileStorageApi } from '../../src/api';
 
 const BUCKET_LABELS = {
   OFFER: '📦 Tài nguyên (Resource Offer)',
   TASK: '📋 Công việc (Task)',
   EVIDENCE: '📎 Bằng chứng (Evidence)',
   FORUM: '💬 Diễn đàn (Forum)',
+  PROFILE: '🖼️ Hồ sơ cá nhân (Profile)',
+  MESSAGE: '✉️ Tệp tin nhắn (Message)',
+};
+
+/** Rút thông điệp lỗi thân thiện từ axios error */
+const errorMessage = (err) => {
+  const status = err?.response?.status;
+  const msg = err?.response?.data?.message || err?.response?.data?.error || err?.message;
+  if (status === 401) {
+    return 'Bạn cần đăng nhập bằng tài khoản có quyền quản lý tệp (401).';
+  }
+  if (status === 403) {
+    return 'Tài khoản của bạn không có quyền quản lý tệp (403).';
+  }
+  return msg || 'Lỗi không xác định';
 };
 
 export default function FileStoragePage() {
@@ -26,18 +42,16 @@ function FileStorageContent() {
   const [deleting, setDeleting] = useState(null);
   const [error, setError] = useState(null);
 
-  // Lấy danh sách bucket khi load trang
+  // Lấy danh sách bucket khi load trang.
+  // Dùng fileStorageApi (axios) thay cho fetch() để interceptor gắn JWT token —
+  // fetch() trực tiếp không có header Authorization nên bị trả về HTTP 401.
   useEffect(() => {
-    fetch('/api/file-storage/buckets')
+    fileStorageApi.getBuckets()
       .then(res => {
-        if (!res.ok) throw new Error('HTTP ' + res.status);
-        return res.json();
+        if (Array.isArray(res.data)) setBuckets(res.data);
+        else throw new Error('Định dạng phản hồi không hợp lệ');
       })
-      .then(data => {
-        if (Array.isArray(data)) setBuckets(data);
-        else throw new Error('Invalid response format');
-      })
-      .catch(err => setError('Không thể tải danh sách bucket: ' + err.message));
+      .catch(err => setError('Không thể tải danh sách bucket: ' + errorMessage(err)));
   }, []);
 
   // Chọn bucket → liệt kê object
@@ -46,12 +60,10 @@ function FileStorageContent() {
     setLoading(true);
     setError(null);
     try {
-      const res = await fetch(`/api/file-storage/${bucketName}`);
-      if (!res.ok) throw new Error('HTTP ' + res.status);
-      const data = await res.json();
-      setObjects(data);
+      const res = await fileStorageApi.listObjects(bucketName);
+      setObjects(Array.isArray(res.data) ? res.data : []);
     } catch (err) {
-      setError('Lỗi khi tải danh sách tệp: ' + err.message);
+      setError('Lỗi khi tải danh sách tệp: ' + errorMessage(err));
       setObjects([]);
     } finally {
       setLoading(false);
@@ -63,11 +75,13 @@ function FileStorageContent() {
     if (!window.confirm(`Xóa tệp "${key}" khỏi S3? Hành động này không thể hoàn tác.`)) return;
     setDeleting(key);
     try {
-      const res = await fetch(`/api/file-storage/${selectedBucket}/${encodeURIComponent(key)}`, { method: 'DELETE' });
-      if (!res.ok) throw new Error('HTTP ' + res.status);
+      await fileStorageApi.deleteObject(selectedBucket, key);
       setObjects(prev => prev.filter(obj => obj.key !== key));
+      if (typeof window !== 'undefined' && typeof window.__appPopup === 'function') {
+        window.__appPopup('Đã xóa tệp khỏi S3.', 'success');
+      }
     } catch (err) {
-      window.__appPopup('Lỗi khi xóa: ' + err.message);
+      window.__appPopup('Lỗi khi xóa: ' + errorMessage(err));
     } finally {
       setDeleting(null);
     }

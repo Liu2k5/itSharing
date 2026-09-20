@@ -15,7 +15,7 @@ import lombok.extern.slf4j.Slf4j;
 public class EmailService {
     private final JavaMailSender mailSender;
 
-    @Value("${app.frontend.base-url:http://localhost:3000}")
+    @Value("${app.frontend.base-url}")
     private String frontendBaseUrl;
 
     @Value("${spring.mail.username}")

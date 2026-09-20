@@ -8,8 +8,13 @@ RUN npm ci
 FROM node:22-slim AS builder
 WORKDIR /app
 ENV NEXT_TELEMETRY_DISABLED=1
+# URL nội bộ tới backend (trong docker network, ví dụ http://backend:8080)
 ARG INTERNAL_API_URL=http://localhost:8080
 ENV INTERNAL_API_URL=$INTERNAL_API_URL
+# (Tuỳ chọn) địa chỉ WebSocket công khai, ví dụ wss://itsharing.io.vn/ws.
+# Để trống thì frontend tự suy ra từ domain đang truy cập (khuyến nghị cho production).
+ARG NEXT_PUBLIC_WS_URL=
+ENV NEXT_PUBLIC_WS_URL=$NEXT_PUBLIC_WS_URL
 COPY --from=deps /app/node_modules ./node_modules
 COPY . .
 RUN npm run build

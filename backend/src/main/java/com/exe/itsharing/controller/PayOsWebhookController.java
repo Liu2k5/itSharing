@@ -10,7 +10,9 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.exe.itsharing.config.Urls;
+import com.exe.itsharing.dto.membership.MembershipOrderDto;
 import com.exe.itsharing.dto.payment.PaymentDto;
+import com.exe.itsharing.service.membership.MembershipOrderService;
 import com.exe.itsharing.service.payment.PayOsService;
 import com.exe.itsharing.service.payment.PaymentService;
 
@@ -33,6 +35,7 @@ import lombok.extern.slf4j.Slf4j;
 @Slf4j
 public class PayOsWebhookController {
     private final PaymentService paymentService;
+    private final MembershipOrderService membershipOrderService;
     private final PayOsService payOsService;
 
     @PostMapping("/webhook")
@@ -45,6 +48,18 @@ public class PayOsWebhookController {
         }
         try {
             PayOsService.PayOsWebhook webhook = payOsService.verifyWebhook(rawBody, signature);
+
+            // 1) Webhook có thể thuộc ĐƠN MUA GÓI người dùng (membership order)
+            MembershipOrderDto order = membershipOrderService.handlePayOsWebhook(webhook);
+            if (order != null) {
+                return ResponseEntity.ok(Map.of(
+                        "success", true,
+                        "message", "membership order updated",
+                        "orderId", order.getId(),
+                        "status", String.valueOf(order.getStatus())));
+            }
+
+            // 2) Ngược lại: Payment của giao dịch (trade)
             PaymentDto paid = paymentService.handlePayOsWebhook(webhook);
             if (paid == null) {
                 // PayOS chỉ cần HTTP 2xx để ngừng gửi lại.

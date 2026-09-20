@@ -28,5 +28,6 @@ export { default as resourcesApi } from './resources';
 export { default as banksApi } from './banks';
 export { default as paymentApi } from './payment';
 export { default as membershipApi } from './membership';
+export { default as fileStorageApi } from './fileStorage';
 export { default as forumApi } from './forum';
 export { default as apiClient } from './client';

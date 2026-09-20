@@ -4,7 +4,8 @@ const API_ORIGIN = process.env.INTERNAL_API_URL || 'http://localhost:8080';
 
 const nextConfig = {
   output: 'standalone',
-  allowedDevOrigins: ['192.168.1.*', '10.37.141.*'],
+  // Domain thật của dự án + dải IP nội bộ khi dev trên LAN
+  allowedDevOrigins: ['itsharing.io.vn', '*.itsharing.io.vn', '192.168.1.*', '10.37.141.*'],
   async rewrites() {
     return [
       {

@@ -9,6 +9,7 @@ import TradePostActions from '../TradePostActions';
 import RelatedProject from '../RelatedProject';
 import { TradePostLoadMore, useTradePostPagination } from '../TradePostPagination';
 import TradePostSkills from '../TradePostSkills';
+import OwnerName from '../OwnerName';
 
 export default function SurveyPage() {
   return (
@@ -198,10 +199,8 @@ function SurveyView({ currentUser, addNotification, loadingUser }) {
 
                   {/* 3. Owner */}
                   <div style={{ marginBottom: '8px', fontSize: '0.8rem' }}>
-                    <a href={`/member/${survey.username}`} style={{ color: 'var(--primary)', textDecoration: 'none', fontWeight: 500 }}>
-                      👤 @{survey.username}
-                    </a>
-                    {survey.userFullName && <span style={{ color: 'var(--text-muted)', marginLeft: '6px' }}>({survey.userFullName})</span>}
+                    <OwnerName username={survey.username} fullName={survey.userFullName}
+                      currentUser={currentUser} loadingUser={loadingUser} />
                   </div>
 
                   {/* 4. Title */}
@@ -266,10 +265,8 @@ function SurveyView({ currentUser, addNotification, loadingUser }) {
 
                 {/* 3. Owner */}
                 <div style={{ marginBottom: '8px', fontSize: '0.8rem' }}>
-                  <a href={`/member/${prov.username}`} style={{ color: 'var(--primary)', textDecoration: 'none', fontWeight: 500 }}>
-                    👤 @{prov.username}
-                  </a>
-                  {prov.userFullName && <span style={{ color: 'var(--text-muted)', marginLeft: '6px' }}>({prov.userFullName})</span>}
+                  <OwnerName username={prov.username} fullName={prov.userFullName}
+                    currentUser={currentUser} loadingUser={loadingUser} />
                 </div>
 
                 {/* 4. Title */}

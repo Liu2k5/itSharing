@@ -20,9 +20,27 @@ export default function SendTaskForm({ tradePostId, tradeId, onSuccess, onCancel
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState(null);
 
+  /**
+   * Giá trị nhỏ nhất cho input datetime-local: thời điểm HIỆN TẠI theo giờ địa phương
+   * (backend cũng chặn hạn chót không được ở quá khứ).
+   */
+  const minDeadline = (() => {
+    const now = new Date();
+    now.setMinutes(now.getMinutes() - now.getTimezoneOffset());
+    return now.toISOString().slice(0, 16);
+  })();
+
   const handleSubmit = async (e) => {
     e.preventDefault();
     if (!description.trim()) return;
+    if (!deadline) {
+      setError('Vui lòng chọn hạn chót của công việc.');
+      return;
+    }
+    if (new Date(deadline).getTime() <= Date.now()) {
+      setError('Hạn chót của công việc phải ở sau thời gian hiện tại.');
+      return;
+    }
     setSubmitting(true);
     setError(null);
     try {
@@ -33,7 +51,7 @@ export default function SendTaskForm({ tradePostId, tradeId, onSuccess, onCancel
       }
       await tasksApi.create(tradePostId, tradeId, {
         description: description.trim(),
-        deadline: deadline ? new Date(deadline).toISOString() : undefined,
+        deadline: new Date(deadline).toISOString(),
         resource: resourceData ? { id: resourceData.id } : undefined,
       });
       onSuccess?.();
@@ -67,7 +85,11 @@ export default function SendTaskForm({ tradePostId, tradeId, onSuccess, onCancel
           required
         />
         <div style={{ display: 'flex', gap: '8px' }}>
-          <input type="datetime-local" placeholder="Hạn chót" value={deadline} onChange={e => setDeadline(e.target.value)}
+          <input type="datetime-local" placeholder="Hạn chót *" value={deadline}
+            onChange={e => setDeadline(e.target.value)}
+            min={minDeadline}
+            title="Hạn chót phải ở sau thời gian hiện tại"
+            required
             style={{ ...inputStyle, maxWidth: '180px' }} />
         </div>
         <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>

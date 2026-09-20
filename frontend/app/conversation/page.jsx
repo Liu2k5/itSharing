@@ -10,8 +10,28 @@ import ReportButton from '../report/ReportDialog';
 
 const PAGE_SIZE = 20;
 
-// Địa chỉ WebSocket backend (SockJS endpoint) — backend chạy tại :8080 trong môi trường dev
-const WS_URL = 'http://localhost:8080/ws';
+/**
+ * Địa chỉ WebSocket backend (SockJS endpoint).
+ *
+ * - Môi trường dev: backend chạy riêng ở http://localhost:8080/ws.
+ * - Môi trường production (itsharing.io.vn): dùng chính domain đang phục vụ trang
+ *   (wss://itsharing.io.vn/ws) — reverse proxy phải chuyển tiếp /ws tới backend.
+ * - Có thể ghi đè bằng biến môi trường NEXT_PUBLIC_WS_URL khi build Docker.
+ */
+const WS_URL = (() => {
+  if (process.env.NEXT_PUBLIC_WS_URL) {
+    return process.env.NEXT_PUBLIC_WS_URL;
+  }
+  if (typeof window === 'undefined') {
+    return 'http://localhost:8080/ws';
+  }
+  const { protocol, hostname, host } = window.location;
+  const isLocal = hostname === 'localhost' || hostname === '127.0.0.1';
+  if (isLocal) {
+    return 'http://localhost:8080/ws';
+  }
+  return `${protocol === 'https:' ? 'wss:' : 'ws:'}//${host}/ws`;
+})();
 
 export default function ConversationPage() {
   return (

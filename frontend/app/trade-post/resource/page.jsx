@@ -11,6 +11,7 @@ import TradePostActions from '../TradePostActions';
 import RelatedProject from '../RelatedProject';
 import { TradePostLoadMore, useTradePostPagination } from '../TradePostPagination';
 import TradePostSkills from '../TradePostSkills';
+import OwnerName from '../OwnerName';
 
 export default function ResourcePage() {
   return (
@@ -256,10 +257,8 @@ function ResourceView({ currentUser, addNotification, loadingUser }) {
 
                 {/* 3. Owner */}
                 <div style={{ marginBottom: '8px', fontSize: '0.8rem' }}>
-                  <a href={`/member/${req.username}`} style={{ color: 'var(--primary)', textDecoration: 'none', fontWeight: 500 }}>
-                    👤 @{req.username}
-                  </a>
-                  {req.userFullName && <span style={{ color: 'var(--text-muted)', marginLeft: '6px' }}>({req.userFullName})</span>}
+                  <OwnerName username={req.username} fullName={req.userFullName}
+                    currentUser={currentUser} loadingUser={loadingUser} />
                 </div>
 
                 {/* 4. Title */}
@@ -325,10 +324,8 @@ function ResourceView({ currentUser, addNotification, loadingUser }) {
 
                 {/* 3. Owner */}
                 <div style={{ marginBottom: '8px', fontSize: '0.8rem' }}>
-                  <a href={`/member/${dataset.username}`} style={{ color: 'var(--primary)', textDecoration: 'none', fontWeight: 500 }}>
-                    👤 @{dataset.username}
-                  </a>
-                  {dataset.userFullName && <span style={{ color: 'var(--text-muted)', marginLeft: '6px' }}>({dataset.userFullName})</span>}
+                  <OwnerName username={dataset.username} fullName={dataset.userFullName}
+                    currentUser={currentUser} loadingUser={loadingUser} />
                 </div>
 
                 {/* 4. Title */}

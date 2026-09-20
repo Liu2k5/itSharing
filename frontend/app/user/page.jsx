@@ -5,6 +5,7 @@ import AppShell, { useAppShell } from '../AppShell';
 import { userProfileApi, categorySkillsApi, resourcesApi, banksApi } from '../../src/api';
 import { avatarSrc, bannerSrc, PLACEHOLDER_AVATAR, PLACEHOLDER_BANNER } from '../../src/imageUrls';
 import MembershipSection from './MembershipSection';
+import PasswordInput from '../PasswordInput';
 
 export default function SettingsPage() {
   return (
@@ -328,35 +329,34 @@ function PasswordSection() {
       <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '18px', maxWidth: '450px' }}>
         <div>
           <label style={{ display: 'block', fontSize: '0.85rem', color: 'var(--text-secondary)', marginBottom: '6px' }}>Mật khẩu cũ</label>
-          <input
-            type="password"
-            required
-            style={{ width: '100%', padding: '10px 14px', borderRadius: '10px', border: '1px solid var(--border-subtle)', background: 'rgba(255,255,255,0.03)', color: 'var(--text-primary)', fontSize: '0.9rem' }}
+          <PasswordInput
             value={form.oldPassword}
             onChange={e => setForm({ ...form, oldPassword: e.target.value })}
             placeholder="Nhập mật khẩu hiện tại"
+            autoComplete="current-password"
+            required
           />
         </div>
         <div>
           <label style={{ display: 'block', fontSize: '0.85rem', color: 'var(--text-secondary)', marginBottom: '6px' }}>Mật khẩu mới</label>
-          <input
-            type="password"
-            required
-            style={{ width: '100%', padding: '10px 14px', borderRadius: '10px', border: '1px solid var(--border-subtle)', background: 'rgba(255,255,255,0.03)', color: 'var(--text-primary)', fontSize: '0.9rem' }}
+          <PasswordInput
             value={form.newPassword}
             onChange={e => setForm({ ...form, newPassword: e.target.value })}
-            placeholder="Nhập mật khẩu mới"
+            placeholder="Nhập mật khẩu mới (tối thiểu 8 ký tự)"
+            autoComplete="new-password"
+            minLength={8}
+            required
           />
         </div>
         <div>
           <label style={{ display: 'block', fontSize: '0.85rem', color: 'var(--text-secondary)', marginBottom: '6px' }}>Xác nhận mật khẩu mới</label>
-          <input
-            type="password"
-            required
-            style={{ width: '100%', padding: '10px 14px', borderRadius: '10px', border: '1px solid var(--border-subtle)', background: 'rgba(255,255,255,0.03)', color: 'var(--text-primary)', fontSize: '0.9rem' }}
+          <PasswordInput
             value={form.confirmPassword}
             onChange={e => setForm({ ...form, confirmPassword: e.target.value })}
             placeholder="Nhập lại mật khẩu mới"
+            autoComplete="new-password"
+            minLength={8}
+            required
           />
         </div>
         <div style={{ display: 'flex', justifyContent: 'flex-end' }}>

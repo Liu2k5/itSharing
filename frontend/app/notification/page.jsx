@@ -4,6 +4,7 @@ import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import AppShell from '../AppShell';
 import { notificationsApi } from '../../src/api';
+import Pagination, { usePagination } from '../Pagination';
 
 export default function NotificationPage() {
   return (
@@ -16,6 +17,7 @@ export default function NotificationPage() {
 function NotificationView() {
   const [notifications, setNotifications] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [pageSize, setPageSize] = useState(10);
 
   const fetchNotifications = () => {
     notificationsApi.getAll()
@@ -45,6 +47,11 @@ function NotificationView() {
     return new Date(iso).toLocaleString('vi-VN');
   };
 
+  // Phân trang phía client: thông báo đã được tải toàn bộ rồi mới chia trang.
+  const {
+    page, setPage, pageCount, pageItems, total, from, to,
+  } = usePagination(notifications, pageSize);
+
   return (
     <div style={{ padding: '30px', maxWidth: '800px', margin: '0 auto' }}>
       <div className="glass-panel" style={{ padding: '24px' }}>
@@ -63,7 +70,7 @@ function NotificationView() {
           <div style={{ padding: '40px', textAlign: 'center', color: 'var(--text-muted)' }}>Không có thông báo nào.</div>
         ) : (
           <div>
-            {notifications.map((notif) => (
+            {pageItems.map((notif) => (
               <div key={notif.id} className={`notif-item ${notif.isRead ? 'read' : 'unread'}`} style={{ padding: '14px 16px', borderBottom: '1px solid var(--border-subtle)' }}>
                 <div className="notif-title-row">
                   <span className="notif-title" style={{ color: notif.isRead ? 'var(--text-secondary)' : 'var(--text-primary)' }}>
@@ -83,6 +90,19 @@ function NotificationView() {
                 </div>
               </div>
             ))}
+
+            {/* Phân trang */}
+            <Pagination
+              page={page}
+              pageCount={pageCount}
+              total={total}
+              from={from}
+              to={to}
+              onChange={setPage}
+              pageSize={pageSize}
+              onPageSizeChange={(size) => { setPageSize(size); setPage(1); }}
+              itemLabel="thông báo"
+            />
           </div>
         )}
       </div>

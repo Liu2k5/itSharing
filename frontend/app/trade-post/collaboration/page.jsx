@@ -9,6 +9,7 @@ import TradePostActions from '../TradePostActions';
 import RelatedProject from '../RelatedProject';
 import { TradePostLoadMore, useTradePostPagination } from '../TradePostPagination';
 import TradePostSkills from '../TradePostSkills';
+import OwnerName from '../OwnerName';
 
 export default function CollaborationPage() {
   return (
@@ -182,10 +183,8 @@ function CollaborationView({ currentUser, addNotification, loadingUser }) {
 
                 {/* 3. Owner */}
                 <div style={{ marginBottom: '8px', fontSize: '0.8rem' }}>
-                  <a href={`/member/${req.username}`} style={{ color: 'var(--primary)', textDecoration: 'none', fontWeight: 500 }}>
-                    👤 @{req.username}
-                  </a>
-                  {req.userFullName && <span style={{ color: 'var(--text-muted)', marginLeft: '6px' }}>({req.userFullName})</span>}
+                  <OwnerName username={req.username} fullName={req.userFullName}
+                    currentUser={currentUser} loadingUser={loadingUser} />
                 </div>
 
                 {/* 4. Title */}
@@ -247,10 +246,8 @@ function CollaborationView({ currentUser, addNotification, loadingUser }) {
 
                 {/* 3. Owner */}
                 <div style={{ marginBottom: '8px', fontSize: '0.8rem' }}>
-                  <a href={`/member/${dev.username}`} style={{ color: 'var(--primary)', textDecoration: 'none', fontWeight: 500 }}>
-                    👤 @{dev.username}
-                  </a>
-                  {dev.userFullName && <span style={{ color: 'var(--text-muted)', marginLeft: '6px' }}>({dev.userFullName})</span>}
+                  <OwnerName username={dev.username} fullName={dev.userFullName}
+                    currentUser={currentUser} loadingUser={loadingUser} />
                 </div>
 
                 {/* 4. Title */}

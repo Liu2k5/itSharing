@@ -1,6 +1,8 @@
 package com.exe.itsharing.util;
 
 import java.security.Principal;
+import java.time.LocalDateTime;
+import java.util.Date;
 import java.util.List;
 
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -145,6 +147,35 @@ public final class ValidationUtils {
 
     public void checkPositive(Number value, String message) {
         if (value == null || value.doubleValue() <= 0) {
+            throw new IllegalArgumentException(message);
+        }
+    }
+
+    /**
+     * Kiểm tra một thời điểm phải ở TƯƠNG LAI (sau thời điểm hiện tại).
+     * Dùng cho hạn chót (deadline) của công việc giao dịch và công việc dự án.
+     */
+    public LocalDateTime checkFutureDate(LocalDateTime time, String message) {
+        if (time == null || !time.isAfter(LocalDateTime.now())) {
+            throw new IllegalArgumentException(message);
+        }
+        return time;
+    }
+
+    /** Kiểm tra một ngày/giờ ({@link java.util.Date}) phải ở TƯƠNG LAI. */
+    public Date checkFutureDate(Date time, String message) {
+        if (time == null || !time.after(new Date())) {
+            throw new IllegalArgumentException(message);
+        }
+        return time;
+    }
+
+    /**
+     * Kiểm tra khoảng thời gian hợp lệ: ngày bắt đầu không được sau ngày kết thúc.
+     * Bỏ qua nếu một trong hai mốc là null (chưa đặt).
+     */
+    public void checkStartBeforeEnd(Date start, Date end, String message) {
+        if (start != null && end != null && start.after(end)) {
             throw new IllegalArgumentException(message);
         }
     }

@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import { authApi } from '../../src/api';
+import Logo from '../Logo';
 
 export default function ForgotPasswordPage() {
   const [email, setEmail] = useState('');
@@ -36,7 +37,7 @@ export default function ForgotPasswordPage() {
     <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '20px' }}>
       <div className="glass-panel fade-in" style={{ width: '100%', maxWidth: '420px', padding: '40px 36px' }}>
         <div style={{ textAlign: 'center', marginBottom: '30px' }}>
-          <div style={{ width: '48px', height: '48px', borderRadius: '50%', background: 'var(--primary)', boxShadow: '0 0 20px var(--primary)', margin: '0 auto 16px' }} />
+          <Logo width={200} height={58} style={{ margin: '0 auto 16px', display: 'flex' }} />
           <h1 style={{ fontSize: '1.6rem', fontWeight: 800 }}>Quên <span className="gradient-text">mật khẩu?</span></h1>
           <p style={{ color: 'var(--text-secondary)', fontSize: '0.9rem', marginTop: '6px', lineHeight: 1.5 }}>Nhập email đã đăng ký để nhận liên kết đặt lại mật khẩu.</p>
         </div>

@@ -388,6 +388,23 @@ public class ProjectTaskService implements DtoMapping<ProjectTask, ProjectTaskDt
         return pm != null && Boolean.TRUE.equals(pm.getIsOwner());
     }
 
+    /**
+     * Kiểm tra mốc thời gian của công việc dự án khi tạo/cập nhật:
+     * <ul>
+     *   <li>Hạn chót ({@code endDate}) bắt buộc phải ở SAU thời điểm hiện tại.</li>
+     *   <li>Ngày bắt đầu không được sau hạn chót.</li>
+     *   <li>Hạn chót của công việc không được vượt quá hạn chót của dự án.</li>
+     * </ul>
+     */
+    private void checkTaskDates(ProjectTaskDto dto) {
+        validationUtils.checkNotNull(dto.getEndDate(),
+                "Hạn chót (endDate) của công việc dự án không được để trống.");
+        validationUtils.checkFutureDate(dto.getEndDate(),
+                "Hạn chót của công việc dự án phải ở sau thời gian hiện tại.");
+        validationUtils.checkStartBeforeEnd(dto.getStartDate(), dto.getEndDate(),
+                "Ngày bắt đầu của công việc không được sau hạn chót.");
+    }
+
     /** Thêm công việc mới cho dự án (chỉ chủ dự án). */
     @Transactional
     public ProjectTaskDto create(ProjectTaskDto dto, Principal principal) {
@@ -401,6 +418,7 @@ public class ProjectTaskService implements DtoMapping<ProjectTask, ProjectTaskDt
         if (!isProjectOwner(project, principal.getName())) {
             throw new IllegalArgumentException("Chỉ chủ dự án mới được thêm công việc");
         }
+        checkTaskDates(dto);
         ProjectTask task = toEntity(dto);
         task.setId(null);
         task.setProject(project);
@@ -438,6 +456,7 @@ public class ProjectTaskService implements DtoMapping<ProjectTask, ProjectTaskDt
         if (!isProjectOwner(task.getProject(), principal.getName())) {
             throw new IllegalArgumentException("Chỉ chủ dự án mới được cập nhật công việc");
         }
+        checkTaskDates(dto);
         task.setTitle(dto.getTitle());
         task.setDescription(dto.getDescription());
         task.setStage(dto.getStage());

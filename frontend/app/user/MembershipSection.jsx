@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
+import Link from 'next/link';
 import { membershipApi } from '../../src/api';
 
 /** Định dạng tiền VND: 1.000.000đ */
@@ -137,9 +138,17 @@ export default function MembershipSection({ currentUser }) {
       {/* Nâng cấp */}
       <div className="glass-panel" style={cardStyle}>
         <h3 style={{ margin: '0 0 6px 0', fontSize: '1.05rem' }}>Nâng cấp gói</h3>
-        <p style={{ color: 'var(--text-secondary)', fontSize: '0.85rem', margin: '0 0 18px 0' }}>
-          Thanh toán để nâng cấp gói (liên hệ quản trị viên để được kích hoạt gói Bạc / Vàng).
+        <p style={{ color: 'var(--text-secondary)', fontSize: '0.85rem', margin: '0 0 14px 0' }}>
+          Mua gói Bạc / Vàng bằng chuyển khoản (QR VietQR) hoặc cổng PayOS — gói được kích hoạt
+          ngay sau khi quản trị viên đối soát. Thời hạn gói cũ (nếu cùng gói) sẽ được cộng dồn.
         </p>
+        <Link
+          href="/membership"
+          className="btn btn-primary"
+          style={{ display: 'inline-block', textDecoration: 'none', marginBottom: '18px' }}
+        >
+          💳 Mua / gia hạn gói
+        </Link>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '16px' }}>
           {packages.map(pkg => {
             const isCurrent = pkg.code === summary.packageCode;

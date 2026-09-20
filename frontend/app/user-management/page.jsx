@@ -1,9 +1,12 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import AppShell, { useAppShell } from '../AppShell';
 import { userManagementApi, membershipApi } from '../../src/api';
 import { avatarSrc } from '../../src/imageUrls';
+import SearchBox from '../SearchBox';
+import Pagination, { usePagination } from '../Pagination';
+import PasswordInput from '../PasswordInput';
 
 // alias cho tương thích với các lời gọi usersApi trong file
 const usersApi = userManagementApi;
@@ -41,6 +44,12 @@ function UserView({ currentUser, loadingUser }) {
   const [editRoles, setEditRoles] = useState([]);
   // Gói đang được cập nhật (để disable select)
   const [savingPackage, setSavingPackage] = useState(null);
+
+  // Tìm kiếm + phân trang
+  const [keyword, setKeyword] = useState('');
+  const [roleFilter, setRoleFilter] = useState('ALL');
+  const [statusFilter, setStatusFilter] = useState('ALL');
+  const [pageSize, setPageSize] = useState(10);
 
   const fetchUsers = () => {
     setLoading(true);
@@ -131,6 +140,52 @@ function UserView({ currentUser, loadingUser }) {
 
   const allRoles = ['ADMIN', 'MODERATOR', 'MEMBER'];
 
+  /**
+   * Lọc theo từ khoá (tên đăng nhập / họ tên / email / vai trò / gói) + 2 bộ lọc nhanh
+   * theo vai trò và trạng thái tài khoản.
+   */
+  const filteredUsers = useMemo(() => {
+    const q = keyword.trim().toLowerCase();
+    return users.filter(user => {
+      if (roleFilter !== 'ALL' && !user.roles?.includes(roleFilter)) return false;
+      if (statusFilter === 'ACTIVE' && !user.enabled) return false;
+      if (statusFilter === 'LOCKED' && user.enabled) return false;
+      if (!q) return true;
+      const haystack = [
+        user.username,
+        user.fullname,
+        user.email,
+        user.packageCode,
+        user.packageLabel,
+        ...(user.roles || []),
+      ]
+        .filter(Boolean)
+        .join(' ')
+        .toLowerCase();
+      return haystack.includes(q);
+    });
+  }, [users, keyword, roleFilter, statusFilter]);
+
+  const {
+    page, setPage, pageCount, pageItems, total, from, to,
+  } = usePagination(filteredUsers, pageSize);
+
+  /** Giữ bộ lọc và trang luôn đồng bộ khi người dùng thay đổi điều kiện tìm kiếm. */
+  const handleKeywordChange = (value) => {
+    setKeyword(value);
+    setPage(1);
+  };
+
+  const handleRoleFilterChange = (value) => {
+    setRoleFilter(value);
+    setPage(1);
+  };
+
+  const handleStatusFilterChange = (value) => {
+    setStatusFilter(value);
+    setPage(1);
+  };
+
   if (loadingUser) {
     return (
       <div className="fade-in" style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: '50vh', color: 'var(--text-secondary)' }}>
@@ -173,12 +228,13 @@ function UserView({ currentUser, loadingUser }) {
             </div>
             <div>
               <label style={{ display: 'block', fontSize: '0.85rem', color: 'var(--text-secondary)', marginBottom: '6px' }}>Mật khẩu *</label>
-              <input
-                type="password"
-                style={{ width: '100%', padding: '10px 14px', borderRadius: '10px', border: '1px solid var(--border-subtle)', background: 'rgba(255,255,255,0.03)', color: 'var(--text-primary)', fontSize: '0.9rem' }}
+              <PasswordInput
                 value={formData.password}
                 onChange={e => setFormData({ ...formData, password: e.target.value })}
+                placeholder="Nhập mật khẩu..."
+                autoComplete="new-password"
                 required
+                inputStyle={{ padding: '10px 46px 10px 14px' }}
               />
             </div>
             <div>
@@ -224,6 +280,49 @@ function UserView({ currentUser, loadingUser }) {
         </div>
       )}
 
+      {/* Tìm kiếm + bộ lọc */}
+      <div className="glass-panel" style={{ padding: '16px 20px', marginBottom: '18px', display: 'flex', gap: '14px', flexWrap: 'wrap', alignItems: 'center' }}>
+        <SearchBox
+          value={keyword}
+          onChange={handleKeywordChange}
+          placeholder="Tìm theo tên đăng nhập, họ tên, email, vai trò hoặc gói..."
+          style={{ flex: '1 1 320px', minWidth: '240px' }}
+        />
+        <label style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '0.82rem', color: 'var(--text-secondary)' }}>
+          Vai trò
+          <select
+            value={roleFilter}
+            onChange={e => handleRoleFilterChange(e.target.value)}
+            style={{ padding: '8px 10px', borderRadius: '10px', border: '1px solid var(--border-subtle)', background: 'rgba(255,255,255,0.03)', color: 'var(--text-primary)', fontSize: '0.82rem' }}
+          >
+            <option value="ALL">Tất cả</option>
+            {allRoles.map(role => (
+              <option key={role} value={role}>{role}</option>
+            ))}
+          </select>
+        </label>
+        <label style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '0.82rem', color: 'var(--text-secondary)' }}>
+          Trạng thái
+          <select
+            value={statusFilter}
+            onChange={e => handleStatusFilterChange(e.target.value)}
+            style={{ padding: '8px 10px', borderRadius: '10px', border: '1px solid var(--border-subtle)', background: 'rgba(255,255,255,0.03)', color: 'var(--text-primary)', fontSize: '0.82rem' }}
+          >
+            <option value="ALL">Tất cả</option>
+            <option value="ACTIVE">Hoạt động</option>
+            <option value="LOCKED">Đã khóa</option>
+          </select>
+        </label>
+        {(keyword || roleFilter !== 'ALL' || statusFilter !== 'ALL') && (
+          <button
+            className="btn btn-sm btn-outline"
+            onClick={() => { setKeyword(''); setRoleFilter('ALL'); setStatusFilter('ALL'); setPage(1); }}
+          >
+            ✕ Xoá bộ lọc
+          </button>
+        )}
+      </div>
+
       {/* Users Table */}
       <div className="glass-panel" style={{ overflow: 'hidden' }}>
         <div style={{ overflowX: 'auto' }}>
@@ -241,15 +340,19 @@ function UserView({ currentUser, loadingUser }) {
             <tbody>
               {loading ? (
                 <tr>
-                  <td colSpan="7" style={{ padding: '40px', textAlign: 'center', color: 'var(--text-secondary)' }}>Đang tải...</td>
+                  <td colSpan="6" style={{ padding: '40px', textAlign: 'center', color: 'var(--text-secondary)' }}>Đang tải...</td>
                 </tr>
-              ) : users.length === 0 ? (
+              ) : pageItems.length === 0 ? (
                 <tr>
-                  <td colSpan="7" style={{ padding: '40px', textAlign: 'center', color: 'var(--text-secondary)' }}>Chưa có người dùng nào.</td>
+                  <td colSpan="6" style={{ padding: '40px', textAlign: 'center', color: 'var(--text-secondary)' }}>
+                    {users.length === 0
+                      ? 'Chưa có người dùng nào.'
+                      : 'Không tìm thấy người dùng nào khớp với bộ lọc hiện tại.'}
+                  </td>
                 </tr>
               ) : (
-                users.map((user, idx) => (
-                  <tr key={user.username} style={{ borderBottom: idx < users.length - 1 ? '1px solid var(--border-subtle)' : 'none', transition: 'background 0.2s' }}
+                pageItems.map((user, idx) => (
+                  <tr key={user.username} style={{ borderBottom: idx < pageItems.length - 1 ? '1px solid var(--border-subtle)' : 'none', transition: 'background 0.2s' }}
                     onMouseOver={e => e.currentTarget.style.background = 'rgba(255,255,255,0.02)'}
                     onMouseOut={e => e.currentTarget.style.background = 'transparent'}
                   >
@@ -377,6 +480,21 @@ function UserView({ currentUser, loadingUser }) {
               )}
             </tbody>
           </table>
+        </div>
+
+        {/* Phân trang */}
+        <div style={{ padding: '0 20px 16px' }}>
+          <Pagination
+            page={page}
+            pageCount={pageCount}
+            total={total}
+            from={from}
+            to={to}
+            onChange={setPage}
+            pageSize={pageSize}
+            onPageSizeChange={(size) => { setPageSize(size); setPage(1); }}
+            itemLabel="người dùng"
+          />
         </div>
       </div>
     </div>

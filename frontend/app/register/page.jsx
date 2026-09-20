@@ -5,6 +5,8 @@ import { useRouter } from 'next/navigation';
 import authApi from '@/src/api/auth';
 import banksApi from '@/src/api/banks';
 import Link from 'next/link';
+import Logo from '../Logo';
+import PasswordInput from '../PasswordInput';
 
 export default function RegisterPage() {
   const router = useRouter();
@@ -114,7 +116,7 @@ export default function RegisterPage() {
     <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '20px' }}>
       <div className="glass-panel fade-in" style={{ width: '100%', maxWidth: '520px', padding: '40px 36px' }}>
         <div style={{ textAlign: 'center', marginBottom: '30px' }}>
-          <div style={{ width: '48px', height: '48px', borderRadius: '50%', background: 'var(--primary)', boxShadow: '0 0 20px var(--primary)', margin: '0 auto 16px' }} />
+          <Logo width={200} height={58} style={{ margin: '0 auto 16px', display: 'flex' }} />
           <h1 style={{ fontSize: '1.6rem', fontWeight: 800 }}>Tham gia <span className="gradient-text">ITSharing</span></h1>
           <p style={{ color: 'var(--text-secondary)', fontSize: '0.9rem', marginTop: '6px' }}>Tạo tài khoản để kết nối và chia sẻ</p>
         </div>
@@ -127,8 +129,8 @@ export default function RegisterPage() {
             <div style={{ marginBottom: '18px' }}><label style={labelStyle} htmlFor="register-username">Tên đăng nhập</label><input id="register-username" type="text" value={username} onChange={(e) => setUsername(e.target.value)} style={inputStyle} placeholder="Nhập tên đăng nhập..." disabled={loading} /></div>
             <div style={{ marginBottom: '18px' }}><label style={labelStyle} htmlFor="register-fullname">Họ tên</label><input id="register-fullname" type="text" value={fullname} onChange={(e) => setFullname(e.target.value)} style={inputStyle} placeholder="Nhập họ tên đầy đủ..." disabled={loading} /></div>
             <div style={{ marginBottom: '18px' }}><label style={labelStyle} htmlFor="register-email">Email</label><input id="register-email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} style={inputStyle} placeholder="example@example.com" disabled={loading} /></div>
-            <div style={{ marginBottom: '18px' }}><label style={labelStyle} htmlFor="register-password">Mật khẩu</label><input id="register-password" type="password" value={password} onChange={(e) => setPassword(e.target.value)} style={inputStyle} placeholder="Nhập mật khẩu..." disabled={loading} /><p style={{ color: 'var(--text-muted)', fontSize: '0.75rem', marginTop: '6px' }}>Tối thiểu 8 ký tự</p></div>
-            <div style={{ marginBottom: '18px' }}><label style={labelStyle} htmlFor="register-confirm-password">Xác nhận mật khẩu</label><input id="register-confirm-password" type="password" value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} style={inputStyle} placeholder="Nhập lại mật khẩu..." disabled={loading} /></div>
+            <div style={{ marginBottom: '18px' }}><label style={labelStyle} htmlFor="register-password">Mật khẩu</label><PasswordInput id="register-password" value={password} onChange={(e) => setPassword(e.target.value)} inputStyle={inputStyle} placeholder="Nhập mật khẩu..." autoComplete="new-password" disabled={loading} /><p style={{ color: 'var(--text-muted)', fontSize: '0.75rem', marginTop: '6px' }}>Tối thiểu 8 ký tự</p></div>
+            <div style={{ marginBottom: '18px' }}><label style={labelStyle} htmlFor="register-confirm-password">Xác nhận mật khẩu</label><PasswordInput id="register-confirm-password" value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} inputStyle={inputStyle} placeholder="Nhập lại mật khẩu..." autoComplete="new-password" disabled={loading} /></div>
             <div style={{ marginBottom: '18px' }}>
               <label style={labelStyle} htmlFor="register-bank">Ngân hàng *</label>
               <div style={{ display: 'flex', gap: '10px', alignItems: 'center' }}>

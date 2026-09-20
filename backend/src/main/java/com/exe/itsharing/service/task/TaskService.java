@@ -117,6 +117,8 @@ public class TaskService implements DtoMapping<Task, TaskDto> {
         }
         validationUtils.checkNotNull(taskDto, "Công việc không được null");
         validationUtils.checkNotNull(taskDto.getDeadline(), "Deadline không được null");
+        validationUtils.checkFutureDate(taskDto.getDeadline(),
+                "Hạn chót của công việc phải ở sau thời gian hiện tại.");
 
         TradeBusinessAction sendTaskAction = TradeBusinessAction.SEND_TASK;
         List<TradeBusinessAction> allowedActions = tradeService.getPermittedActions(tradePostId, tradeId, principal);
@@ -263,6 +265,10 @@ public class TaskService implements DtoMapping<Task, TaskDto> {
         if (!validationUtils.isTradePostOwner(taskTrade.getTradePost(), principal)) {
             throw new IllegalStateException("Không có quyền thực hiện thao tác này: Bạn không phải chủ sở hữu công việc");
         }
+
+        validationUtils.checkNotNull(taskDto.getDeadline(), "Hạn chót của công việc không được để trống.");
+        validationUtils.checkFutureDate(taskDto.getDeadline(),
+                "Hạn chót mới của công việc phải ở sau thời gian hiện tại.");
 
         try {
             task.setId(taskId);

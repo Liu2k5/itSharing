@@ -36,16 +36,16 @@ public class FileStorageController {
         );
     }
 
-    /** GET /api/file-storage/{bucket} — Liệt kê object trong bucket */
+    /** GET /api/file-storage/{bucket} — Liệt kê object trong bucket (nhận mã bucket: OFFER, TASK…) */
     @GetMapping("/{bucket}")
     public List<S3ObjectSummary> listObjects(@PathVariable String bucket, Principal principal) {
-        return fileStorageService.listObjects(principal, bucket.toLowerCase());
+        return fileStorageService.listObjects(principal, bucket);
     }
 
     /** DELETE /api/file-storage/{bucket}/{key} — Xóa object khỏi S3 */
     @DeleteMapping("/{bucket}/{key}")
     public ResponseEntity<Void> deleteObject(@PathVariable String bucket, @PathVariable String key, Principal principal) {
-        fileStorageService.delete(principal, bucket.toLowerCase(), key);
+        fileStorageService.delete(principal, bucket, key);
         return ResponseEntity.noContent().build();
     }
 }

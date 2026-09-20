@@ -1,5 +1,28 @@
 This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
 
+## Website chính thức
+
+🌐 **https://itsharing.io.vn**
+
+Cấu hình đã trỏ sẵn về domain này:
+
+| Nơi cấu hình | Giá trị |
+|---|---|
+| `backend/src/main/resources/application.properties` → `app.frontend.base-url` | `https://itsharing.io.vn` (link xác thực email / đặt lại mật khẩu) |
+| `backend/src/main/resources/application.private.properties` → `payos.webhook` | `https://itsharing.io.vn/api/payos/webhook` |
+| `frontend/next.config.js` → `allowedDevOrigins` | `itsharing.io.vn`, `*.itsharing.io.vn` |
+| API từ browser (`src/api/client.js`) | đường dẫn tương đối `/api` → đi qua chính domain, không phụ thuộc host |
+| WebSocket (`app/conversation/page.jsx`) | tự suy ra `wss://itsharing.io.vn/ws` (dev: `http://localhost:8080/ws`) |
+
+### Biến môi trường khi deploy (Docker)
+
+| Biến | Ý nghĩa | Ví dụ |
+|---|---|---|
+| `INTERNAL_API_URL` | URL nội bộ tới backend (server-side proxy của Next) | `http://backend:8080` |
+| `NEXT_PUBLIC_WS_URL` | (tuỳ chọn) địa chỉ WebSocket công khai; để trống thì tự suy ra từ domain | `wss://itsharing.io.vn/ws` |
+
+Reverse proxy (nginx/Cloudflare) cần chuyển tiếp: `/` → frontend `:3000`, `/api/*` → backend `:8080`, `/ws/*` → backend `:8080` (WebSocket, cần header `Upgrade`/`Connection`).
+
 ## Getting Started
 
 First, run the development server:

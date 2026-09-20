@@ -3,6 +3,7 @@
 import { useEffect, useState, Suspense } from 'react';
 import { useSearchParams, useRouter } from 'next/navigation';
 import authApi from '@/src/api/auth';
+import Logo from '../Logo';
 
 export default function VerifyEmailPage() {
   return (
@@ -58,10 +59,10 @@ function VerifyEmailInner() {
         boxShadow: '0 20px 50px rgba(0,0,0,0.25)',
         textAlign: 'center',
       }}>
+        <Logo width={200} height={58} style={{ margin: '0 auto 20px', display: 'flex' }} />
         <h1 style={{ fontSize: '2rem', marginBottom: '16px' }}>
           {status === 'success' ? 'Xác thực thành công' : status === 'error' ? 'Xác thực thất bại' : 'Đang xác thực'}
-        </h1>
-        <p style={{ fontSize: '1rem', lineHeight: 1.7, color: '#cbd5e1' }}>{message}</p>
+        </h1>        <p style={{ fontSize: '1rem', lineHeight: 1.7, color: '#cbd5e1' }}>{message}</p>
 
         <button
           onClick={() => router.push('/login')}
