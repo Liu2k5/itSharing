@@ -9,13 +9,43 @@ import { tasksApi, resourcesApi } from '../../../src/api';
  * Props:
  *   tradePostId - number (bắt buộc) — ID bài đăng
  *   tradeId     - number (tùy chọn) — ID trade; null nếu chưa có
+ *   postInfo    - object (tùy chọn) — thông tin bài đăng để TỰ ĐỘNG ĐIỀN sẵn:
+ *                 { price, deadline, minutes }
  *   onSuccess   - function (tùy chọn) — gọi sau khi gửi thành công
  *   onCancel    - function (tùy chọn) — gọi khi hủy
  *   submitLabel - string (tùy chọn) — nhãn nút gửi, mặc định "Gửi"
  */
-export default function SendTaskForm({ tradePostId, tradeId, onSuccess, onCancel, submitLabel = 'Gửi' }) {
+
+/** Chuyển Date → giá trị cho input datetime-local theo giờ địa phương (yyyy-MM-ddTHH:mm). */
+const toLocalInputValue = (date) => {
+  const d = new Date(date);
+  if (isNaN(d.getTime())) return '';
+  d.setMinutes(d.getMinutes() - d.getTimezoneOffset());
+  return d.toISOString().slice(0, 16);
+};
+
+export default function SendTaskForm({ tradePostId, tradeId, postInfo, onSuccess, onCancel, submitLabel = 'Gửi' }) {
+  /**
+   * Hạn chót gợi ý lấy từ bài đăng:
+   *  1) ưu tiên `deadline` của bài đăng nếu mốc đó còn ở tương lai;
+   *  2) nếu không có, dùng `minutes` (thời gian ước lượng) → hiện tại + số phút.
+   */
+  const suggested = (() => {
+    const now = new Date();
+    const postDeadline = postInfo?.deadline ? new Date(postInfo.deadline) : null;
+    if (postDeadline && !isNaN(postDeadline.getTime()) && postDeadline.getTime() > now.getTime()) {
+      return { value: toLocalInputValue(postDeadline), source: 'post', label: postDeadline };
+    }
+    const minutes = Number(postInfo?.minutes);
+    if (minutes > 0) {
+      const derived = new Date(now.getTime() + minutes * 60_000);
+      return { value: toLocalInputValue(derived), source: 'minutes', minutes, label: derived };
+    }
+    return null;
+  })();
+
   const [description, setDescription] = useState('');
-  const [deadline, setDeadline] = useState('');
+  const [deadline, setDeadline] = useState(suggested ? suggested.value : '');
   const [file, setFile] = useState(null);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState(null);
@@ -84,14 +114,32 @@ export default function SendTaskForm({ tradePostId, tradeId, onSuccess, onCancel
           style={{ ...inputStyle, resize: 'vertical' }}
           required
         />
-        <div style={{ display: 'flex', gap: '8px' }}>
+        <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', alignItems: 'center' }}>
           <input type="datetime-local" placeholder="Hạn chót *" value={deadline}
             onChange={e => setDeadline(e.target.value)}
             min={minDeadline}
             title="Hạn chót phải ở sau thời gian hiện tại"
             required
             style={{ ...inputStyle, maxWidth: '180px' }} />
+          {suggested && (
+            <button
+              type="button"
+              className="btn btn-sm"
+              style={{ background: 'none', color: 'var(--text-muted)', border: '1px solid var(--border-subtle)', fontSize: '0.75rem' }}
+              onClick={() => setDeadline(suggested.value)}
+              title="Điền lại hạn chót gợi ý từ bài đăng"
+            >
+              ↺ Dùng hạn chót bài đăng
+            </button>
+          )}
         </div>
+        {suggested && (
+          <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>
+            {suggested.source === 'post'
+              ? <>💡 Đã tự động điền theo <strong>hạn chót của bài đăng</strong> ({suggested.label.toLocaleString('vi-VN', { dateStyle: 'short', timeStyle: 'short' })}) — bạn có thể sửa lại.</>
+              : <>💡 Bài đăng không có hạn chót — đã điền theo <strong>thời gian ước lượng {suggested.minutes} phút</strong> ({suggested.label.toLocaleString('vi-VN', { dateStyle: 'short', timeStyle: 'short' })}) — bạn có thể sửa lại.</>}
+          </div>
+        )}
         <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
           <label style={{ padding: '6px 12px', fontSize: '0.8rem', cursor: 'pointer', background: 'rgba(99,102,241,0.1)', color: 'var(--primary)', border: '1px solid rgba(99,102,241,0.3)', borderRadius: '6px' }}>
             {file ? '📎 ' + file.name : '📎 Đính kèm tệp'}

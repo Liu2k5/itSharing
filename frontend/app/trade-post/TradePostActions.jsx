@@ -42,6 +42,17 @@ export default function TradePostActions({ tradePost, currentUser, onActionDone,
   // Form đang mở: 'APPLICATION' | 'TASK' | 'EVIDENCE' | null
   const [formOpen, setFormOpen] = useState(null);
 
+  /**
+   * Thông tin của bài đăng dùng để TỰ ĐỘNG ĐIỀN sẵn trong form:
+   *  - form Ứng tuyển: `price` → ô "Giá chào"
+   *  - form Giao việc: `deadline` (hoặc `minutes`) → ô "Hạn chót"
+   */
+  const postInfo = {
+    price: tradePost?.price,
+    deadline: tradePost?.deadline,
+    minutes: tradePost?.minutes,
+  };
+
   useEffect(() => {
     if (!tradePost?.id) {
       setLoading(false);
@@ -221,6 +232,7 @@ export default function TradePostActions({ tradePost, currentUser, onActionDone,
         <SendApplicationForm
           tradePostId={tradePost.id}
           tradeId={tradeId}
+          postInfo={postInfo}
           onSuccess={async () => {
             setFormOpen(null);
             const res = await tradePostsApi.getAvailableActions(tradePost.id, tradeId);
@@ -236,6 +248,7 @@ export default function TradePostActions({ tradePost, currentUser, onActionDone,
         <SendTaskForm
           tradePostId={tradePost.id}
           tradeId={tradeId}
+          postInfo={postInfo}
           onSuccess={async () => {
             setFormOpen(null);
             const res = await tradePostsApi.getAvailableActions(tradePost.id, tradeId);

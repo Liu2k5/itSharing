@@ -9,13 +9,23 @@ import { applicationsApi } from '../../../src/api';
  * Props:
  *   tradePostId - number (bắt buộc) — ID bài đăng
  *   tradeId     - number (tùy chọn) — ID trade; null nếu chưa có
+ *   postInfo    - object (tùy chọn) — thông tin bài đăng để TỰ ĐỘNG ĐIỀN sẵn:
+ *                 { price, deadline, minutes }
  *   onSuccess   - function (tùy chọn) — gọi sau khi gửi thành công
  *   onCancel    - function (tùy chọn) — gọi khi hủy
  *   submitLabel - string (tùy chọn) — nhãn nút gửi, mặc định "Gửi"
  */
-export default function SendApplicationForm({ tradePostId, tradeId, onSuccess, onCancel, submitLabel = 'Gửi' }) {
+
+/** Định dạng tiền VND: 500.000đ */
+const formatVnd = (amount) =>
+  amount == null ? '' : String(amount).replace(/\B(?=(\d{3})+(?!\d))/g, '.') + 'đ';
+
+export default function SendApplicationForm({ tradePostId, tradeId, postInfo, onSuccess, onCancel, submitLabel = 'Gửi' }) {
+  // Giá của bài đăng (nếu có) → điền sẵn làm giá chào mặc định, người dùng vẫn sửa được.
+  const postPrice = Number(postInfo?.price) > 0 ? Number(postInfo.price) : null;
+
   const [message, setMessage] = useState('');
-  const [price, setPrice] = useState('');
+  const [price, setPrice] = useState(postPrice != null ? String(postPrice) : '');
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState(null);
 
@@ -59,10 +69,26 @@ export default function SendApplicationForm({ tradePostId, tradeId, onSuccess, o
           style={{ ...inputStyle, resize: 'vertical' }}
           required
         />
-        <div style={{ display: 'flex', gap: '8px' }}>
+        <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
           <input type="number" placeholder="Giá chào (đ)" value={price} onChange={e => setPrice(e.target.value)}
             style={{ ...inputStyle, maxWidth: '180px' }} min="0" />
+          {postPrice != null && (
+            <button
+              type="button"
+              className="btn btn-sm"
+              style={{ background: 'none', color: 'var(--text-muted)', border: '1px solid var(--border-subtle)', fontSize: '0.75rem' }}
+              onClick={() => setPrice(String(postPrice))}
+              title={`Điền lại giá của bài đăng: ${formatVnd(postPrice)}`}
+            >
+              ↺ Dùng giá bài đăng
+            </button>
+          )}
         </div>
+        {postPrice != null && (
+          <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>
+            💡 Đã tự động điền theo <strong>giá của bài đăng ({formatVnd(postPrice)})</strong> — bạn có thể sửa lại giá chào của mình.
+          </div>
+        )}
         <div style={{ display: 'flex', gap: '8px', justifyContent: 'flex-end' }}>
           <button type="submit" className="btn btn-sm btn-primary" disabled={submitting}>
             {submitting ? '⏳ Đang gửi...' : submitLabel}

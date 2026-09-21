@@ -203,7 +203,14 @@ function DetailView() {
           hiển thị cho cả chủ bài lẫn người tương tác, kể cả khi trade chưa được tạo */}
       {myTradeId == null && myTradeId == undefined &&
         <TradePostActions
-          tradePost={{ id: tradePost.id, username: tradePost.username }}
+          tradePost={{
+            id: tradePost.id,
+            username: tradePost.username,
+            // để form Ứng tuyển / Giao việc tự động điền giá & hạn chót của bài đăng
+            price: tradePost.price,
+            deadline: tradePost.deadline,
+            minutes: tradePost.minutes,
+          }}
           currentUser={currentUser}
           onActionDone={fetchDetail}
           tradeId={myTradeId}
@@ -233,6 +240,11 @@ function DetailView() {
               participant={p}
               tradePostId={tradePost.id}
               tradePostUsername={tradePost.username}
+              postInfo={{
+                price: tradePost.price,
+                deadline: tradePost.deadline,
+                minutes: tradePost.minutes,
+              }}
               currentUser={currentUser}
               onRefresh={fetchDetail}
               actionLoading={actionLoading}
@@ -258,7 +270,7 @@ function DetailView() {
   );
 }
 
-function ParticipantCard({ participant, tradePostId, tradePostUsername, currentUser, onRefresh, actionLoading, setActionLoading }) {
+function ParticipantCard({ participant, tradePostId, tradePostUsername, postInfo, currentUser, onRefresh, actionLoading, setActionLoading }) {
   // Bằng chứng: backend có thể trả mảng hoặc object đơn → luôn chuẩn hoá thành mảng để render
   const evidences = Array.isArray(participant.evidence)
     ? participant.evidence
@@ -491,6 +503,7 @@ function ParticipantCard({ participant, tradePostId, tradePostUsername, currentU
         <SendTaskForm
           tradePostId={tradePostId}
           tradeId={participant.tradeId}
+          postInfo={postInfo}
           onSuccess={onRefresh}
           onCancel={() => setShowSendTask(false)}
         />
@@ -499,7 +512,7 @@ function ParticipantCard({ participant, tradePostId, tradePostUsername, currentU
       {/* TradePostActions bên trong thẻ người tham gia — nút nghiệp vụ theo getAvailableActions,
           scope theo đúng trade của thẻ này (chủ bài có thể có nhiều hơn 1 trade) */}
       <TradePostActions
-        tradePost={{ id: tradePostId, username: tradePostUsername }}
+        tradePost={{ id: tradePostId, username: tradePostUsername, ...(postInfo || {}) }}
         currentUser={currentUser}
         onActionDone={onRefresh}
         tradeId={participant.tradeId}

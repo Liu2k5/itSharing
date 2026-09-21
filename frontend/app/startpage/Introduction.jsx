@@ -22,7 +22,7 @@ function Introduction() {
                 <div style={{ position: 'absolute', bottom: '-100px', right: '-100px', width: '300px', height: '300px', background: 'var(--secondary-glow)', borderRadius: '50%', filter: 'blur(80px)', zIndex: 0 }}></div>
 
                 <div style={{ position: 'relative', zIndex: 1, maxWidth: '800px', margin: '0 auto' }}>
-                    <span className="badge badge-primary" style={{ marginBottom: '20px', fontSize: '0.9rem' }}>🚀 Nền tảng chia sẻ tài nguyên IT số hai</span>
+                    <span className="badge badge-primary" style={{ marginBottom: '20px', fontSize: '0.9rem' }}>🚀 Nền tảng chia sẻ nguồn lực IT số hai</span>
                     <h1 style={{ fontSize: '3.5rem', fontWeight: '800', marginBottom: '20px', lineHeight: '1.2' }}>
                         Kết nối. Chia sẻ. <span className="gradient-text">Kiến tạo tương lai.</span>
                     </h1>
