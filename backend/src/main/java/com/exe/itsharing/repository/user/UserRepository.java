@@ -3,7 +3,10 @@ package com.exe.itsharing.repository.user;
 import java.util.List;
 import java.util.Optional;
 
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 
 import com.exe.itsharing.entity.user.User;
 
@@ -19,4 +22,22 @@ public interface UserRepository extends JpaRepository<User, String> {
     List<User> findByBanner_Id(Long resourceId);
 
     boolean existsByEmail(String email);
+
+    /**
+     * Tìm người dùng đang hoạt động theo TÊN ĐĂNG NHẬP hoặc HỌ TÊN (không phân biệt hoa/thường),
+     * dùng cho ô gợi ý khi thêm thành viên dự án / tạo cuộc hội thoại.
+     *
+     * <p>Ưu tiên: username trùng khớp tuyệt đối → username bắt đầu bằng từ khoá → còn lại,
+     * sau đó sắp theo username. Không trả về chính người đang tìm ({@code excludeUsername}).
+     */
+    @Query("select u from User u "
+            + "where u.enabled = true and u.username <> :excludeUsername "
+            + "and (lower(u.username) like lower(concat('%', :q, '%')) "
+            + "     or lower(u.fullname) like lower(concat('%', :q, '%'))) "
+            + "order by case when lower(u.username) = lower(:q) then 0 "
+            + "              when lower(u.username) like lower(concat(:q, '%')) then 1 "
+            + "              else 2 end, u.username")
+    List<User> searchSuggestions(@Param("q") String q,
+            @Param("excludeUsername") String excludeUsername,
+            Pageable pageable);
 }

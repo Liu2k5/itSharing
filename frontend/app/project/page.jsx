@@ -3,6 +3,7 @@
 import React, { useState, useEffect } from 'react';
 import AppShell, { useAppShell } from '../AppShell';
 import { projectsApi } from '../../src/api';
+import UserSearchInput from '../UserSearchInput';
 
 const PROJECT_TYPES = ['WEB', 'MOBILE', 'DESKTOP', 'GAME', 'AI', 'OTHER'];
 const PROJECT_STATUSES = ['PLANNING', 'ACTIVE', 'PAUSED', 'COMPLETED', 'ARCHIVED'];
@@ -256,9 +257,14 @@ function ProjectView({ currentUser, loadingUser }) {
               {expandedMembers[p.id] && (
                 <div style={{ padding: '14px 24px 18px', borderTop: '1px solid var(--border-subtle)', background: 'rgba(255,255,255,0.015)' }}>
                   <div style={{ display: 'flex', gap: '8px', marginBottom: '10px' }}>
-                    <input style={{ flex: 1, padding: '8px 12px', borderRadius: '8px', border: '1px solid var(--border-subtle)', background: 'rgba(255,255,255,0.03)', color: 'var(--text-primary)', fontSize: '0.85rem' }}
-                      placeholder="username" value={memberInputs[p.id] || ''}
-                      onChange={e => setMemberInputs(prev => ({ ...prev, [p.id]: e.target.value }))} />
+                    {/* Gợi ý tên đăng nhập + họ tên khi gõ; bỏ qua thành viên đã có trong dự án */}
+                    <UserSearchInput
+                      value={memberInputs[p.id] || ''}
+                      onChange={(val) => setMemberInputs(prev => ({ ...prev, [p.id]: val }))}
+                      excludeUsernames={expandedMembers[p.id] || []}
+                      placeholder="Tên đăng nhập (gõ để xem gợi ý)"
+                      style={{ flex: 1, padding: '8px 12px', borderRadius: '8px', fontSize: '0.85rem' }}
+                    />
                     <button className="btn btn-sm btn-primary" onClick={() => handleAddMember(p.id)}>Thêm</button>
                   </div>
                   <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>

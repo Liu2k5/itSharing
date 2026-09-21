@@ -16,6 +16,15 @@ const userProfileApi = {
     return apiClient.put('/user/password', data);
   },
 
+  /**
+   * GET /api/user/search?q=&limit= — Gợi ý người dùng theo tên đăng nhập / họ tên
+   * (dùng cho ô nhập thành viên dự án và thành viên cuộc hội thoại).
+   * Trả về [{ username, fullname, hasAvatar }]
+   */
+  searchUsers(q, limit = 8) {
+    return apiClient.get('/user/search', { params: { q, limit } });
+  },
+
   /** GET /api/user/skill — Lấy danh sách kỹ năng của tôi */
   getSkills() {
     return apiClient.get('/user/skill');

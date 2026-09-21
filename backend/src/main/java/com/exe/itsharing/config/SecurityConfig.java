@@ -60,7 +60,7 @@ public class SecurityConfig {
                 // phạm vi quyền cho người dùng đã đăng nhập
                     .requestMatchers(LOGGED_IN_ALLOWED).authenticated()
                     .requestMatchers(Urls.MEMBERSHIP + "/**", Urls.API + Urls.MEMBERSHIP + "/**").authenticated()
-                    .requestMatchers(HttpMethod.PUT, Urls.API + Urls.MEMBERSHIP + "/users/**").hasAuthority(Permission.USER_MANAGEMENT.name())
+                    .requestMatchers(HttpMethod.PUT, Urls.API + Urls.MEMBERSHIP + "/users/**").hasAuthority(Permission.MEMBERSHIP.name())
                     .requestMatchers(Urls.USER + "/**", Urls.API + Urls.USER + "/**").authenticated()
                     .requestMatchers(Urls.CONVERSATION + "/**", Urls.API + Urls.CONVERSATION + "/**").authenticated()
                     .requestMatchers(Urls.PROJECT + "/**", Urls.API + Urls.PROJECT + "/**").authenticated()
@@ -68,7 +68,7 @@ public class SecurityConfig {
 
                 // phạm vi quản trị viên
                     .requestMatchers(HttpMethod.GET, Urls.API + Urls.ADMIN_NOTIFICATION).permitAll()
-                    .requestMatchers(HttpMethod.POST, Urls.API + Urls.ADMIN_NOTIFICATION).hasAuthority(Permission.USER_MANAGEMENT.name())
+                    .requestMatchers(HttpMethod.POST, Urls.API + Urls.ADMIN_NOTIFICATION).hasAuthority(Permission.ADMIN_NOTIFICATION.name())
                     .requestMatchers(Urls.ROLE_PERMISSION + "/**", Urls.API + Urls.ROLE_PERMISSION + "/**").hasAuthority(Permission.ROLE_PERMISSION.name())
                     .requestMatchers(Urls.SETTING + "/**", Urls.API + Urls.SETTING + "/**").hasAuthority(Permission.SETTING.name())
                     .requestMatchers(Urls.USER_MANAGEMENT + "/**", Urls.API + Urls.USER_MANAGEMENT + "/**").hasAuthority(Permission.USER_MANAGEMENT.name())

@@ -7,6 +7,7 @@ import java.util.List;
 import java.util.UUID;
 
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
@@ -15,6 +16,7 @@ import org.springframework.stereotype.Service;
 
 import com.exe.itsharing.dto.resource.ResourceDto;
 import com.exe.itsharing.dto.user.UserDto;
+import com.exe.itsharing.dto.user.UserSuggestionDto;
 import com.exe.itsharing.entity.resource.Resource;
 import com.exe.itsharing.entity.user.User;
 import com.exe.itsharing.enums.TradeBusinessStep;
@@ -339,6 +341,41 @@ public class UserService implements UserDetailsService, DtoMapping<User, UserDto
     // ─── Các thao tác quản trị người dùng: kiểm tra vai trò tại service ───
 
     private static final String USER_MANAGEMENT_FORBIDDEN = "Bạn không có quyền quản lý người dùng";
+
+    /** Số gợi ý tối đa mặc định trả về cho ô nhập tên đăng nhập. */
+    private static final int SUGGESTION_DEFAULT_LIMIT = 8;
+
+    /** Giới hạn cứng số gợi ý (tránh client yêu cầu quá nhiều). */
+    private static final int SUGGESTION_MAX_LIMIT = 20;
+
+    /**
+     * Gợi ý NGƯỜI DÙNG theo từ khoá (tên đăng nhập hoặc họ tên) — dùng cho ô nhập
+     * "thêm thành viên dự án" và "thêm thành viên cuộc hội thoại".
+     *
+     * <p>Chỉ trả về tài khoản đang hoạt động, KHÔNG gồm chính người đang tìm, và chỉ
+     * gồm thông tin công khai tối thiểu (username, họ tên, có avatar hay không).
+     *
+     * @param keyword từ khoá người dùng gõ (rỗng ⇒ không gợi ý gì)
+     * @param limit   số gợi ý tối đa (mặc định 8, tối đa 20)
+     */
+    public List<UserSuggestionDto> searchSuggestions(String keyword, Integer limit, Principal principal) {
+        validationUtils.checkPrincipal(principal, "Bạn cần đăng nhập để tìm người dùng.");
+        if (keyword == null || keyword.trim().isEmpty()) {
+            return List.of();
+        }
+        int size = limit == null || limit <= 0
+                ? SUGGESTION_DEFAULT_LIMIT
+                : Math.min(limit, SUGGESTION_MAX_LIMIT);
+        try {
+            return userRepository
+                    .searchSuggestions(keyword.trim(), principal.getName(), PageRequest.of(0, size))
+                    .stream()
+                    .map(UserSuggestionDto::from)
+                    .toList();
+        } catch (Exception e) {
+            throw new RuntimeException("Lỗi khi tìm người dùng theo từ khoá: " + e.getMessage(), e);
+        }
+    }
 
     public List<User> findAllForAdmin(Principal principal) {
         validationUtils.checkAdminOrModerator(principal, USER_MANAGEMENT_FORBIDDEN);

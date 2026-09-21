@@ -56,9 +56,13 @@ public class RolePermissionService implements DtoMapping<RolePermission, RolePer
                 Permission.SETTING,
                 Permission.CATEGORY_SKILL,
                 Permission.FILE_STORAGE,
+                Permission.ADMIN_NOTIFICATION,
+                Permission.MEMBERSHIP,
             };
             Permission[] moderatorPermissions = {
                 Permission.TRADE_POST_APPROVE,
+                Permission.FILE_STORAGE,
+                Permission.ADMIN_NOTIFICATION,
             };
             Permission[] memberPermissions = {
                 Permission.TRADE_POST_CREATE,
@@ -68,6 +72,8 @@ public class RolePermissionService implements DtoMapping<RolePermission, RolePer
                 Permission.TASK,
                 Permission.EVIDENCE,
                 Permission.RESOURCE,
+                Permission.FILE_STORAGE,
+                Permission.MEMBERSHIP,
             };
             Role adminRole = Role.ADMIN;
             Role moderatorRole = Role.MODERATOR;

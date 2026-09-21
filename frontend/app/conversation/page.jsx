@@ -5,6 +5,7 @@ import { useSearchParams } from 'next/navigation';
 import { Client } from '@stomp/stompjs';
 import SockJS from 'sockjs-client';
 import AppShell, { useAppShell } from '../AppShell';
+import UserSearchInput from '../UserSearchInput';
 import { conversationsApi } from '../../src/api';
 import ReportButton from '../report/ReportDialog';
 
@@ -398,11 +399,15 @@ function ConversationView({ currentUser, loadingUser, initialConvId }) {
               onChange={e => setConvName(e.target.value)}
               required
             />
-            <input
-              style={{ padding: '10px 14px', borderRadius: '10px', border: '1px solid var(--border-subtle)', background: 'rgba(255,255,255,0.03)', color: 'var(--text-primary)', fontSize: '0.9rem' }}
-              placeholder="Thành viên (username1, username2, ...)"
+            {/* Ô thành viên: gõ tên đăng nhập để được gợi ý (username + họ tên);
+                chọn nhiều người, phân cách bằng dấu phẩy */}
+            <UserSearchInput
+              multiple
               value={convMembers}
-              onChange={e => setConvMembers(e.target.value)}
+              onChange={setConvMembers}
+              excludeUsernames={[currentUser?.username]}
+              placeholder="Thành viên (username1, username2, ...)"
+              style={{ padding: '10px 14px' }}
               required
             />
             <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
@@ -523,10 +528,13 @@ function ConversationView({ currentUser, loadingUser, initialConvId }) {
                   <div>
                     <label style={{ fontSize: '0.8rem', color: 'var(--text-secondary)', display: 'block', marginBottom: '4px' }}>Thêm thành viên</label>
                     <div style={{ display: 'flex', gap: '8px' }}>
-                      <input style={{ flex: 1, padding: '8px 12px', borderRadius: '8px', border: '1px solid var(--border-subtle)', background: 'rgba(255,255,255,0.03)', color: 'var(--text-primary)', fontSize: '0.85rem' }}
-                        placeholder="username"
+                      {/* Gợi ý username + họ tên khi gõ; bỏ qua người đã ở trong nhóm */}
+                      <UserSearchInput
                         value={addMemberInput}
-                        onChange={e => setAddMemberInput(e.target.value)}
+                        onChange={setAddMemberInput}
+                        excludeUsernames={participants}
+                        placeholder="Tên đăng nhập (gõ để xem gợi ý)"
+                        style={{ flex: 1, padding: '8px 12px', borderRadius: '8px', fontSize: '0.85rem' }}
                       />
                       <button className="btn btn-sm btn-primary" onClick={handleAddParticipant}>Thêm</button>
                     </div>
@@ -536,10 +544,12 @@ function ConversationView({ currentUser, loadingUser, initialConvId }) {
                   <div>
                     <label style={{ fontSize: '0.8rem', color: 'var(--text-secondary)', display: 'block', marginBottom: '4px' }}>Chuyển quyền sở hữu</label>
                     <div style={{ display: 'flex', gap: '8px' }}>
-                      <input style={{ flex: 1, padding: '8px 12px', borderRadius: '8px', border: '1px solid var(--border-subtle)', background: 'rgba(255,255,255,0.03)', color: 'var(--text-primary)', fontSize: '0.85rem' }}
-                        placeholder="username mới"
+                      <UserSearchInput
                         value={transferOwnerInput}
-                        onChange={e => setTransferOwnerInput(e.target.value)}
+                        onChange={setTransferOwnerInput}
+                        excludeUsernames={[currentUser?.username, ...participants]}
+                        placeholder="Tên đăng nhập mới (gõ để xem gợi ý)"
+                        style={{ flex: 1, padding: '8px 12px', borderRadius: '8px', fontSize: '0.85rem' }}
                       />
                       <button className="btn btn-sm btn-secondary" onClick={handleTransferOwner}>Chuyển</button>
                     </div>

@@ -15,6 +15,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.exe.itsharing.config.Urls;
@@ -22,6 +23,7 @@ import com.exe.itsharing.dto.skill.UserSkillDto;
 import com.exe.itsharing.dto.user.MemberProfileDto;
 import com.exe.itsharing.dto.user.PasswordChangeDto;
 import com.exe.itsharing.dto.user.UserDto;
+import com.exe.itsharing.dto.user.UserSuggestionDto;
 import com.exe.itsharing.entity.resource.Resource;
 import com.exe.itsharing.entity.review.ReputationScore;
 import com.exe.itsharing.entity.user.User;
@@ -49,6 +51,18 @@ public class UserController {
     @GetMapping("/profile")
     public UserDto getProfile(Principal principal) {
         return userService.toDto(userService.getProfile(principal));
+    }
+
+    /**
+     * GET /api/user/search?q=mem&limit=8 — Gợi ý người dùng theo TÊN ĐĂNG NHẬP hoặc HỌ TÊN.
+     * Dùng cho ô nhập "thêm thành viên dự án" và "thêm thành viên cuộc hội thoại".
+     * Chỉ trả về thông tin công khai (username, họ tên, có avatar hay không).
+     */
+    @GetMapping("/search")
+    public List<UserSuggestionDto> searchUsers(@RequestParam("q") String q,
+            @RequestParam(required = false) Integer limit,
+            Principal principal) {
+        return userService.searchSuggestions(q, limit, principal);
     }
 
     @PutMapping("/profile")
