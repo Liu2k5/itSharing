@@ -5,6 +5,8 @@ import { useRouter } from 'next/navigation';
 import AppShell, { useAppShell } from '../AppShell';
 import ReportButton from '../report/ReportDialog';
 import SearchBox from '../SearchBox';
+import LazyLoadMore, { useLazyList } from '../LazyList';
+import { forumApi, categorySkillsApi } from '../../src/api';
 
 export default function ForumPage() {
   return (
@@ -28,21 +30,20 @@ function ForumContent() {
   const [uploading, setUploading] = useState(false);
   const [search, setSearch] = useState('');
 
+  // Dùng lớp API axios (tự gắn JWT) — fetch() trực tiếp không có Authorization sẽ trả 401.
   const fetchPosts = () => {
     setLoading(true);
-    fetch('/api/forum')
-      .then(res => res.json())
-      .then(data => setPosts(data))
-      .catch(() => {})
+    forumApi.getAll()
+      .then(res => setPosts(Array.isArray(res.data) ? res.data : []))
+      .catch(() => setPosts([]))
       .finally(() => setLoading(false));
   };
 
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect
     fetchPosts();
-    fetch('/api/category-skill/category')
-      .then(r => r.json())
-      .then(setCategories)
+    categorySkillsApi.getCategories()
+      .then(r => setCategories(Array.isArray(r.data) ? r.data : []))
       .catch(() => {});
   }, []);
 
@@ -51,24 +52,22 @@ function ForumContent() {
     if (!title.trim() || !content.trim()) return;
     setUploading(true);
     try {
-      const res = await fetch('/api/forum', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ title: title.trim(), content: content.trim(), categoryIds: selectedCategoryIds }),
+      const res = await forumApi.create({
+        title: title.trim(),
+        content: content.trim(),
+        categoryIds: selectedCategoryIds,
       });
-      if (!res.ok) throw new Error('HTTP ' + res.status);
-      const post = await res.json();
+      const post = res.data;
 
+      // Đính kèm tệp vào bài viết vừa tạo (multipart qua apiClient để có JWT)
       for (const file of files) {
-        const fd = new FormData();
-        fd.append('file', file);
-        await fetch(`/api/forum/${post.id}/resource`, { method: 'POST', body: fd });
+        await forumApi.uploadResource(post.id, file);
       }
 
       setTitle(''); setContent(''); setFiles([]); setSelectedCategoryIds([]); setShowForm(false);
       fetchPosts();
     } catch (err) {
-      window.__appPopup('Lỗi: ' + err.message);
+      window.__appPopup('Lỗi: ' + (err.response?.data?.message || err.response?.data?.error || err.message));
     } finally {
       setUploading(false);
     }
@@ -77,10 +76,10 @@ function ForumContent() {
   const handleDelete = async (id) => {
     if (!window.confirm('Xóa bài viết này?')) return;
     try {
-      await fetch(`/api/forum/${id}`, { method: 'DELETE' });
+      await forumApi.remove(id);
       fetchPosts();
     } catch (err) {
-      window.__appPopup('Lỗi: ' + err.message);
+      window.__appPopup('Lỗi: ' + (err.response?.data?.message || err.response?.data?.error || err.message));
     }
   };
 
@@ -90,6 +89,17 @@ function ForumContent() {
         (p.title || '').toLowerCase().includes(term) ||
         (p.content || '').toLowerCase().includes(term))
     : posts;
+
+  // Lazy loading: hiển thị dần 8 bài viết mỗi lượt
+  const {
+    visibleItems, shown, total, hasMore, loadMore, reset,
+  } = useLazyList(visiblePosts, 8);
+
+  /** Đổi từ khoá tìm kiếm → quay lại lượt hiển thị đầu tiên */
+  const handleSearchChange = (value) => {
+    setSearch(value);
+    reset();
+  };
 
   return (
     <div className="forum-view fade-in" style={{ padding: '30px' }}>
@@ -103,7 +113,7 @@ function ForumContent() {
       </div>
 
       <div style={{ marginBottom: '18px', maxWidth: 560 }}>
-        <SearchBox value={search} onChange={setSearch} placeholder="Tìm bài viết diễn đàn..." />
+        <SearchBox value={search} onChange={handleSearchChange} placeholder="Tìm bài viết diễn đàn..." />
       </div>
 
       {showForm && (
@@ -164,7 +174,7 @@ function ForumContent() {
         <div style={{ textAlign: 'center', padding: '60px', color: 'var(--text-muted)' }}>{search.trim() ? 'Không tìm thấy bài viết phù hợp.' : 'Chưa có bài viết nào.'}</div>
       ) : (
         <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-          {visiblePosts.map(post => (
+          {visibleItems.map(post => (
             <div key={post.id} className="glass-panel" style={{ padding: '20px' }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
                 <div style={{ flex: 1, cursor: 'pointer' }} onClick={() => router.push(`/forum/${post.id}`)}>
@@ -193,6 +203,18 @@ function ForumContent() {
             </div>
           ))}
         </div>
+      )}
+
+      {/* Lazy loading: tự tải thêm khi cuộn tới cuối danh sách */}
+      {!loading && visiblePosts.length > 0 && (
+        <LazyLoadMore
+          loading={false}
+          hasMore={hasMore}
+          onLoadMore={loadMore}
+          itemLabel="bài viết"
+          shown={shown}
+          total={total}
+        />
       )}
     </div>
   );

@@ -44,23 +44,25 @@ export default function Sidebar(props) {
                         <span>Hợp tác</span>
                     </Link>
 
+
+                    <div style={{ height: '1px', background: 'var(--border-subtle)', margin: '12px 8px' }}></div>
+                    <div style={{ padding: '4px 16px 8px', fontSize: '0.7rem', textTransform: 'uppercase', letterSpacing: '0.1em', color: 'var(--text-muted)', fontWeight: '600' }}>
+                        Thảo luận
+                    </div>
+                    {/* Conversation link - for all logged-in users */}
+                    <Link href={"/forum"} className={`nav-item ${activeTab === 'forum' ? 'active' : ''}`}>
+                        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>
+                        <span>Diễn đàn</span>
+                    </Link>
                     {currentUser && roles.includes('MEMBER') && (
                         <>
-                            <div style={{ height: '1px', background: 'var(--border-subtle)', margin: '12px 8px' }}></div>
-                            <div style={{ padding: '4px 16px 8px', fontSize: '0.7rem', textTransform: 'uppercase', letterSpacing: '0.1em', color: 'var(--text-muted)', fontWeight: '600' }}>
-                                Thảo luận
-                            </div>
-                            {/* Conversation link - for all logged-in users */}
-                            <Link href={"/forum"} className={`nav-item ${activeTab === 'forum' ? 'active' : ''}`}>
-                                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>
-                                <span>Diễn đàn</span>
-                            </Link>
                             <Link href={"/conversation"} className={`nav-item ${activeTab === 'conversation' ? 'active' : ''}`}>
                                 <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>
                                 <span>Trò chuyện</span>
                             </Link>
                         </>
                     )}
+
 
                     {currentUser && roles.includes('MEMBER') && (
                         <>

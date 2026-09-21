@@ -49,6 +49,37 @@ const forumApi = {
   reject(id) {
     return apiClient.post(`/forum/${id}/reject`);
   },
+
+  /**
+   * POST /api/forum/{id}/resource — đính kèm tệp vào bài viết (multipart/form-data)
+   * LƯU Ý: phải đi qua apiClient để có JWT, nếu không sẽ bị 401.
+   */
+  uploadResource(id, file) {
+    const formData = new FormData();
+    formData.append('file', file);
+    return apiClient.post(`/forum/${id}/resource`, formData, {
+      headers: { 'Content-Type': 'multipart/form-data' },
+    });
+  },
+
+  /** POST /api/forum/{id}/comment/{commentId}/resource — đính kèm tệp vào bình luận */
+  uploadCommentResource(id, commentId, file) {
+    const formData = new FormData();
+    formData.append('file', file);
+    return apiClient.post(`/forum/${id}/comment/${commentId}/resource`, formData, {
+      headers: { 'Content-Type': 'multipart/form-data' },
+    });
+  },
+
+  /** GET /api/forum/{id}/resources — danh sách tệp của bài viết */
+  getResources(id) {
+    return apiClient.get(`/forum/${id}/resources`);
+  },
+
+  /** DELETE /api/forum/{commentId}/comment — xóa bình luận của mình */
+  removeComment(commentId) {
+    return apiClient.delete(`/forum/${commentId}/comment`);
+  },
 };
 
 export default forumApi;

@@ -4,6 +4,7 @@ import React, { useState, useEffect } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import AppShell, { useAppShell } from '../../AppShell';
 import ReportButton from '../../report/ReportDialog';
+import { forumApi } from '../../../src/api';
 
 export default function ForumDetailPage() {
   return (
@@ -28,15 +29,16 @@ function ForumDetailContent() {
   const [replyUploading, setReplyUploading] = useState(false);
   const [loading, setLoading] = useState(true);
 
+  // Dùng lớp API axios (tự gắn JWT) — fetch() trực tiếp không có Authorization sẽ trả 401.
   const fetchPost = () => {
     setLoading(true);
     Promise.all([
-      fetch(`/api/forum/${id}`).then(r => r.json()),
-      fetch(`/api/forum/${id}/comments`).then(r => r.json()),
+      forumApi.get(id),
+      forumApi.getComments(id),
     ])
-      .then(([postData, commentsData]) => {
-        setPost(postData);
-        setComments(commentsData);
+      .then(([postRes, commentsRes]) => {
+        setPost(postRes.data);
+        setComments(Array.isArray(commentsRes.data) ? commentsRes.data : []);
       })
       .catch(() => {})
       .finally(() => setLoading(false));
@@ -50,32 +52,25 @@ function ForumDetailContent() {
   const handleDelete = async () => {
     if (!window.confirm('Xóa bài viết này?')) return;
     try {
-      await fetch(`/api/forum/${id}`, { method: 'DELETE' });
+      await forumApi.remove(id);
       router.push('/forum');
     } catch (err) {
-      window.__appPopup('Lỗi: ' + err.message);
+      window.__appPopup('Lỗi: ' + (err.response?.data?.message || err.response?.data?.error || err.message));
     }
   };
 
   // Gửi bình luận hoặc phản hồi (parentId != null), kèm đính kèm tệp nếu có
   const postComment = async (content, files, parentId) => {
-    const res = await fetch(`/api/forum/${id}/comment`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ content, ...(parentId ? { parentId } : {}) }),
-    });
-    if (!res.ok) throw new Error('HTTP ' + res.status);
-    const comment = await res.json();
+    const res = await forumApi.addComment(id, { content, ...(parentId ? { parentId } : {}) });
+    const comment = res.data;
 
-    // Đính kèm tệp vào bình luận vừa tạo
+    // Đính kèm tệp vào bình luận vừa tạo (multipart qua apiClient để có JWT)
     for (const file of files) {
-      const fd = new FormData();
-      fd.append('file', file);
-      await fetch(`/api/forum/${id}/comment/${comment.id}/resource`, { method: 'POST', body: fd });
+      await forumApi.uploadCommentResource(id, comment.id, file);
     }
 
-    const res2 = await fetch(`/api/forum/${id}/comments`);
-    setComments(await res2.json());
+    const commentsRes = await forumApi.getComments(id);
+    setComments(Array.isArray(commentsRes.data) ? commentsRes.data : []);
   };
 
   const handleAddComment = async () => {
@@ -86,7 +81,7 @@ function ForumDetailContent() {
       setCommentText('');
       setCommentFiles([]);
     } catch (err) {
-      window.__appPopup('Lỗi: ' + err.message);
+      window.__appPopup('Lỗi: ' + (err.response?.data?.message || err.response?.data?.error || err.message));
     } finally {
       setCommentUploading(false);
     }
@@ -100,7 +95,7 @@ function ForumDetailContent() {
       setReplyText('');
       setReplyToId(null);
     } catch (err) {
-      window.__appPopup('Lỗi: ' + err.message);
+      window.__appPopup('Lỗi: ' + (err.response?.data?.message || err.response?.data?.error || err.message));
     } finally {
       setReplyUploading(false);
     }
@@ -109,11 +104,11 @@ function ForumDetailContent() {
   const handleDeleteComment = async (commentId) => {
     if (!window.confirm('Xóa bình luận này?')) return;
     try {
-      await fetch(`/api/forum/${commentId}/comment`, { method: 'DELETE' });
-      const res = await fetch(`/api/forum/${id}/comments`);
-      setComments(await res.json());
+      await forumApi.removeComment(commentId);
+      const commentsRes = await forumApi.getComments(id);
+      setComments(Array.isArray(commentsRes.data) ? commentsRes.data : []);
     } catch (err) {
-      window.__appPopup('Lỗi: ' + err.message);
+      window.__appPopup('Lỗi: ' + (err.response?.data?.message || err.response?.data?.error || err.message));
     }
   };
 

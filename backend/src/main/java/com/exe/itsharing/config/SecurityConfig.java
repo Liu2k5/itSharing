@@ -26,6 +26,8 @@ public class SecurityConfig {
         Urls.API + Urls.PAYOS + "/**",
         Urls.API + Urls.PAYOS_WEBHOOK + "/**",
         Urls.API + Urls.BANK + "/**",
+        Urls.API + Urls.CATEGORY_SKILL + "/**",
+        Urls.API + Urls.FORUM + "/**",
     };
 
     private final String[] LOGGED_IN_ALLOWED = {
