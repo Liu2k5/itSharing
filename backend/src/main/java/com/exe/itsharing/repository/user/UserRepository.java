@@ -15,6 +15,18 @@ public interface UserRepository extends JpaRepository<User, String> {
 
     Optional<User> findByEmail(String email);
 
+    /** Tìm theo email KHÔNG phân biệt hoa/thường (email người dùng gõ có thể khác kiểu chữ). */
+    Optional<User> findByEmailIgnoreCase(String email);
+
+    /** Email đã được dùng bởi bất kỳ tài khoản nào (không phân biệt hoa/thường). */
+    boolean existsByEmailIgnoreCase(String email);
+
+    /**
+     * Email đã bị NGƯỜI KHÁC dùng chưa — dùng khi cập nhật hồ sơ
+     * (bỏ qua chính người dùng đang sửa để họ giữ nguyên email cũ).
+     */
+    boolean existsByEmailIgnoreCaseAndUsernameNot(String email, String username);
+
     /** Người dùng có avatar là tài nguyên (để set null khi xóa resource). */
     List<User> findByAvatar_Id(Long resourceId);
 

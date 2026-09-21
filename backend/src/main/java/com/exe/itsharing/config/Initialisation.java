@@ -46,6 +46,8 @@ public class Initialisation implements CommandLineRunner {
     public void run(String... args) throws Exception {
         userService.init();
         userService.initAdmin();
+        // Chuẩn hoá email đã có về chữ thường để ràng buộc UNIQUE(email) chặn được trùng khác kiểu chữ
+        userService.normalizeEmails();
         // Gán NH + số TK mẫu cho user demo đã tồn tại (để Bill/Payment COMPLETION không bị chặn)
         userService.ensureDemoBankAccounts();
         // Gán gói mẫu: member = Free, member2 = Bạc, member3 = Vàng

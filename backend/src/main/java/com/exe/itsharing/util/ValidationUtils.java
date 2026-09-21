@@ -69,6 +69,32 @@ public final class ValidationUtils {
         }
     }
 
+    /**
+     * Kiểm tra EMAIL chưa được dùng bởi tài khoản khác.
+     *
+     * <p>Email được CHUẨN HOÁ về chữ thường + trim trước khi lưu, nhờ vậy ràng buộc
+     * {@code UNIQUE(email)} sẵn có ở DB cũng đủ để chặn trùng email khác kiểu chữ.
+     * Bỏ qua khi email null/rỗng (ví dụ tài khoản do quản trị viên tạo không cần email).
+     *
+     * @param email           email cần kiểm tra
+     * @param currentUsername username đang cập nhật (bỏ qua chính họ); null khi tạo mới
+     * @return email đã chuẩn hoá (chữ thường), hoặc null nếu không có email
+     */
+    public String checkEmailAvailable(String email, String currentUsername) {
+        if (email == null || email.isBlank()) {
+            return null;
+        }
+        String normalized = email.trim().toLowerCase(java.util.Locale.ROOT);
+        boolean taken = currentUsername == null
+                ? userRepository.existsByEmailIgnoreCase(normalized)
+                : userRepository.existsByEmailIgnoreCaseAndUsernameNot(normalized, currentUsername);
+        if (taken) {
+            throw new IllegalArgumentException(
+                    "Email " + normalized + " đã được đăng ký. Vui lòng dùng email khác hoặc đăng nhập.");
+        }
+        return normalized;
+    }
+
     public boolean isTradePostOwner(TradePost tradePost, Principal principal) {
         checkNotNull(tradePost, "TradePost not found");
         checkPrincipal(principal);

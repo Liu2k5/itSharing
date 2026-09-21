@@ -61,7 +61,8 @@ class UserServiceForgotPasswordTest {
                 .enabled(true)
                 .build();
 
-        when(userRepository.findByEmail("alice@example.com")).thenReturn(Optional.of(user));
+        // Email được tra cứu không phân biệt hoa/thường (xem UserService.forgotPassword)
+        when(userRepository.findByEmailIgnoreCase("alice@example.com")).thenReturn(Optional.of(user));
         when(userRepository.save(any(User.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
         userService.forgotPassword("alice@example.com");

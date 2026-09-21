@@ -298,6 +298,42 @@ public class UserService implements UserDetailsService, DtoMapping<User, UserDto
         return existing == null ? null : sanctionService.loginBlockMessage(existing.getUsername());
     }
 
+    /**
+     * Chuẩn hoá email đã có trong DB về CHỮ THƯỜNG (một lần khi khởi động) để ràng buộc
+     * {@code UNIQUE(email)} chặn được cả trường hợp trùng email khác kiểu chữ.
+     */
+    @Transactional
+    public void normalizeEmails() {
+        List<User> toUpdate = new java.util.ArrayList<>();
+        for (User user : userRepository.findAll()) {
+            String email = user.getEmail();
+            if (email == null) {
+                continue;
+            }
+            String normalized = email.trim().toLowerCase(java.util.Locale.ROOT);
+            if (normalized.equals(email)) {
+                continue;
+            }
+            // bỏ qua nếu email chuẩn hoá đã thuộc về người khác (dữ liệu cũ bất thường)
+            if (userRepository.existsByEmailIgnoreCaseAndUsernameNot(normalized, user.getUsername())) {
+                log.warn("normalizeEmails: bỏ qua '{}' vì email '{}' đã thuộc người dùng khác",
+                        user.getUsername(), normalized);
+                continue;
+            }
+            user.setEmail(normalized);
+            toUpdate.add(user);
+        }
+        if (toUpdate.isEmpty()) {
+            return;
+        }
+        try {
+            userRepository.saveAll(toUpdate);
+            log.info("normalizeEmails: đã chuẩn hoá email của {} người dùng", toUpdate.size());
+        } catch (RuntimeException e) {
+            log.warn("normalizeEmails: không chuẩn hoá được email: {}", e.getMessage());
+        }
+    }
+
     public Boolean existsByUsername(String username) {
         return userRepository.existsById(username);
     }
@@ -437,8 +473,12 @@ public class UserService implements UserDetailsService, DtoMapping<User, UserDto
 
     @Transactional
     public User create(UserDto userDto) {
+        validationUtils.checkNotNull(userDto, "Dữ liệu người dùng không được để trống");
         validationUtils.checkNotDuplicate(userDto.getUsername(), userRepository, "Tên đăng nhập đã tồn tại: " + userDto.getUsername());
+        // Email (nếu có) cũng phải duy nhất
+        String normalizedEmail = validationUtils.checkEmailAvailable(userDto.getEmail(), null);
         User user = toEntity(userDto);
+        user.setEmail(normalizedEmail);
         user.setPassword(passwordEncoder.encode(userDto.getPassword() != null ? userDto.getPassword() : "default"));
         if (user.getEnabled() == null) {
             user.setEnabled(true);
@@ -467,7 +507,10 @@ public class UserService implements UserDetailsService, DtoMapping<User, UserDto
         validationUtils.checkStringInRange(password, 8, 100, "Mật khẩu phải có từ 8 đến 100 ký tự");
         validationUtils.checkStringInRange(bankAccountNumber, 8, 20, "Số tài khoản phải có từ 8 đến 20 ký tự");
         validationUtils.checkNotDuplicate(username, userRepository, "Tên đăng nhập đã tồn tại: " + username);
-        validationUtils.checkNotDuplicate(email, userRepository, "Email đã tồn tại: " + email);
+        // Email phải là DUY NHẤT (so sánh không phân biệt hoa/thường).
+        // LƯU Ý: KHÔNG dùng checkNotDuplicate(email, userRepository, …) vì khoá chính của User là
+        // `username` — cách đó chỉ kiểm tra trùng TÊN ĐĂNG NHẬP chứ không kiểm tra email.
+        String normalizedEmail = validationUtils.checkEmailAvailable(email, null);
 
         // Kiểm tra cú pháp số TK (chữ số + chữ cái, 8–20) — không gọi API xác minh chủ tài khoản.
         bankService.validateAccount(bankBin, bankAccountNumber);
@@ -478,7 +521,7 @@ public class UserService implements UserDetailsService, DtoMapping<User, UserDto
                 .username(username)
                 .password(passwordEncoder.encode(password))
                 .fullname(fullname != null ? fullname : "")
-                .email(email)
+                .email(normalizedEmail)
                 .enabled(false)
                 .verificationToken(verificationToken)
                 .verificationTokenExpiresAt(LocalDateTime.now().plusHours(24))
@@ -531,7 +574,7 @@ public class UserService implements UserDetailsService, DtoMapping<User, UserDto
             throw new IllegalArgumentException("Email không được để trống");
         }
 
-        User user = userRepository.findByEmail(email)
+        User user = userRepository.findByEmailIgnoreCase(email.trim())
                 .orElse(null);
         if (user == null) {
             return;
@@ -586,8 +629,11 @@ public class UserService implements UserDetailsService, DtoMapping<User, UserDto
         User user = validationUtils.checkExists(
                 username, userRepository, "Không tìm thấy người dùng: " + username);
 
+        // Email mới (nếu có đổi) phải chưa bị người khác dùng
+        if (userDto.getEmail() != null && !userDto.getEmail().isBlank()) {
+            user.setEmail(validationUtils.checkEmailAvailable(userDto.getEmail(), username));
+        }
         user.setFullname(safeUtils.orGet(userDto.getFullname(), user.getFullname()));
-        user.setEmail(safeUtils.orGet(userDto.getEmail(), user.getEmail()));
         user.setAvatar(safeUtils.orGet(toResourceEntity(userDto.getAvatar()), user.getAvatar()));
         user.setBanner(safeUtils.orGet(toResourceEntity(userDto.getBanner()), user.getBanner()));
         user.setRole(safeUtils.orGet(userDto.getRoles(), user.getRole()));
@@ -629,8 +675,11 @@ public class UserService implements UserDetailsService, DtoMapping<User, UserDto
         User user = validationUtils.checkExists(
                 username, userRepository, "Không tìm thấy người dùng: " + username);
         validationUtils.checkNotNull(userDto, "Dữ liệu người dùng không được để trống");
+        // Email mới (nếu có đổi) phải chưa bị người khác dùng
+        if (userDto.getEmail() != null && !userDto.getEmail().isBlank()) {
+            user.setEmail(validationUtils.checkEmailAvailable(userDto.getEmail(), username));
+        }
         user.setFullname(safeUtils.orGet(userDto.getFullname(), user.getFullname()));
-        user.setEmail(safeUtils.orGet(userDto.getEmail(), user.getEmail()));
         user.setAvatar(safeUtils.orGet(toResourceEntity(userDto.getAvatar()), user.getAvatar()));
         user.setBanner(safeUtils.orGet(toResourceEntity(userDto.getBanner()), user.getBanner()));
         try {
