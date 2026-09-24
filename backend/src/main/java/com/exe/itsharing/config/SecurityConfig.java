@@ -62,6 +62,9 @@ public class SecurityConfig {
                     .requestMatchers(Urls.MEMBERSHIP + "/**", Urls.API + Urls.MEMBERSHIP + "/**").authenticated()
                     .requestMatchers(HttpMethod.PUT, Urls.API + Urls.MEMBERSHIP + "/users/**").hasAuthority(Permission.MEMBERSHIP.name())
                     .requestMatchers(Urls.USER + "/**", Urls.API + Urls.USER + "/**").authenticated()
+                    // Đánh giá thành viên: xem danh sách + tạo đánh giá đều cần đăng nhập
+                    // (quyền tạo đánh giá của quản trị được kiểm tra trong MemberReviewService)
+                    .requestMatchers(Urls.MEMBER_REVIEW + "/**", Urls.API + Urls.MEMBER_REVIEW + "/**").authenticated()
                     .requestMatchers(Urls.CONVERSATION + "/**", Urls.API + Urls.CONVERSATION + "/**").authenticated()
                     .requestMatchers(Urls.PROJECT + "/**", Urls.API + Urls.PROJECT + "/**").authenticated()
                     .requestMatchers(Urls.RESOURCE + "/**", Urls.API + Urls.RESOURCE + "/**").hasAuthority(Permission.RESOURCE.name())

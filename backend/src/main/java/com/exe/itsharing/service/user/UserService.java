@@ -7,6 +7,7 @@ import java.util.List;
 import java.util.UUID;
 
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UserDetailsService;
@@ -21,6 +22,7 @@ import com.exe.itsharing.entity.resource.Resource;
 import com.exe.itsharing.entity.user.User;
 import com.exe.itsharing.enums.TradeBusinessStep;
 import com.exe.itsharing.enums.entity.Role;
+import com.exe.itsharing.event.user.UserRegisteredEvent;
 import com.exe.itsharing.interfaces.DtoMapping;
 import com.exe.itsharing.repository.resource.ResourceRepository;
 import com.exe.itsharing.repository.trade.TradeRepository;
@@ -49,6 +51,7 @@ public class UserService implements UserDetailsService, DtoMapping<User, UserDto
     private final MembershipService membershipService;
     private final SafeUtils safeUtils;
     private final TradeRepository tradeRepository;
+    private final ApplicationEventPublisher eventPublisher;
 
     private ResourceDto toResourceDto(Resource resource) {
         if (resource == null) return null;
@@ -535,6 +538,9 @@ public class UserService implements UserDetailsService, DtoMapping<User, UserDto
         try {
             User savedUser = userRepository.save(user);
             emailService.sendAccountActivationEmail(savedUser.getEmail(), savedUser.getUsername(), verificationToken);
+            // Thông báo CHÀO MỪNG: phát event để UserWelcomeListener tạo Notification sau khi commit.
+            // KHÔNG inject NotificationService vào đây (NotificationService đã inject UserService → vòng lặp bean).
+            eventPublisher.publishEvent(new UserRegisteredEvent(savedUser.getUsername(), savedUser.getFullname()));
             return savedUser;
         } catch (Exception e) {
             throw new RuntimeException("Lỗi khi đăng ký người dùng: " + e.getMessage(), e);
@@ -744,5 +750,9 @@ public class UserService implements UserDetailsService, DtoMapping<User, UserDto
         } catch (Exception e) {
             throw new RuntimeException("Lỗi khi xoá thông tin ngân hàng: " + e.getMessage(), e);
         }
+    }
+
+    public User findByUsername(String string) {
+        return userRepository.findById(string).orElse(null);
     }
 }

@@ -3,7 +3,7 @@
 import React, { useState, useEffect } from 'react';
 import AppShell, { useAppShell } from '../AppShell';
 import { userProfileApi, categorySkillsApi, resourcesApi, banksApi } from '../../src/api';
-import { avatarSrc, bannerSrc, PLACEHOLDER_AVATAR, PLACEHOLDER_BANNER } from '../../src/imageUrls';
+import { avatarSrc, bannerSrc, PLACEHOLDER_BANNER, handleAvatarError } from '../../src/imageUrls';
 import MembershipSection from './MembershipSection';
 import PasswordInput from '../PasswordInput';
 
@@ -188,7 +188,7 @@ function ProfileSection({ currentUser }) {
             src={avatarPreview || avatarSrc(currentUser?.username, !!currentUser?.avatar?.id)}
             alt="Avatar"
             style={{ width: '72px', height: '72px', borderRadius: '50%', objectFit: 'cover', border: '2px solid var(--border-subtle)' }}
-            onError={e => { e.target.src = PLACEHOLDER_AVATAR; }}
+            onError={handleAvatarError}
           />
           <div style={{ flex: 1 }}>
             <label style={{ display: 'block', fontSize: '0.85rem', color: 'var(--text-secondary)', marginBottom: '6px' }}>Ảnh đại diện</label>

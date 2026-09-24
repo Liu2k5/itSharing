@@ -12,6 +12,7 @@ export { default as tradesApi } from './trades';
 export { default as applicationsApi } from './applications';
 export { default as tasksApi } from './tasks';
 export { default as reviewsApi } from './reviews';
+export { default as memberReviewsApi } from './memberReviews';
 export { default as evidenceApi } from './evidence';
 export { default as notificationsApi } from './notifications';
 export { default as adminNotificationsApi } from './adminNotifications';

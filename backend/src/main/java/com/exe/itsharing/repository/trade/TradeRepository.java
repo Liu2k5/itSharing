@@ -22,6 +22,9 @@ public interface TradeRepository extends JpaRepository<Trade, Long> {
 
     Integer countByTradePost_Id(Long tradePostId);
 
+    /** Số giao dịch đã HOÀN THÀNH mà người dùng là nhà cung cấp (bên nhận tiền). */
+    long countByToUser_UsernameAndBusinessStep(String username, TradeBusinessStep step);
+
     /**
      * True nếu người dùng đang có giao dịch ở bước nghiệp vụ chỉ định — dùng để chặn
      * thay đổi thông tin ngân hàng khi còn giao dịch đang chờ xử lý.

@@ -21,6 +21,7 @@ import com.exe.itsharing.entity.message.ConversationParticipant;
 import com.exe.itsharing.entity.project.Project;
 import com.exe.itsharing.entity.project.ProjectTask;
 import com.exe.itsharing.entity.resource.Resource;
+import com.exe.itsharing.entity.review.MemberReview;
 import com.exe.itsharing.entity.skill.Skill;
 import com.exe.itsharing.entity.task.Application;
 import com.exe.itsharing.entity.task.ApplicationId;
@@ -37,6 +38,7 @@ import com.exe.itsharing.event.trade.TradePostModeratedEvent;
 import com.exe.itsharing.interfaces.DtoMapping;
 import com.exe.itsharing.repository.message.ConversationParticipantRepository;
 import com.exe.itsharing.repository.message.ConversationRepository;
+import com.exe.itsharing.repository.review.MemberReviewRepository;
 import com.exe.itsharing.repository.trade.TradePostRepository;
 import com.exe.itsharing.repository.trade.TradeRepository;
 import com.exe.itsharing.repository.user.UserRepository;
@@ -86,6 +88,7 @@ public class TradePostService implements DtoMapping<TradePost, TradePostDto> {
     private final BillService billService;
     private final com.exe.itsharing.service.message.ConversationService conversationService;
     private final com.exe.itsharing.service.user.MembershipService membershipService;
+    private final MemberReviewRepository memberReviewRepository;
 
     @Override
     @Transactional
@@ -789,11 +792,30 @@ public class TradePostService implements DtoMapping<TradePost, TradePostDto> {
             Task task = taskRepository.findByTrade_Id(trade.getId()).orElse(null);
             Evidence evidence = evidenceRepository.findByTrade_Id(trade.getId()).orElse(null);
 
+            // ─── Đánh giá giao dịch: HAI BÊN của giao dịch (bên thuê = fromUser, nhà cung cấp =
+            // toUser) đánh giá lẫn nhau sau khi giao dịch đã hoàn thành, mỗi bên 1 lần.
+            User renter = trade.getFromUser();
+            User provider = trade.getToUser();
+            boolean isRenter = renter != null && currentUsername.equals(renter.getUsername());
+            boolean isProvider = provider != null && currentUsername.equals(provider.getUsername());
+            boolean completed = trade.getBusinessStep() == TradeBusinessStep.COMPLETION;
+            MemberReview myReview = memberReviewRepository
+                    .findByTrade_IdAndReviewer_Username(trade.getId(), currentUsername)
+                    .orElse(null);
+            boolean reviewedByMe = myReview != null;
+            // Người được đánh giá là BÊN CÒN LẠI của giao dịch
+            User reviewTarget = isRenter ? provider : (isProvider ? renter : null);
+
             return TradeParticipantDto.builder()
                 .username(participantUser.getUsername())
                 .userFullName(participantUser.getFullname())
                 .tradeId(trade.getId())
                 .businessStep(trade.getBusinessStep())
+                .canReview((isRenter || isProvider) && completed && !reviewedByMe)
+                .reviewedByMe(reviewedByMe)
+                .myRating(myReview != null ? myReview.getRating() : null)
+                .reviewTargetUsername(reviewTarget != null ? reviewTarget.getUsername() : null)
+                .reviewTargetFullname(reviewTarget != null ? reviewTarget.getFullname() : null)
                 .application(appDto)
                 .tasks(
                     task != null ? TaskDto.builder()

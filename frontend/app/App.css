@@ -301,11 +301,29 @@ a {
 
 .nav-menu {
   flex: 1;
+  /* Cho phép CUỘN khi danh sách mục vượt quá chiều cao màn hình.
+     min-height:0 để flex item co lại được (mặc định min-height:auto sẽ chặn cuộn). */
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  overscroll-behavior: contain;
+  /* Giữ chỗ cho thanh cuộn để nhãn không bị nhảy khi xuất hiện */
+  scrollbar-gutter: stable;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.16) transparent;
   display: flex;
   flex-direction: column;
   gap: 6px;
-  padding: 0 16px;
+  padding: 0 16px 12px 16px;
 }
+
+.nav-menu::-webkit-scrollbar { width: 8px; }
+.nav-menu::-webkit-scrollbar-track { background: transparent; }
+.nav-menu::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.14);
+  border-radius: 999px;
+}
+.nav-menu::-webkit-scrollbar-thumb:hover { background: rgba(255, 255, 255, 0.26); }
 
 .nav-item {
   display: flex;
@@ -607,6 +625,8 @@ a {
     flex: 1;
     flex-direction: row;
     overflow-x: auto;
+    overflow-y: hidden;
+    scrollbar-gutter: auto;
     padding: 4px 6px;
     gap: 4px;
   }

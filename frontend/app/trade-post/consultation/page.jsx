@@ -244,7 +244,13 @@ function ConsultationView({ currentUser, addNotification, loadingUser }) {
                 </div>
                 <TradePostSkills skills={dev.skillName} />
 
-                {/* 3. Title */}
+                {/* 3. Owner */}
+                <div style={{ marginBottom: '8px', fontSize: '0.8rem' }}>
+                  <OwnerName username={dev.username} fullName={dev.userFullName}
+                    currentUser={currentUser} loadingUser={loadingUser} />
+                </div>
+
+                {/* 4. Title */}
                 <h3 style={{ fontSize: '1.15rem', marginBottom: '8px', lineHeight: '1.3' }}>
                   @ {dev.username} — 
                   {currentUser && !loadingUser ? (
@@ -254,13 +260,13 @@ function ConsultationView({ currentUser, addNotification, loadingUser }) {
                   )}
                 </h3>
 
-                {/* 4. Project Info */}
+                {/* 5. Project Info */}
                 <RelatedProject tradePost={dev} expandable />
 
-                {/* 5. Content */}
+                {/* 6. Content */}
                 <div style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', marginBottom: '12px', lineHeight: '1.5', flex: 1 }}>{dev.content.slice(0, limitedContentLength)}...</div>
 
-                {/* 6. Footer */}
+                {/* 7. Footer */}
                 <div style={{ borderTop: '1px solid var(--border-subtle)', paddingTop: '12px', marginTop: 'auto' }}>
                   {/* Progress bar */}
                   <div style={{ marginBottom: '10px' }}>

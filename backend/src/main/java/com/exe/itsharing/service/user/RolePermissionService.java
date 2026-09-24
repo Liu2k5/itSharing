@@ -73,6 +73,7 @@ public class RolePermissionService implements DtoMapping<RolePermission, RolePer
                 Permission.EVIDENCE,
                 Permission.RESOURCE,
                 Permission.FILE_STORAGE,
+                Permission.ADMIN_NOTIFICATION,
                 Permission.MEMBERSHIP,
             };
             Role adminRole = Role.ADMIN;

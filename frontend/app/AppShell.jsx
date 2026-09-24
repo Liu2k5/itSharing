@@ -4,7 +4,7 @@ import React, { useState, useEffect, createContext, useContext } from 'react';
 import Link from "next/link";
 import { useRouter, usePathname } from "next/navigation";
 import { authApi, notificationsApi } from '../src/api';
-import { avatarSrc } from '../src/imageUrls';
+import { avatarSrc, handleAvatarError } from '../src/imageUrls';
 import Sidebar from './Sidebar';
 
 /* ─── Context ─────────────────────────────────────────── */
@@ -111,7 +111,7 @@ function HeaderActions({ currentUser, setCurrentUser, loadingUser, setLoadingUse
       </div>
 
       <img src={avatarSrc(currentUser?.username, !!currentUser?.avatar?.id)} alt="User profile" className="header-avatar"
-        onError={e => { e.target.src = null; }} />
+        onError={handleAvatarError} />
     </>
   );
 }

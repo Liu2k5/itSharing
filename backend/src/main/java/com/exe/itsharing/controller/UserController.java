@@ -19,17 +19,17 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.exe.itsharing.config.Urls;
+import com.exe.itsharing.dto.review.MemberRatingDto;
 import com.exe.itsharing.dto.skill.UserSkillDto;
 import com.exe.itsharing.dto.user.MemberProfileDto;
 import com.exe.itsharing.dto.user.PasswordChangeDto;
 import com.exe.itsharing.dto.user.UserDto;
 import com.exe.itsharing.dto.user.UserSuggestionDto;
 import com.exe.itsharing.entity.resource.Resource;
-import com.exe.itsharing.entity.review.ReputationScore;
 import com.exe.itsharing.entity.user.User;
-import com.exe.itsharing.repository.review.ReputationScoreRepository;
 import com.exe.itsharing.service.FileStorageService;
 import com.exe.itsharing.service.resource.ResourceService;
+import com.exe.itsharing.service.review.MemberReviewService;
 import com.exe.itsharing.service.skill.UserSkillService;
 import com.exe.itsharing.service.user.UserService;
 
@@ -43,7 +43,7 @@ import software.amazon.awssdk.services.s3.model.GetObjectResponse;
 public class UserController {
     private final UserService userService;
     private final UserSkillService userSkillService;
-    private final ReputationScoreRepository reputationScoreRepository;
+    private final MemberReviewService memberReviewService;
     private final ResourceService resourceService;
     private final FileStorageService fileStorageService;
 
@@ -125,16 +125,20 @@ public class UserController {
                 .map(userSkillService::toDto)
                 .toList();
 
-        ReputationScore reputation = reputationScoreRepository.findById(username).orElse(null);
+        // Điểm đánh giá + số việc hoàn thành được tính trực tiếp từ dữ liệu gốc
+        // (bảng member_review + trade) — không lưu bản sao để tránh lệch số liệu.
+        MemberRatingDto rating = memberReviewService.ratingOf(username);
 
         return MemberProfileDto.builder()
                 .username(user.getUsername())
                 .fullname(user.getFullname())
                 .avatar(resourceService.toDto(user.getAvatar()))
                 .banner(resourceService.toDto(user.getBanner()))
+                .roles(user.getRole() != null ? user.getRole().stream().map(Enum::name).toList() : List.of())
                 .skills(skills)
-                .totalRating(reputation != null ? reputation.getTotalRating() : null)
-                .completedTasks(reputation != null ? reputation.getCompletedTasks() : null)
+                .totalRating(rating.getTotalRating())
+                .reviewCount(rating.getReviewCount())
+                .completedTasks(rating.getCompletedTasks())
                 .build();
     }
 

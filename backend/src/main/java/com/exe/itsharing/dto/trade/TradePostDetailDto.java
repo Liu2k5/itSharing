@@ -38,5 +38,16 @@ public class TradePostDetailDto {
         private TaskDto tasks;
         /** Danh sách bằng chứng của giao dịch này (mỗi giao dịch có tối đa 1 bằng chứng hiện hành). */
         private List<EvidenceDto> evidence;
+
+        // ─── Đánh giá giao dịch (người thuê dịch vụ đánh giá nhà cung cấp sau khi hoàn thành) ───
+        /** Người dùng hiện tại có được đánh giá giao dịch này không (là bên thuê + đã hoàn thành + chưa đánh giá). */
+        private boolean canReview;
+        /** Người dùng hiện tại đã đánh giá giao dịch này chưa. */
+        private boolean reviewedByMe;
+        /** Số sao người dùng hiện tại đã cho (null nếu chưa đánh giá). */
+        private Integer myRating;
+        /** Nhà cung cấp (bên nhận tiền) — người được đánh giá. */
+        private String reviewTargetUsername;
+        private String reviewTargetFullname;
     }
 }

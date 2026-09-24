@@ -12,6 +12,8 @@ import SendTaskForm from '../forms/SendTaskForm';
 import RelatedProject from '../RelatedProject';
 import TradePostSkills from '../TradePostSkills';
 import OwnerName from '../OwnerName';
+import TradeReviewForm from '../TradeReviewForm';
+import { Stars } from '../../StarRating';
 import ReportButton from '../../report/ReportDialog';
 
 export default function TradePostDetailPage() {
@@ -528,6 +530,32 @@ function ParticipantCard({ participant, tradePostId, tradePostUsername, postInfo
           tradeId={participant.tradeId}
           currentUser={currentUser}
           onChanged={onRefresh}
+        />
+      )}
+
+      {/* Đánh giá chất lượng giao dịch — chỉ bên THUÊ dịch vụ và chỉ sau khi giao dịch hoàn thành */}
+      {participant.tradeId && participant.reviewedByMe && (
+        <div style={{
+          marginTop: '12px', padding: '10px 14px', borderRadius: '10px',
+          background: 'rgba(251,191,36,0.07)', border: '1px solid rgba(251,191,36,0.25)',
+          fontSize: '0.82rem', color: 'var(--text-secondary)',
+          display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap',
+        }}>
+          <span>Bạn đã đánh giá giao dịch này:</span>
+          <Stars value={participant.myRating || 0} size={16} />
+          {participant.reviewTargetUsername && (
+            <Link href={`/member/${participant.reviewTargetUsername}`} style={{ color: 'var(--primary)', textDecoration: 'none' }}>
+              @{participant.reviewTargetUsername}
+            </Link>
+          )}
+        </div>
+      )}
+
+      {participant.tradeId && participant.canReview && (
+        <TradeReviewForm
+          tradeId={participant.tradeId}
+          targetName={participant.reviewTargetFullname || participant.reviewTargetUsername}
+          onDone={onRefresh}
         />
       )}
     </div>

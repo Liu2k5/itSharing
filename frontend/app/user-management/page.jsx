@@ -3,7 +3,7 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import AppShell, { useAppShell } from '../AppShell';
 import { userManagementApi, membershipApi } from '../../src/api';
-import { avatarSrc } from '../../src/imageUrls';
+import { avatarSrc, handleAvatarError } from '../../src/imageUrls';
 import SearchBox from '../SearchBox';
 import Pagination, { usePagination } from '../Pagination';
 import PasswordInput from '../PasswordInput';
@@ -359,7 +359,7 @@ function UserView({ currentUser, loadingUser }) {
                     <td style={{ padding: '14px 20px' }}>
                       <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
                         <img src={avatarSrc(user.username, !!user.avatar?.id)} alt="" style={{ width: '36px', height: '36px', borderRadius: '50%', objectFit: 'cover', border: '1px solid var(--border-subtle)' }}
-                          onError={e => { e.target.src = null; }} />
+                          onError={handleAvatarError} />
                         <div>
                           <div style={{ fontWeight: '600' }}>{user.fullname}</div>
                         </div>

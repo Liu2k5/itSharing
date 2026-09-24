@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { avatarSrc } from "../src/imageUrls";
+import { avatarSrc, handleAvatarError } from "../src/imageUrls";
 import Logo from "./Logo";
 
 export default function Sidebar(props) {
@@ -154,7 +154,7 @@ export default function Sidebar(props) {
                                 src={avatarSrc(currentUser.username, !!currentUser.avatar?.id)}
                                 alt="User Avatar" 
                                 className="user-profile-avatar"
-                                onError={e => { e.target.src = null; }}
+                                onError={handleAvatarError}
                             />
                             <div className="user-profile-info">
                                 <div className="user-name">{currentUser.fullName || currentUser.fullname}</div>

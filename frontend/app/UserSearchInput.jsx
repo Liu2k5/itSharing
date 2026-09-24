@@ -2,7 +2,7 @@
 
 import React, { useEffect, useRef, useState } from 'react';
 import { userProfileApi } from '../src/api';
-import { avatarSrc } from '../src/imageUrls';
+import { avatarImgProps } from '../src/imageUrls';
 
 /**
  * UserSearchInput — ô nhập TÊN ĐĂNG NHẬP có GỢI Ý (typeahead).
@@ -252,24 +252,13 @@ export default function UserSearchInput({
                 color: 'var(--text-primary)',
               }}
             >
-              {user.hasAvatar ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img
-                  src={avatarSrc(user.username, true)}
-                  alt=""
-                  style={{ width: '28px', height: '28px', borderRadius: '50%', objectFit: 'cover', flexShrink: 0, background: 'rgba(255,255,255,0.06)' }}
-                  onError={(e) => { e.currentTarget.style.visibility = 'hidden'; }}
-                />
-              ) : (
-                <span style={{
-                  width: '28px', height: '28px', borderRadius: '50%', flexShrink: 0,
-                  display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
-                  background: 'rgba(99,102,241,0.18)', color: 'var(--primary)',
-                  fontSize: '0.72rem', fontWeight: 700, textTransform: 'uppercase',
-                }}>
-                  {(user.fullname || user.username || '?').trim().charAt(0)}
-                </span>
-              )}
+              {/* Chưa đặt ảnh đại diện ⇒ dùng ảnh mặc định (avatar.png) */}
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                {...avatarImgProps(user.username, user.hasAvatar)}
+                alt=""
+                style={{ width: '28px', height: '28px', borderRadius: '50%', objectFit: 'cover', flexShrink: 0, background: 'rgba(255,255,255,0.06)' }}
+              />
               <span style={{ display: 'flex', flexDirection: 'column', minWidth: 0 }}>
                 <span style={{ fontSize: '0.85rem', fontWeight: 600 }}>@{user.username}</span>
                 {user.fullname && (

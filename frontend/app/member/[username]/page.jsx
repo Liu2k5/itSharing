@@ -4,7 +4,9 @@ import React, { useState, useEffect } from 'react';
 import { useParams } from 'next/navigation';
 import AppShell, { useAppShell } from '../../AppShell';
 import { userProfileApi } from '../../../src/api';
-import { avatarSrc, bannerSrc, PLACEHOLDER_AVATAR, PLACEHOLDER_BANNER } from '../../../src/imageUrls';
+import { avatarSrc, bannerSrc, handleAvatarError } from '../../../src/imageUrls';
+import { Stars } from '../../StarRating';
+import MemberReviews from '../MemberReviews';
 
 export default function MemberProfilePage() {
   return (
@@ -26,6 +28,8 @@ function MemberProfileView({ username, currentUser, loadingUser }) {
   const [profile, setProfile] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+  // Tăng lên mỗi khi có đánh giá mới → nạp lại hồ sơ để phần thống kê điểm khớp với danh sách
+  const [reloadKey, setReloadKey] = useState(0);
 
   useEffect(() => {
     if (!username) return;
@@ -41,7 +45,7 @@ function MemberProfileView({ username, currentUser, loadingUser }) {
         }
       })
       .finally(() => setLoading(false));
-  }, [username]);
+  }, [username, reloadKey]);
 
   const levelLabel = (lv) => {
     const labels = ['', 'Cơ bản', 'Sơ cấp', 'Trung cấp', 'Cao cấp', 'Chuyên gia'];
@@ -82,7 +86,7 @@ function MemberProfileView({ username, currentUser, loadingUser }) {
                 border: '3px solid var(--primary)', boxShadow: '0 0 30px var(--primary-glow)',
                 marginBottom: '16px',
               }}
-              onError={e => { e.target.src = PLACEHOLDER_AVATAR; }}
+              onError={handleAvatarError}
             />
             <h1 style={{ margin: '0', fontSize: '1.6rem' }}>{profile.fullname}</h1>
             <p style={{ color: 'var(--text-secondary)', fontSize: '1rem', margin: '4px 0 0 0' }}>@{profile.username}</p>
@@ -93,7 +97,12 @@ function MemberProfileView({ username, currentUser, loadingUser }) {
                 <div style={{ fontSize: '1.5rem', fontWeight: '700', color: 'var(--primary)' }}>
                   {profile.totalRating != null ? profile.totalRating.toFixed(1) : '—'}
                 </div>
-                <div style={{ fontSize: '0.8rem', color: 'var(--text-secondary)' }}>Đánh giá</div>
+                <div style={{ marginTop: '2px' }}>
+                  <Stars value={profile.totalRating || 0} size={14} />
+                </div>
+                <div style={{ fontSize: '0.8rem', color: 'var(--text-secondary)' }}>
+                  Đánh giá{profile.reviewCount ? ` (${profile.reviewCount} lượt)` : ''}
+                </div>
               </div>
               <div style={{ textAlign: 'center' }}>
                 <div style={{ fontSize: '1.5rem', fontWeight: '700', color: 'var(--success)' }}>
@@ -158,6 +167,14 @@ function MemberProfileView({ username, currentUser, loadingUser }) {
               </div>
             )}
           </div>
+
+          {/* Đánh giá & nhận xét của thành viên này */}
+          <MemberReviews
+            username={profile.username}
+            currentUser={currentUser}
+            targetIsStaff={Array.isArray(profile.roles) && (profile.roles.includes('ADMIN') || profile.roles.includes('MODERATOR'))}
+            onChanged={() => setReloadKey(key => key + 1)}
+          />
         </>
       )}
     </div>
