@@ -36,3 +36,4 @@ build/
 backend/src/main/resources/application.private.properties
 
 frontend/node_modules/**
+.env
