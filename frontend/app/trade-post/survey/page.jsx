@@ -10,6 +10,7 @@ import RelatedProject from '../RelatedProject';
 import { TradePostLoadMore, useTradePostPagination } from '../TradePostPagination';
 import TradePostSkills from '../TradePostSkills';
 import OwnerName from '../OwnerName';
+import SkillPriorityHint from '../SkillPriorityHint';
 
 export default function SurveyPage() {
   return (
@@ -167,6 +168,8 @@ function SurveyView({ currentUser, addNotification, loadingUser }) {
       <div style={{ marginBottom: '18px', maxWidth: 560 }}>
         <SearchBox value={keyword} onChange={setKeyword} placeholder="Tìm bài khảo sát..." />
       </div>
+
+      <SkillPriorityHint currentUser={currentUser} show={activeSubTab !== 'mine'} />
 
       {/* Sub-tab view render */}
       {activeSubTab === 'mine' ? (

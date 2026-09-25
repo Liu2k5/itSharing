@@ -12,6 +12,7 @@ import RelatedProject from '../RelatedProject';
 import { TradePostLoadMore, useTradePostPagination } from '../TradePostPagination';
 import TradePostSkills from '../TradePostSkills';
 import OwnerName from '../OwnerName';
+import SkillPriorityHint from '../SkillPriorityHint';
 
 export default function ResourcePage() {
   return (
@@ -231,6 +232,8 @@ function ResourceView({ currentUser, addNotification, loadingUser }) {
       <div style={{ marginBottom: '18px', maxWidth: 560 }}>
         <SearchBox value={keyword} onChange={setKeyword} placeholder="Tìm tài nguyên..." />
       </div>
+
+      <SkillPriorityHint currentUser={currentUser} show={activeSubTab !== 'mine'} />
 
       {/* Grid rendering based on active sub tab */}
       {activeSubTab === 'mine' ? (

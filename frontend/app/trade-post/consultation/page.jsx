@@ -10,6 +10,7 @@ import RelatedProject from '../RelatedProject';
 import { TradePostLoadMore, useTradePostPagination } from '../TradePostPagination';
 import TradePostSkills from '../TradePostSkills';
 import OwnerName from '../OwnerName';
+import SkillPriorityHint from '../SkillPriorityHint';
 
 export default function ConsultationPage() {
   return (
@@ -159,6 +160,8 @@ function ConsultationView({ currentUser, addNotification, loadingUser }) {
       <div style={{ marginBottom: '18px', maxWidth: 560 }}>
         <SearchBox value={keyword} onChange={setKeyword} placeholder="Tìm bài tư vấn..." />
       </div>
+
+      <SkillPriorityHint currentUser={currentUser} show={activeSubTab !== 'mine'} />
 
       {/* Rendering contents */}
       {activeSubTab === 'mine' ? (

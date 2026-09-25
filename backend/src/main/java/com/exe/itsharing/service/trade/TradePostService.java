@@ -714,6 +714,12 @@ public class TradePostService implements DtoMapping<TradePost, TradePostDto> {
                     .map(this::toDto);
         }
         String username = principal.getName();
+        // ƯU TIÊN BÀI ĐĂNG THEO KỸ NĂNG là QUYỀN LỢI CỦA GÓI TRẢ PHÍ (Bạc/Vàng — nhân viên được coi là Vàng).
+        // Tài khoản Free (hoặc gói trả phí đã hết hạn) xem danh sách thông thường (mới nhất trước).
+        if (!membershipService.effectivePackage(username).isPaid()) {
+            return tradePostRepository.findByPostTypeAndTypeAndApprovedTrue(postType, type, pageable)
+                    .map(this::toDto);
+        }
         return tradePostRepository.findByPostTypeAndTypePrioritized(postType, type, username, pageable)
                 .map(this::toDto);
     }
