@@ -1,6 +1,6 @@
 // next.config.js
 /** @type {import('next').NextConfig} */
-const API_ORIGIN = process.env.INTERNAL_API_URL || 'https://itsharing.io.vn';
+const API_ORIGIN = process.env.INTERNAL_API_URL || 'https://api.itsharing.io.vn';
 
 const nextConfig = {
   output: 'standalone',
