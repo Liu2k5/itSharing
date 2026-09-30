@@ -199,15 +199,18 @@ public class ApplicationService implements DtoMapping<Application, ApplicationDt
         // viên, "đơn được chọn" và "giao dịch gửi lên" có thể khác nhau ⇒ suy ra lại theo NGƯỜI NỘP ĐƠN
         // để tránh duyệt đơn A nhưng lại chuyển bước cho giao dịch B.
         String applicantUsername = safeUtils.safe(() -> application.getApplicant().getUsername());
-        Trade applicationTrade = (tradeId == null || tradeId <= 0)
+        // Chỉ dùng giao dịch do client gửi lên khi nó ĐÚNG là giao dịch của người nộp đơn;
+        // ngược lại suy ra từ người nộp đơn (bài có nhiều ứng viên).
+        // Lưu ý: `applicationTrade` chỉ được gán MỘT lần để còn dùng được trong lambda phía dưới.
+        Trade tradeById = (tradeId == null || tradeId <= 0)
                 ? null
                 : tradeRepository.findById(tradeId).orElse(null);
-        if (!isParticipant(applicationTrade, applicantUsername)) {
-            applicationTrade = applicantUsername == null
-                    ? null
-                    : tradeRepository.findByTradePost_IdAndParticipant(postId, applicantUsername)
-                            .stream().findFirst().orElse(null);
-        }
+        Trade applicationTrade = isParticipant(tradeById, applicantUsername)
+                ? tradeById
+                : (applicantUsername == null
+                        ? null
+                        : tradeRepository.findByTradePost_IdAndParticipant(postId, applicantUsername)
+                                .stream().findFirst().orElse(null));
         if (applicationTrade == null || applicationTrade.getTradePost() == null
                 || !applicationTrade.getTradePost().getId().equals(postId)) {
             throw new IllegalArgumentException("Giao dịch không thuộc đơn ứng tuyển này");
