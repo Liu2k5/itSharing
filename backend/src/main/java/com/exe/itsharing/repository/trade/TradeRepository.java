@@ -49,6 +49,32 @@ public interface TradeRepository extends JpaRepository<Trade, Long> {
 
     Integer countByTradePost_Id(Long tradePostId);
 
+    /**
+     * Các giao dịch của MỘT người dùng trên một bài đăng (bên trả hoặc bên nhận), cũ nhất trước.
+     */
+    @Query("""
+            SELECT t FROM Trade t
+            WHERE t.tradePost.id = :postId
+                AND (t.fromUser.username = :username OR t.toUser.username = :username)
+            ORDER BY t.id ASC
+            """)
+    List<Trade> findByTradePost_IdAndParticipant(@Param("postId") Long postId,
+            @Param("username") String username);
+
+    /**
+     * Giao dịch của MỘT người dùng trên nhiều bài đăng (bên trả hoặc bên nhận), cũ nhất trước.
+     * Trả về các bộ {@code [tradePostId, tradeId, businessStep]} — dùng để gắn {@code myTradeId}
+     * vào DTO cho cả trang danh sách bằng MỘT truy vấn (không load entity, không N+1).
+     */
+    @Query("""
+            SELECT t.tradePost.id, t.id, t.businessStep FROM Trade t
+            WHERE t.tradePost.id IN :postIds
+                AND (t.fromUser.username = :username OR t.toUser.username = :username)
+            ORDER BY t.id ASC
+            """)
+    List<Object[]> findMyTradeIdsByPostIds(@Param("postIds") Collection<Long> postIds,
+            @Param("username") String username);
+
     /** Số giao dịch đã HOÀN THÀNH mà người dùng là nhà cung cấp (bên nhận tiền). */
     long countByToUser_UsernameAndBusinessStep(String username, TradeBusinessStep step);
 

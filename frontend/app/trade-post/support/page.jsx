@@ -223,7 +223,7 @@ function SupportView({ currentUser, addNotification, loadingUser }) {
 
                   {/* Action buttons row */}
                   {currentUser && (
-                    <TradePostActions tradePost={req} currentUser={currentUser} onActionDone={handleFetchRequests} />
+                    <TradePostActions tradePost={req} tradeId={req.myTradeId} currentUser={currentUser} onActionDone={handleFetchRequests} />
                   )}
                 </div>
               </div>
@@ -287,7 +287,7 @@ function SupportView({ currentUser, addNotification, loadingUser }) {
 
                   {/* Action buttons row */}
                   {currentUser && (
-                    <TradePostActions tradePost={dev} currentUser={currentUser} onActionDone={handleFetchOffers} />
+                    <TradePostActions tradePost={dev} tradeId={dev.myTradeId} currentUser={currentUser} onActionDone={handleFetchOffers} />
                   )}
                 </div>
               </div>

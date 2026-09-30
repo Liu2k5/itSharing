@@ -187,22 +187,37 @@ public class ApplicationService implements DtoMapping<Application, ApplicationDt
     public void approve(ApplicationId applicationId, Long tradeId, boolean yesOrNo, String rejectedReason, Principal principal) {
         validationUtils.checkPrincipal(principal);
         Application application = validationUtils.checkExists(applicationId, applicationRepository, "Không tìm thấy đơn ứng tuyển: " + applicationId);
-        validationUtils.checkExists(tradeId, tradeRepository, "Không tìm thấy giao dịch: " + tradeId);
         validationUtils.checkExists(principal.getName(), userRepository, "Không tìm thấy người dùng");
         validationUtils.checkNotNull(application.getPost(), "Không tìm thấy bài đăng của đơn ứng tuyển: " + applicationId);
         if (application.getPost().getId() == null) {
             throw new RuntimeException("Bài đăng không có mã cho đơn ứng tuyển: " + applicationId);
         }
-        Trade applicationTrade = tradeRepository.findById(tradeId).orElse(null);
+        Long postId = application.getPost().getId();
+
+        // Giao dịch phải là giao dịch CỦA ĐƠN ỨNG TUYỂN NÀY (người nộp đơn là một bên tham gia).
+        // Giao diện ở trang danh sách chỉ biết giao dịch của người đang xem — khi bài có nhiều ứng
+        // viên, "đơn được chọn" và "giao dịch gửi lên" có thể khác nhau ⇒ suy ra lại theo NGƯỜI NỘP ĐƠN
+        // để tránh duyệt đơn A nhưng lại chuyển bước cho giao dịch B.
+        String applicantUsername = safeUtils.safe(() -> application.getApplicant().getUsername());
+        Trade applicationTrade = (tradeId == null || tradeId <= 0)
+                ? null
+                : tradeRepository.findById(tradeId).orElse(null);
+        if (!isParticipant(applicationTrade, applicantUsername)) {
+            applicationTrade = applicantUsername == null
+                    ? null
+                    : tradeRepository.findByTradePost_IdAndParticipant(postId, applicantUsername)
+                            .stream().findFirst().orElse(null);
+        }
         if (applicationTrade == null || applicationTrade.getTradePost() == null
-                || !applicationTrade.getTradePost().getId().equals(application.getPost().getId())) {
+                || !applicationTrade.getTradePost().getId().equals(postId)) {
             throw new IllegalArgumentException("Giao dịch không thuộc đơn ứng tuyển này");
         }
+        Long effectiveTradeId = applicationTrade.getId();
 
         TradeBusinessAction approveAction = TradeBusinessAction.APPROVE_APPLICATION;
         TradeBusinessAction rejectAction = TradeBusinessAction.REJECT_APPLICATION;
         TradePost tradePost = application.getPost();
-        List<TradeBusinessAction> allowedActions = tradeService.getPermittedActions(tradePost.getId(), tradeId, principal);
+        List<TradeBusinessAction> allowedActions = tradeService.getPermittedActions(tradePost.getId(), effectiveTradeId, principal);
         if (!allowedActions.contains(yesOrNo ? approveAction : rejectAction)) {
             throw new RuntimeException("Bạn không có quyền thực hiện hành động này");
         }
@@ -226,7 +241,7 @@ public class ApplicationService implements DtoMapping<Application, ApplicationDt
 
             tradeService.updateTradeBusinessStep(
                 tradePost.getId(), 
-                tradeId,
+                effectiveTradeId,
                 (yesOrNo ? approveAction : rejectAction),
                 principal
             );
@@ -234,6 +249,15 @@ public class ApplicationService implements DtoMapping<Application, ApplicationDt
         } catch (Exception e) {
             throw new RuntimeException("Lỗi khi chấp nhận hoặc từ chối đơn ứng tuyển: " + e.getMessage());
         }
+    }
+
+    /** Người dùng có phải một bên của giao dịch (bên trả hoặc bên nhận) hay không. */
+    private boolean isParticipant(Trade trade, String username) {
+        if (trade == null || username == null) {
+            return false;
+        }
+        return username.equals(safeUtils.safe(() -> trade.getFromUser().getUsername()))
+                || username.equals(safeUtils.safe(() -> trade.getToUser().getUsername()));
     }
 
 }

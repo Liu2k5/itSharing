@@ -185,6 +185,33 @@ export default function AppShell({ children }) {
   const [permissions, setPermissions] = useState([]);
   const [userError, setUserError] = useState(null);
   const [popup, setPopup] = useState(null);
+  // Thu hẹp / mở rộng thanh điều hướng (ghi nhớ lựa chọn của người dùng)
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+
+  useEffect(() => {
+    let saved = null;
+    try {
+      saved = window.localStorage.getItem('itsharing.sidebarCollapsed');
+    } catch {
+      saved = null;
+    }
+    if (saved !== null) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      setSidebarCollapsed(saved === '1');
+    }
+  }, []);
+
+  const toggleSidebar = () => {
+    setSidebarCollapsed((prev) => {
+      const next = !prev;
+      try {
+        window.localStorage.setItem('itsharing.sidebarCollapsed', next ? '1' : '0');
+      } catch {
+        // localStorage bị chặn (chế độ riêng tư) → bỏ qua, chỉ mất tính ghi nhớ
+      }
+      return next;
+    });
+  };
 
   useEffect(() => {
     window.__appPopup = (message, type = 'error') => {
@@ -243,7 +270,8 @@ export default function AppShell({ children }) {
             {popup.message}
           </div>
         )}
-        <Sidebar activeTab={activeTab} roles={roles} permissions={permissions} currentUser={currentUser} />
+        <Sidebar activeTab={activeTab} roles={roles} permissions={permissions} currentUser={currentUser}
+          collapsed={sidebarCollapsed} onToggleCollapse={toggleSidebar} />
         <main className="main-content">
           <header className="main-header glass-panel">
             <div className="header-title-wrapper">

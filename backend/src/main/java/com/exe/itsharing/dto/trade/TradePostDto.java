@@ -52,5 +52,11 @@ public class TradePostDto {
     private String projectTaskTitle;
     private ProjectTaskStatus projectTaskStatus;
     private Integer applicationCount;
+    /**
+     * Giao dịch của CHÍNH người đang xem trên bài đăng này (nếu có) — FE dùng làm `tradeId`
+     * cho các nút nghiệp vụ ở TRANG DANH SÁCH để hiển thị đúng bước hiện tại (giống trang chi tiết).
+     * Null khi người xem chưa tham gia giao dịch nào trên bài đăng.
+     */
+    private Long myTradeId;
 
 }

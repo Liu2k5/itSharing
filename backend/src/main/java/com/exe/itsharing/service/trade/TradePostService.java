@@ -105,6 +105,14 @@ public class TradePostService implements DtoMapping<TradePost, TradePostDto> {
      * (xem {@link #toDtoPage(Page)}) để KHÔNG phát sinh 1 truy vấn COUNT cho mỗi bài đăng.
      */
     public TradePostDto toDto(TradePost entity, int applicationCount) {
+        return toDto(entity, applicationCount, null);
+    }
+
+    /**
+     * Như trên nhưng kèm {@code myTradeId} — giao dịch của người đang xem trên bài đăng,
+     * nạp theo lô ở {@link #toDtoPage(Page, String)}.
+     */
+    public TradePostDto toDto(TradePost entity, int applicationCount, Long myTradeId) {
         if (entity == null) {
             return null;
         }
@@ -143,20 +151,52 @@ public class TradePostService implements DtoMapping<TradePost, TradePostDto> {
                 .projectTaskTitle(safeUtils.safe(() -> entity.getProjectTask().getTitle()))
                 .projectTaskStatus(safeUtils.safe(() -> entity.getProjectTask().getStatus()))
                 .applicationCount(applicationCount)
+                .myTradeId(myTradeId)
                 .build();
     }
 
     /**
      * Map cả TRANG bài đăng sang DTO bằng cách đếm applicationCount theo LÔ:
      * 1 câu GROUP BY cho toàn bộ bài đăng trong trang thay vì 1 câu cho mỗi bài.
+     * Đồng thời nạp theo lô {@code myTradeId} (giao dịch của người xem trên từng bài) để thẻ ở
+     * trang danh sách truyền được tradeId cho các nút nghiệp vụ — giống trang chi tiết.
      */
-    private Page<TradePostDto> toDtoPage(Page<TradePost> page) {
+    private Page<TradePostDto> toDtoPage(Page<TradePost> page, String viewerUsername) {
         List<Long> ids = page.getContent().stream()
                 .map(TradePost::getId)
                 .filter(java.util.Objects::nonNull)
                 .toList();
         Map<Long, Integer> counts = validationUtils.countValidTradesByPostIds(ids);
-        return page.map(entity -> toDto(entity, counts.getOrDefault(entity.getId(), 0)));
+        Map<Long, Long> myTradeIds = myTradeIdsOf(ids, viewerUsername);
+        return page.map(entity -> toDto(entity,
+                counts.getOrDefault(entity.getId(), 0),
+                myTradeIds.get(entity.getId())));
+    }
+
+    /**
+     * Giao dịch của người xem trên từng bài đăng trong danh sách (1 truy vấn cho cả trang).
+     * Ưu tiên giao dịch CHƯA hoàn tất, cũ nhất trước — để nút ở trang danh sách hiển thị đúng
+     * bước đang xử lý (khớp cách trang chi tiết truyền tradeId cho từng người tham gia).
+     */
+    private Map<Long, Long> myTradeIdsOf(List<Long> postIds, String username) {
+        if (username == null || postIds.isEmpty()) {
+            return Map.of();
+        }
+        Map<Long, Long> openTrades = new java.util.HashMap<>();
+        Map<Long, Long> completedTrades = new java.util.HashMap<>();
+        for (Object[] row : tradeRepository.findMyTradeIdsByPostIds(postIds, username)) {
+            Long postId = (Long) row[0];
+            Long tradeId = (Long) row[1];
+            // Truy vấn sắp theo trade.id ASC ⇒ putIfAbsent giữ giao dịch cũ nhất
+            if (row[2] == TradeBusinessStep.COMPLETION) {
+                completedTrades.putIfAbsent(postId, tradeId);
+            } else {
+                openTrades.putIfAbsent(postId, tradeId);
+            }
+        }
+        // Chỉ dùng giao dịch đã hoàn tất khi người xem không còn giao dịch nào đang xử lý
+        completedTrades.forEach(openTrades::putIfAbsent);
+        return openTrades;
     }
 
     @Override
@@ -729,23 +769,28 @@ public class TradePostService implements DtoMapping<TradePost, TradePostDto> {
             String postTypeCode, String typeCode, String q, Pageable pageable, Principal principal) {
         TradePostType postType = TradePostType.valueOf(postTypeCode.toUpperCase());
         TradeType type = TradeType.valueOf(typeCode.toUpperCase());
+        String viewerUsername = principal == null ? null : principal.getName();
         // Có từ khóa → tìm kiếm theo tên/nội dung (chỉ bài đã duyệt)
         if (q != null && !q.isBlank()) {
-            return toDtoPage(tradePostRepository.searchByPostTypeAndType(postType, type, q.trim(), pageable));
+            return toDtoPage(tradePostRepository.searchByPostTypeAndType(postType, type, q.trim(), pageable),
+                    viewerUsername);
         }
         if (principal == null) {
             return toDtoPage(
-                    tradePostRepository.findByPostTypeAndTypeAndApprovedTrueWithRelations(postType, type, pageable));
+                    tradePostRepository.findByPostTypeAndTypeAndApprovedTrueWithRelations(postType, type, pageable),
+                    null);
         }
         String username = principal.getName();
         // ƯU TIÊN BÀI ĐĂNG THEO KỸ NĂNG là QUYỀN LỢI CỦA GÓI TRẢ PHÍ (Bạc/Vàng — nhân viên được coi là Vàng).
         // Tài khoản Free (hoặc gói trả phí đã hết hạn) xem danh sách thông thường (mới nhất trước).
         if (!membershipService.effectivePackage(username).isPaid()) {
             return toDtoPage(
-                    tradePostRepository.findByPostTypeAndTypeAndApprovedTrueWithRelations(postType, type, pageable));
+                    tradePostRepository.findByPostTypeAndTypeAndApprovedTrueWithRelations(postType, type, pageable),
+                    username);
         }
         return toDtoPage(
-                tradePostRepository.findByPostTypeAndTypePrioritized(postType, type, username, pageable));
+                tradePostRepository.findByPostTypeAndTypePrioritized(postType, type, username, pageable),
+                username);
     }
 
     @Transactional

@@ -51,46 +51,26 @@ function ResourceView({ currentUser, addNotification, loadingUser }) {
     return (bytes / (1024 * 1024)).toFixed(2) + ' MB';
   };
 
+  // Tác giả tải TRỰC TIẾP tệp mình đã đăng (miễn phí) để xem lại.
+  // Người mua KHÔNG dùng đường này — tệp được nhận qua luồng giao dịch (TradePostActions).
   const handleDownloadResource = async (res) => {
-    const isOwner = res.username === currentUser.username;
-
-    const confirmDownload = window.confirm(
-      isOwner
-        ? `Bạn là tác giả. Tải xuống tài nguyên "${res.title}" miễn phí?`
-        : `Tải xuống tài nguyên "${res.title}" sẽ tiêu tốn của bạn ${res.price}đ. Bạn có muốn tiếp tục?`
-    );
-    if (!confirmDownload) return;
+    if (!window.confirm(`Bạn là tác giả. Tải xuống tài nguyên "${res.title}" miễn phí?`)) return;
 
     try {
-      // Tải file từ API (qua POST /api/trade-post/{id}/download)
-      try {
-        const response = await tradePostsApi.download(res.id);
-        const blob = response.data;
-        const url = URL.createObjectURL(blob);
-        const fileName = res.resource?.[0]?.name || `resource_${res.id}`;
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = fileName;
-        document.body.appendChild(a);
-        a.click();
-        document.body.removeChild(a);
-        URL.revokeObjectURL(url);
-      } catch (err) {
-        window.__appPopup('Lỗi khi tải tệp: ' + (err.response?.data?.message || err.message));
-      }
-
-      if (!isOwner) {
-        addNotification({
-          title: "Tải xuống tài nguyên thành công",
-          text: `Tải xuống "${res.title}" thành công. -${res.price}đ.`,
-          time: "Vừa xong",
-          read: false
-        });
-      }
-      handleFetchOffers();
+      const response = await tradePostsApi.download(res.id);
+      const blob = response.data;
+      const url = URL.createObjectURL(blob);
+      const fileName = res.resource?.name || `resource_${res.id}`;
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = fileName;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
     } catch (err) {
-      window.__appPopup("Lỗi khi tải tài nguyên: " + (err.response?.data?.message || err.message));
-    };
+      window.__appPopup('Lỗi khi tải tệp: ' + (err.response?.data?.message || err.message));
+    }
   };
 
   const handleApplyRequest = (req) => {
@@ -294,7 +274,7 @@ function ResourceView({ currentUser, addNotification, loadingUser }) {
 
                   {/* Action buttons row */}
                   {currentUser && (
-                    <TradePostActions tradePost={req} currentUser={currentUser} onActionDone={handleFetchRequests} />
+                    <TradePostActions tradePost={req} tradeId={req.myTradeId} currentUser={currentUser} onActionDone={handleFetchRequests} />
                   )}
                 </div>
               </div>
@@ -359,31 +339,24 @@ function ResourceView({ currentUser, addNotification, loadingUser }) {
                     </div>
                   </div>
 
-                  {/* Action buttons row */}
+                  {/*
+                   * Hàng nút nghiệp vụ — dùng CHUNG TradePostActions như mọi thể loại bài giao dịch
+                   * (ứng tuyển → chủ bài gửi bằng chứng → thanh toán → nhận tệp).
+                   * Tác giả vẫn có nút tải trực tiếp để xem lại tệp mình đã đăng.
+                   */}
                   {currentUser && (
                     <>
-                      <div style={{ display: 'flex', gap: '8px' }}>
-                        {isOwner ? (
-                          <button className="btn btn-primary btn-sm" style={{ flex: 1 }} onClick={() => handleDownloadResource(dataset)}>
-                            Tải xuống (Free)
-                          </button>
-                        ) : (
-                          <a
-                            className="btn btn-primary btn-sm"
-                            style={{ flex: 1, textDecoration: 'none', textAlign: 'center' }}
-                            href={`/trade-post/detail?id=${dataset.id}`}
-                          >
-                            Giao dịch tài nguyên
-                          </a>
-                        )}
-                        <TradePostContactButton tradePost={dataset} currentUser={currentUser} onActionDone={handleFetchOffers} />
-                      </div>
-                      <div style={{ marginTop: '6px', fontSize: '0.75rem', color: 'var(--text-muted)' }}>
-                        {isOwner
-                          ? 'Bạn là tác giả — tải trực tiếp để xem lại tệp.'
-                          : 'Tệp được chuyển qua luồng giao dịch: ứng tuyển → chủ bài gửi bằng chứng → thanh toán (QR) → nhận tệp.'}
-                      </div>
-                      <TradePostActions tradePost={dataset} currentUser={currentUser} onActionDone={handleFetchOffers} />
+                      {isOwner && (
+                        <button
+                          className="btn btn-outline btn-sm"
+                          style={{ width: '100%' }}
+                          onClick={() => handleDownloadResource(dataset)}
+                        >
+                          Tải xuống để xem lại tệp
+                        </button>
+                      )}
+                      <TradePostContactButton tradePost={dataset} currentUser={currentUser} onActionDone={handleFetchOffers} />
+                      <TradePostActions tradePost={dataset} tradeId={dataset.myTradeId} currentUser={currentUser} onActionDone={handleFetchOffers} />
                     </>
                   )}
                 </div>

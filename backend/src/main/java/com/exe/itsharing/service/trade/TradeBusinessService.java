@@ -745,7 +745,9 @@ public class TradeBusinessService implements DtoMapping<TradeBusiness, TradeBusi
 
         TradePost tradePost = tradePostRepository.findById(tradePostId).orElse(null);
         // Nếu bài đăng không tồn tại hoặc đã đóng, trả về danh sách rỗng
-        if (tradePost == null) {
+        if (tradePost == null 
+            || !safeUtils.orGet(tradePost.getApproved(), Boolean.FALSE) 
+            || safeUtils.orGet(tradePost.getClosed(), Boolean.TRUE)) {
             return List.of();
         }
 

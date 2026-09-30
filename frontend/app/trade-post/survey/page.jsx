@@ -239,7 +239,7 @@ function SurveyView({ currentUser, addNotification, loadingUser }) {
 
                     {/* Action buttons row */}
                     {currentUser && (
-                      <TradePostActions tradePost={survey} currentUser={currentUser} onActionDone={handleFetchSurveyRequests} />
+                      <TradePostActions tradePost={survey} tradeId={survey.myTradeId} currentUser={currentUser} onActionDone={handleFetchSurveyRequests} />
                     )}
                   </div>
                 </div>
@@ -302,7 +302,7 @@ function SurveyView({ currentUser, addNotification, loadingUser }) {
 
                   {/* Action buttons row */}
                   {currentUser && (
-                    <TradePostActions tradePost={prov} currentUser={currentUser} onActionDone={handleFetchOffers} />
+                    <TradePostActions tradePost={prov} tradeId={prov.myTradeId} currentUser={currentUser} onActionDone={handleFetchOffers} />
                   )}
                 </div>
               </div>
