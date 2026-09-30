@@ -10,7 +10,6 @@ import org.springframework.stereotype.Component;
 
 import com.exe.itsharing.entity.project.Project;
 import com.exe.itsharing.entity.project.ProjectMember;
-import com.exe.itsharing.entity.trade.Trade;
 import com.exe.itsharing.entity.trade.TradePost;
 import com.exe.itsharing.entity.user.User;
 import com.exe.itsharing.enums.TradeBusinessStep;
@@ -43,7 +42,10 @@ public final class ValidationUtils {
         if (principal == null) {
             throw new IllegalArgumentException(message);
         }
-        checkExists(principal.getName(), userRepository, "Không tìm thấy người dùng: " + principal.getName());
+        User user = checkExists(principal.getName(), userRepository, "Không tìm thấy người dùng: " + principal.getName());
+        if (!user.getEnabled()) {
+            throw new IllegalArgumentException("Tài khoản " + principal.getName() + " đã bị khóa.");
+        }
         return principal;
     }
 
@@ -96,7 +98,7 @@ public final class ValidationUtils {
     }
 
     public boolean isTradePostOwner(TradePost tradePost, Principal principal) {
-        checkNotNull(tradePost, "TradePost not found");
+        checkNotNull(tradePost, "Không tìm thấy bài đăng: " + tradePost.getId());
         checkPrincipal(principal);
         return tradePost.getUser() != null
             && tradePost.getUser().getUsername() != null
@@ -105,7 +107,7 @@ public final class ValidationUtils {
 
     /** Kiểm tra quyền sở hữu */
     public void checkTradePostOwner(TradePost tradePost, Principal principal, String message) {
-        checkNotNull(tradePost, "TradePost not found");
+        checkNotNull(tradePost, "Không tìm thấy bài đăng: " + tradePost.getId());
         checkPrincipal(principal);
         if (!isTradePostOwner(tradePost, principal)) {
             throw new IllegalArgumentException(message);
@@ -113,7 +115,7 @@ public final class ValidationUtils {
     }
 
     public void checkProjectOwner(Project project, Principal principal, String message) {
-        checkNotNull(project, "Project not found");
+        checkNotNull(project, "Không tìm thấy dự án: " + project.getId());
         checkPrincipal(principal);
         ProjectMember projectMember = projectMemberRepository.findByProject_IdAndUser_Username(project.getId(), principal.getName())
                 .orElseThrow(() -> new IllegalArgumentException(message));
@@ -123,15 +125,14 @@ public final class ValidationUtils {
     }
 
     public void checkProjectMember(Project project, Principal principal, String message) {
-        checkNotNull(project, "Project not found");
+        checkNotNull(project, "Không tìm thấy dự án: " + project.getId());
         checkPrincipal(principal);
         projectMemberRepository.findByProject_IdAndUser_Username(project.getId(), principal.getName())
                 .orElseThrow(() -> new IllegalArgumentException(message));
     }
 
     public boolean isAdminOrModerator(String username) {
-        User user = userRepository.findById(username).orElse(null);
-        checkNotNull(user, "User not found");
+        User user = checkExists(username, userRepository, "Không tìm thấy người dùng: " + username);
         return user.getRole().contains(Role.ADMIN) || user.getRole().contains(Role.MODERATOR);
     }
 
@@ -155,14 +156,34 @@ public final class ValidationUtils {
         return countValidTrades(tradePostId) < tradePost.getApplicationLimit();
     }
 
+    /**
+     * Các bước nghiệp vụ được coi là giao dịch "hợp lệ" (đã qua APPLICATION_PENDING).
+     * Tính sẵn một lần: enum lưu STRING nên không thể so sánh `>` trong JPQL.
+     */
+    private static final List<TradeBusinessStep> VALID_TRADE_STEPS = java.util.Arrays
+            .stream(TradeBusinessStep.values())
+            .filter(step -> step.compareTo(TradeBusinessStep.APPLICATION_PENDING) > 0)
+            .toList();
+
+    /** Đếm giao dịch hợp lệ của một bài đăng bằng 1 câu COUNT (không load entity). */
     public int countValidTrades(Long tradePostId) {
         checkNotNull(tradePostId, "TradePost ID không được null");
-        TradePost tradePost = checkExists(tradePostId, tradePostRepository, "Không tìm thấy TradePost: " + tradePostId);
-        checkNotNull(tradePost, "TradePost không tồn tại");
-        List<Trade> validTrades = tradeRepository.findByTradePost_Id(tradePostId).stream()
-                .filter(trade -> trade.getBusinessStep() != null && trade.getBusinessStep().compareTo(TradeBusinessStep.APPLICATION_PENDING) > 0 )
-                .toList();
-        return validTrades.size();
+        return (int) tradeRepository.countValidTrades(tradePostId, VALID_TRADE_STEPS);
+    }
+
+    /**
+     * Đếm giao dịch hợp lệ của NHIỀU bài đăng bằng MỘT câu GROUP BY → Map(postId → số giao dịch).
+     * Dùng khi map DTO cho cả trang danh sách (tránh 1 truy vấn cho mỗi bài đăng).
+     */
+    public java.util.Map<Long, Integer> countValidTradesByPostIds(java.util.Collection<Long> tradePostIds) {
+        if (tradePostIds == null || tradePostIds.isEmpty()) {
+            return java.util.Map.of();
+        }
+        java.util.Map<Long, Integer> counts = new java.util.HashMap<>();
+        for (Object[] row : tradeRepository.countValidTradesByPostIds(tradePostIds, VALID_TRADE_STEPS)) {
+            counts.put((Long) row[0], ((Number) row[1]).intValue());
+        }
+        return counts;
     }
 
     public void checkUrl(String website, String errorMessage) {

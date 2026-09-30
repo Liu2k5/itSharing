@@ -14,6 +14,7 @@ import com.exe.itsharing.entity.bank.Bank;
 import com.exe.itsharing.entity.membership.MembershipOrder;
 import com.exe.itsharing.entity.user.User;
 import com.exe.itsharing.enums.MembershipOrderStatus;
+import com.exe.itsharing.enums.NotificationUrl;
 import com.exe.itsharing.enums.entity.MembershipPackage;
 import com.exe.itsharing.enums.entity.Role;
 import com.exe.itsharing.repository.membership.MembershipOrderRepository;
@@ -269,7 +270,7 @@ public class MembershipOrderService {
             if (isStaff(staff)) {
                 try {
                     notificationService.createInNewTransaction(
-                            staff.getUsername(), content, "/membership", String.valueOf(order.getId()));
+                            staff.getUsername(), content, NotificationUrl.MEMBERSHIP, String.valueOf(order.getId()));
                 } catch (Exception e) {
                     log.warn("Không gửi được thông báo đơn mua gói #{} cho {}: {}",
                             order.getId(), staff.getUsername(), e.getMessage());
@@ -368,7 +369,7 @@ public class MembershipOrderService {
                                 + (expiresAt != null
                                         ? " đến " + expiresAt.toLocalDate().toString() : "")
                                 + ". Cảm ơn bạn đã nâng cấp ITSharing!",
-                        "/membership",
+                        NotificationUrl.MEMBERSHIP,
                         String.valueOf(saved.getId()));
             } catch (Exception e) {
                 log.warn("Không gửi được thông báo kích hoạt gói cho {}: {}", saved.getUsername(), e.getMessage());

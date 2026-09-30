@@ -4,6 +4,7 @@ import java.util.List;
 
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -29,6 +30,32 @@ public interface TradePostRepository extends JpaRepository<TradePost, Long> {
     //     WHERE tp.postType = :postTypeCode AND tp.type = :typeCode
     // """)
     Page<TradePost> findByPostTypeAndTypeAndApprovedTrue(TradePostType postTypeCode, TradeType typeCode, Pageable pageable);
+
+    /**
+     * Như trên nhưng NẠP SẴN các quan hệ to-one (user/resource/projectTask/project/conversation)
+     * để tránh N+1 khi map DTO.
+     * KHÔNG đưa `skill` (collection) vào EntityGraph vì sẽ khiến Hibernate phân trang trong bộ nhớ;
+     * collection này được gộp bằng {@code hibernate.default_batch_fetch_size}.
+     */
+    @EntityGraph(attributePaths = { "user", "resource", "projectTask", "projectTask.project", "conversation" })
+    @Query(value = """
+            SELECT post
+            FROM TradePost post
+            WHERE post.postType = :postTypeCode
+                AND post.type = :typeCode
+                AND post.approved = true
+            """,
+            countQuery = """
+            SELECT COUNT(post)
+            FROM TradePost post
+            WHERE post.postType = :postTypeCode
+                AND post.type = :typeCode
+                AND post.approved = true
+            """)
+    Page<TradePost> findByPostTypeAndTypeAndApprovedTrueWithRelations(
+            @Param("postTypeCode") TradePostType postTypeCode,
+            @Param("typeCode") TradeType typeCode,
+            Pageable pageable);
 
     @Query(value = """
             SELECT post

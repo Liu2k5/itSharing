@@ -95,9 +95,7 @@ public class UserService implements UserDetailsService, DtoMapping<User, UserDto
                 .packageLabel(membershipService.effectivePackage(entity).getLabel())
                 .packageExpiresAt(entity.getPackageExpiresAt())
                 .permissions(entity.getRole().stream()
-                        .map(role -> rolePermissionService.findByRole(role))
-                        .flatMap(List::stream)
-                        .map(rolePermission -> rolePermission.getPermission())
+                        .flatMap(role -> rolePermissionService.permissionsOf(role).stream())
                         .distinct()
                         .toList())
                 .build();
@@ -250,16 +248,21 @@ public class UserService implements UserDetailsService, DtoMapping<User, UserDto
         }
     }
 
+    /**
+     * Nạp thông tin xác thực cho MỌI request có JWT (JwtAuthenticationFilter).
+     * Đặt trong 1 transaction readOnly để các truy vấn dùng CHUNG một connection,
+     * và quyền theo vai trò được lấy từ cache (RolePermissionService.permissionsOf).
+     */
     @Override
+    @org.springframework.transaction.annotation.Transactional(readOnly = true)
     public UserDetails loadUserByUsername(String username) throws UsernameNotFoundException {
         User user = userRepository
         .findById(username)
         .orElseThrow(() -> new UsernameNotFoundException("Không tìm thấy tên đăng nhập: " + username));
 
         List<String> permissions = user.getRole().stream()
-                .map(role -> rolePermissionService.findByRole(role))
-                .flatMap(List::stream)
-                .map(rolePermission -> rolePermission.getPermission().name())
+                .flatMap(role -> rolePermissionService.permissionsOf(role).stream())
+                .map(permission -> permission.name())
                 .distinct()
                 .toList();
 

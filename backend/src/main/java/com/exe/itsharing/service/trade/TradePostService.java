@@ -3,6 +3,7 @@ package com.exe.itsharing.service.trade;
 import java.security.Principal;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -96,6 +97,17 @@ public class TradePostService implements DtoMapping<TradePost, TradePostDto> {
         if (entity == null) {
             return null;
         }
+        return toDto(entity, validationUtils.countValidTrades(entity.getId()));
+    }
+
+    /**
+     * Như {@link #toDto(TradePost)} nhưng nhận sẵn applicationCount đã đếm theo lô
+     * (xem {@link #toDtoPage(Page)}) để KHÔNG phát sinh 1 truy vấn COUNT cho mỗi bài đăng.
+     */
+    public TradePostDto toDto(TradePost entity, int applicationCount) {
+        if (entity == null) {
+            return null;
+        }
 
         List<Skill> skills = entity.getSkill();
 
@@ -130,8 +142,21 @@ public class TradePostService implements DtoMapping<TradePost, TradePostDto> {
                 .projectType(safeUtils.safe(() -> entity.getProjectTask().getProject().getType()))
                 .projectTaskTitle(safeUtils.safe(() -> entity.getProjectTask().getTitle()))
                 .projectTaskStatus(safeUtils.safe(() -> entity.getProjectTask().getStatus()))
-                .applicationCount(validationUtils.countValidTrades(entity.getId()))
+                .applicationCount(applicationCount)
                 .build();
+    }
+
+    /**
+     * Map cả TRANG bài đăng sang DTO bằng cách đếm applicationCount theo LÔ:
+     * 1 câu GROUP BY cho toàn bộ bài đăng trong trang thay vì 1 câu cho mỗi bài.
+     */
+    private Page<TradePostDto> toDtoPage(Page<TradePost> page) {
+        List<Long> ids = page.getContent().stream()
+                .map(TradePost::getId)
+                .filter(java.util.Objects::nonNull)
+                .toList();
+        Map<Long, Integer> counts = validationUtils.countValidTradesByPostIds(ids);
+        return page.map(entity -> toDto(entity, counts.getOrDefault(entity.getId(), 0)));
     }
 
     @Override
@@ -706,22 +731,21 @@ public class TradePostService implements DtoMapping<TradePost, TradePostDto> {
         TradeType type = TradeType.valueOf(typeCode.toUpperCase());
         // Có từ khóa → tìm kiếm theo tên/nội dung (chỉ bài đã duyệt)
         if (q != null && !q.isBlank()) {
-            return tradePostRepository.searchByPostTypeAndType(postType, type, q.trim(), pageable)
-                    .map(this::toDto);
+            return toDtoPage(tradePostRepository.searchByPostTypeAndType(postType, type, q.trim(), pageable));
         }
         if (principal == null) {
-            return tradePostRepository.findByPostTypeAndTypeAndApprovedTrue(postType, type, pageable)
-                    .map(this::toDto);
+            return toDtoPage(
+                    tradePostRepository.findByPostTypeAndTypeAndApprovedTrueWithRelations(postType, type, pageable));
         }
         String username = principal.getName();
         // ƯU TIÊN BÀI ĐĂNG THEO KỸ NĂNG là QUYỀN LỢI CỦA GÓI TRẢ PHÍ (Bạc/Vàng — nhân viên được coi là Vàng).
         // Tài khoản Free (hoặc gói trả phí đã hết hạn) xem danh sách thông thường (mới nhất trước).
         if (!membershipService.effectivePackage(username).isPaid()) {
-            return tradePostRepository.findByPostTypeAndTypeAndApprovedTrue(postType, type, pageable)
-                    .map(this::toDto);
+            return toDtoPage(
+                    tradePostRepository.findByPostTypeAndTypeAndApprovedTrueWithRelations(postType, type, pageable));
         }
-        return tradePostRepository.findByPostTypeAndTypePrioritized(postType, type, username, pageable)
-                .map(this::toDto);
+        return toDtoPage(
+                tradePostRepository.findByPostTypeAndTypePrioritized(postType, type, username, pageable));
     }
 
     @Transactional

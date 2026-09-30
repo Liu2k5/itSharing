@@ -40,7 +40,7 @@ public class TradePostModerationListener {
             notificationService.createInNewTransaction(
                     event.authorUsername(),
                     content,
-                    NotificationUrl.TRADE_POST.getPath(),
+                    NotificationUrl.TRADE_POST,
                     safeUtils.safe(() -> String.valueOf(event.postId()), null));
             log.info("Đã tạo notification cho {} sau khi {} bài đăng #{}",
                     event.authorUsername(), event.approved() ? "duyệt" : "từ chối", event.postId());

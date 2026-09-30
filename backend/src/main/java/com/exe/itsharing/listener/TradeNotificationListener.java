@@ -53,7 +53,7 @@ public class TradeNotificationListener {
         String content = buildMessage(event.action(), title);
         // relatedId = tradePostId để frontend điều hướng tới trang chi tiết bài đăng
         // (AFTER_COMMIT → dùng giao dịch độc lập để thông báo được commit thật)
-        notificationService.createInNewTransaction(target, content, NotificationUrl.TRADE_POST.getPath(), String.valueOf(event.tradePostId()));
+        notificationService.createInNewTransaction(target, content, NotificationUrl.TRADE_POST, String.valueOf(event.tradePostId()));
         log.info("Đã tạo notification cho {} (action={}, postId={})", target, event.action(), event.tradePostId());
     }
 

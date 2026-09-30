@@ -2,6 +2,8 @@ package com.exe.itsharing.service.user;
 
 import java.security.Principal;
 import java.util.List;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ConcurrentMap;
 
 import org.springframework.stereotype.Service;
 
@@ -103,15 +105,9 @@ public class RolePermissionService implements DtoMapping<RolePermission, RolePer
                     .build()
                 );
             }
-            for (Permission permission : memberPermissions) {
-                rolePermissionRepository.save(
-                    RolePermission.builder()
-                    .role(memberRole)
-                    .permission(permission)
-                    .build()
-                );
-            }
         }
+        // Seed xong ⇒ bỏ cache (nếu có) để lần đọc sau lấy dữ liệu mới
+        clearCache();
     }
 
     public List<String> getRoles() {
@@ -134,26 +130,51 @@ public class RolePermissionService implements DtoMapping<RolePermission, RolePer
         return rolePermissionRepository.findByRole(role);
     }
 
+    /**
+     * Cache quyền theo vai trò: bảng role_permission gần như không đổi nhưng được đọc ở MỌI request
+     * (JwtAuthenticationFilter → UserService.loadUserByUsername) nên đọc DB mỗi lần là lãng phí,
+     * đặc biệt khi DB đặt xa. Cache được xoá ngay khi phân quyền thay đổi (add/remove/init).
+     */
+    private final ConcurrentMap<Role, List<Permission>> permissionCache = new ConcurrentHashMap<>();
+
+    /** Danh sách quyền của một vai trò (đọc từ cache, nạp lần đầu từ DB). */
+    public List<Permission> permissionsOf(Role role) {
+        if (role == null) {
+            return List.of();
+        }
+        return permissionCache.computeIfAbsent(role, r -> rolePermissionRepository.findByRole(r).stream()
+                .map(RolePermission::getPermission)
+                .distinct()
+                .toList());
+    }
+
+    /** Xoá cache quyền — gọi sau mỗi thay đổi bảng role_permission. */
+    public void clearCache() {
+        permissionCache.clear();
+    }
+
     public RolePermission add(Role role, Permission permission) {
         RolePermission rolePermission = RolePermission.builder()
                 .role(role)
                 .permission(permission)
                 .build();
         try {
-            return rolePermissionRepository.save(rolePermission);
+            RolePermission saved = rolePermissionRepository.save(rolePermission);
+            clearCache();
+            return saved;
         } catch (Exception e) {
             throw new RuntimeException("Lỗi khi thêm quyền cho vai trò: " + e.getMessage(), e);
         }
     }
 
     public void remove(Role role, Permission permission) {
-        RolePermission rolePermission = rolePermissionRepository.findByRoleAndPermission(role, permission);
-        if (rolePermission != null) {
-            try {
-                rolePermissionRepository.delete(rolePermission);
-            } catch (Exception e) {
-                throw new RuntimeException("Lỗi khi gỡ quyền khỏi vai trò: " + e.getMessage(), e);
-            }
+        try {
+            // Xoá theo (role, permission): dùng truy vấn DELETE để dọn được cả các dòng trùng
+            // (dữ liệu cũ do seed lặp) — findByRoleAndPermission sẽ ném lỗi nếu có > 1 dòng.
+            rolePermissionRepository.deleteByRoleAndPermission(role, permission);
+            clearCache();
+        } catch (Exception e) {
+            throw new RuntimeException("Lỗi khi gỡ quyền khỏi vai trò: " + e.getMessage(), e);
         }
     }
 

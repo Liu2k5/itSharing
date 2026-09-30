@@ -39,7 +39,7 @@ public class ForumNotificationListener {
             notificationService.createInNewTransaction(
                     event.targetUsername(),
                     content,
-                    NotificationUrl.FORUM.getPath(),
+                    NotificationUrl.FORUM,
                     String.valueOf(event.postId()));
             log.info("Đã tạo notification cho {} sau bình luận #{} (postId={})",
                     event.targetUsername(), event.commentId(), event.postId());

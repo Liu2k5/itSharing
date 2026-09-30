@@ -42,7 +42,7 @@ public class SanctionNotificationListener {
             notificationService.createInNewTransaction(
                     event.targetUsername(),
                     content,
-                    NotificationUrl.HOME.getPath(),
+                    NotificationUrl.HOME,
                     null);
             log.info("Đã tạo notification cho {} sau khi {} xử phạt #{} ({})",
                     event.targetUsername(), event.revoked() ? "gỡ bỏ" : "áp dụng",

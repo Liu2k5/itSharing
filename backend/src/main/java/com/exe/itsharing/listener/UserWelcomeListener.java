@@ -37,13 +37,12 @@ public class UserWelcomeListener {
         }
         String fullname = safeUtils.orGet(event.fullname(), "").trim();
         String content = "🎉 Chào mừng " + (fullname.isBlank() ? event.username() : fullname)
-                + " đến với ITSharing! Hãy xác thực email để kích hoạt tài khoản, "
-                + "sau đó bạn có thể đăng bài, tham gia diễn đàn và nâng cấp gói thành viên.";
+                + " đến với ITSharing! Hãy khám phá và chia sẻ kiến thức cùng cộng đồng nhé!";
         try {
             notificationService.createInNewTransaction(
                     event.username(),
                     content,
-                    NotificationUrl.HOME.getPath(),
+                    NotificationUrl.HOME,
                     null);
             log.info("Đã tạo thông báo chào mừng cho tài khoản mới {}", event.username());
         } catch (Exception ex) {

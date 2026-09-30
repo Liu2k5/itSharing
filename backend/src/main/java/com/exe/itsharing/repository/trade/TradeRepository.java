@@ -1,5 +1,6 @@
 package com.exe.itsharing.repository.trade;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 
@@ -19,6 +20,32 @@ public interface TradeRepository extends JpaRepository<Trade, Long> {
     // List<Trade> findByTradePost_IdAndToUser_Username(Long tradePostId, String name);
 
     List<Trade> findByTradePost_Id(Long tradePostId);
+
+    /**
+     * Đếm số giao dịch "hợp lệ" của một bài đăng bằng MỘT câu COUNT.
+     * Trước đây phải load cả TradePost rồi load toàn bộ Trade của bài đăng và filter trong Java
+     * (2 truy vấn + load entity thừa cho mỗi bài đăng ⇒ N+1 nặng khi DB ở xa).
+     * Lưu ý: businessStep lưu dạng STRING nên không so sánh `>` trong JPQL được — truyền sẵn danh sách bước hợp lệ.
+     */
+    @Query("""
+            SELECT COUNT(t) FROM Trade t
+            WHERE t.tradePost.id = :postId
+                AND t.businessStep IN :steps
+            """)
+    long countValidTrades(@Param("postId") Long postId, @Param("steps") Collection<TradeBusinessStep> steps);
+
+    /**
+     * Đếm giao dịch hợp lệ cho MỘT TRANG bài đăng bằng MỘT câu GROUP BY duy nhất.
+     * Trả về các cặp [tradePostId, số giao dịch] — dùng để map applicationCount mà không N+1.
+     */
+    @Query("""
+            SELECT t.tradePost.id, COUNT(t) FROM Trade t
+            WHERE t.tradePost.id IN :postIds
+                AND t.businessStep IN :steps
+            GROUP BY t.tradePost.id
+            """)
+    List<Object[]> countValidTradesByPostIds(@Param("postIds") Collection<Long> postIds,
+            @Param("steps") Collection<TradeBusinessStep> steps);
 
     Integer countByTradePost_Id(Long tradePostId);
 

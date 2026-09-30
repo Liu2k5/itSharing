@@ -35,7 +35,7 @@ public class ReportHandledListener {
             notificationService.createInNewTransaction(
                     event.reporterUsername(),
                     content,
-                    NotificationUrl.HOME.getPath(),
+                    NotificationUrl.HOME,
                     null);
             log.info("Đã tạo notification cho {} sau khi xử lý báo cáo #{} (resolved={})",
                     event.reporterUsername(), event.reportId(), event.resolved());

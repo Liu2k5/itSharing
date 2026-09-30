@@ -50,7 +50,7 @@ public class ProjectTaskNotificationListener {
             notificationService.createInNewTransaction(
                     event.assigneeUsername(),
                     content,
-                    NotificationUrl.PROJECT_TRACKING.getPath(),
+                    NotificationUrl.PROJECT_TRACKING,
                     safeUtils.safe(() -> String.valueOf(event.projectId()), null));
             log.info("Đã tạo notification giao việc cho {} (task #{})", event.assigneeUsername(), event.taskId());
         } catch (Exception ex) {
@@ -81,7 +81,7 @@ public class ProjectTaskNotificationListener {
                 notificationService.createInNewTransaction(
                         owner,
                         content,
-                        NotificationUrl.PROJECT_TRACKING.getPath(),
+                        NotificationUrl.PROJECT_TRACKING,
                         safeUtils.safe(() -> String.valueOf(event.projectId()), null));
                 log.info("Đã tạo notification đổi trạng thái task #{} cho {}", event.taskId(), owner);
             } catch (Exception ex) {
@@ -128,7 +128,7 @@ public class ProjectTaskNotificationListener {
                 notificationService.createInNewTransaction(
                         username,
                         content,
-                        NotificationUrl.PROJECT_TRACKING.getPath(),
+                        NotificationUrl.PROJECT_TRACKING,
                         String.valueOf(event.projectId()));
                 log.info("Đã tạo thông báo công việc dự án #{} {} cho {}",
                         event.taskId(), event.overdue() ? "quá hạn" : "sắp đến hạn", username);

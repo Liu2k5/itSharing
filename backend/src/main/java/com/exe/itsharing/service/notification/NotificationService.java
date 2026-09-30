@@ -194,11 +194,13 @@ public class NotificationService implements DtoMapping<Notification, Notificatio
      * thúc đó → Hibernate flush INSERT nhưng không có commit thật, và HikariCP rollback connection
      * khi trả về pool ⇒ thông báo bị mất (id bị tiêu thụ nhưng không có dòng nào trong DB).
      * REQUIRES_NEW tạm treo tài nguyên cũ và mở giao dịch mới ⇒ bản ghi được commit thật.
+     *
+     * @param url giá trị enum {@link NotificationUrl} (KHÔNG dùng chuỗi thô) — đường dẫn trang đích.
      */
     @org.springframework.transaction.annotation.Transactional(
             propagation = org.springframework.transaction.annotation.Propagation.REQUIRES_NEW)
-    public Notification createInNewTransaction(String username, String content, String url, String relatedId) {
-        return create(username, content, url, relatedId);
+    public Notification createInNewTransaction(String username, String content, NotificationUrl url, String relatedId) {
+        return create(username, content, url == null ? null : url.getPath(), relatedId);
     }
 
     private void checkUser(Principal principal) {
