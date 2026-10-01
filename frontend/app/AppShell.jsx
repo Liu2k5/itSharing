@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter, usePathname } from "next/navigation";
 import { authApi, notificationsApi } from '../src/api';
 import { avatarSrc, handleAvatarError } from '../src/imageUrls';
+import { notifHref } from '../src/notifHref';
 import Sidebar from './Sidebar';
 
 /* ─── Context ─────────────────────────────────────────── */
@@ -26,20 +27,6 @@ function HeaderActions({ currentUser, setCurrentUser, loadingUser, setLoadingUse
   }, [currentUser, loadingUser]);
 
   const unreadCount = notifications.filter(n => !n.isRead).length;
-
-  // Tính đường dẫn mở từ url enum + relatedId của thông báo
-  const notifHref = (notif) => {
-    const url = notif.url || '';
-    if (notif.relatedId) {
-      if (url.includes('/forum')) return `/forum/${notif.relatedId}`;
-      if (url.includes('/project-tracking')) return `/project-tracking?projectId=${notif.relatedId}`;
-      if (url.includes('/project-task')) return `/project-task/${notif.relatedId}`;
-      if (url.includes('/conversation')) return `/conversation?id=${notif.relatedId}`;
-      if (url.includes('/trade-post')) return `/trade-post/detail?id=${notif.relatedId}`;
-      return `/trade-post/detail?id=${notif.relatedId}`; // mặc định như cũ
-    }
-    return url || '/';
-  };
 
   const handleMarkNotificationRead = (id) => {
     if (!currentUser || loadingUser) return;

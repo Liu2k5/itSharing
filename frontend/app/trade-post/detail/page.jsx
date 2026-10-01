@@ -280,6 +280,10 @@ function ParticipantCard({ participant, tradePostId, tradePostUsername, postInfo
   const evidences = Array.isArray(participant.evidence)
     ? participant.evidence
     : (participant.evidence ? [participant.evidence] : []);
+  // Công việc: cũng chuẩn hoá thành mảng (backend trả List, nhưng vẫn chịu được object đơn)
+  const tasks = Array.isArray(participant.tasks)
+    ? participant.tasks
+    : (participant.tasks ? [participant.tasks] : []);
   const [showSendTask, setShowSendTask] = useState(false);
   const [availableActions, setAvailableActions] = useState([]);
 
@@ -416,10 +420,10 @@ function ParticipantCard({ participant, tradePostId, tradePostUsername, postInfo
       )}
 
       {/* Tasks */}
-      {participant.tasks && participant.tasks.length > 0 && (
+      {tasks.length > 0 && (
         <div style={{ marginBottom: '12px' }}>
           <div style={{ fontWeight: 600, marginBottom: '8px', fontSize: '0.9rem' }}>📤 Công việc</div>
-          {participant.tasks.map((task, idx) => (
+          {tasks.map((task, idx) => (
             <div key={task.id || idx} style={{ padding: '10px 12px', background: 'rgba(255,255,255,0.02)', borderRadius: '6px', border: '1px solid var(--border-subtle)', marginBottom: '6px' }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px' }}>
                 <div style={{ fontSize: '0.85rem', color: 'var(--text-secondary)' }}>
@@ -522,7 +526,7 @@ function ParticipantCard({ participant, tradePostId, tradePostUsername, postInfo
         onActionDone={onRefresh}
         tradeId={participant.tradeId}
         application={participant.application}
-        tasks={participant.tasks}
+        tasks={tasks}
         evidence={evidences}
       />
 

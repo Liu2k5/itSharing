@@ -533,6 +533,12 @@ public class TradePostService implements DtoMapping<TradePost, TradePostDto> {
                     tradePostDto.getTitle(),
                     tradePostDto.getPrice(),
                     tradePostDto.getApplicationLimit());
+            // Kèm TRẠNG THÁI KIỂM DUYỆT để chủ bài biết bài của mình đang ở đâu:
+            // - Gói Free: approved=false ⇒ đang chờ Moderator duyệt.
+            // - Gói Bạc/Vàng & nhân viên: duyệt tự động ⇒ đã hiển thị công khai.
+            content += Boolean.TRUE.equals(saved.getApproved())
+                    ? " Bài đăng đã được hiển thị công khai."
+                    : " Bài đăng đang chờ Moderator duyệt.";
             try {
                 notificationService.create(
                         principal.getName(), content,
@@ -923,12 +929,13 @@ public class TradePostService implements DtoMapping<TradePost, TradePostDto> {
                 .reviewTargetFullname(reviewTarget != null ? reviewTarget.getFullname() : null)
                 .application(appDto)
                 .tasks(
-                    task != null ? TaskDto.builder()
+                    task != null ? List.of(TaskDto.builder()
                         .id(task.getId())
                         .tradeId(trade.getId())
                         .description(task.getDescription())
                         .deadline(task.getDeadline())
                         .approved(task.getApproved())
+                        .rejectedReason(task.getRejectedReason())
                         .createdAt(task.getCreatedAt())
                         .resource(task.getResource() != null ? ResourceDto.builder()
                             .id(task.getResource().getId())
@@ -939,7 +946,7 @@ public class TradePostService implements DtoMapping<TradePost, TradePostDto> {
                             .size(task.getResource().getSize())
                             .createdAt(task.getResource().getCreatedAt())
                             .build() : null)
-                        .build() : null
+                        .build()) : List.of()
                 )
                 .evidence(evidence != null ? List.of(EvidenceDto.builder()
                     .id(evidence.getId())

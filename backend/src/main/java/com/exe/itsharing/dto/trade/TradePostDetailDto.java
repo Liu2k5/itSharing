@@ -35,7 +35,8 @@ public class TradePostDetailDto {
         private Long tradeId;
         private TradeBusinessStep businessStep;
         private ApplicationDto application;
-        private TaskDto tasks;
+        /** Danh sách công việc của giao dịch này (mỗi giao dịch có tối đa 1 công việc hiện hành). */
+        private List<TaskDto> tasks;
         /** Danh sách bằng chứng của giao dịch này (mỗi giao dịch có tối đa 1 bằng chứng hiện hành). */
         private List<EvidenceDto> evidence;
 

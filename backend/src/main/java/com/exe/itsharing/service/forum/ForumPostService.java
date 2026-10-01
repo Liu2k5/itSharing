@@ -19,6 +19,7 @@ import com.exe.itsharing.entity.user.User;
 import com.exe.itsharing.enums.StorageBucket;
 import com.exe.itsharing.enums.entity.ReportContentType;
 import com.exe.itsharing.event.forum.ForumCommentAddedEvent;
+import com.exe.itsharing.event.forum.ForumPostCreatedEvent;
 import com.exe.itsharing.interfaces.DtoMapping;
 import com.exe.itsharing.repository.forum.CommentRepository;
 import com.exe.itsharing.repository.forum.ForumPostRepository;
@@ -169,8 +170,14 @@ public class ForumPostService implements DtoMapping<ForumPost, ForumPostDto> {
             ForumPost post = toEntity(dto);
             post.setId(null);
             // Gói Bạc/Vàng (và nhân viên): không cần chờ duyệt; gói Free: chờ Moderator duyệt
-            post.setApproved(membershipService.canAutoApprove(principal.getName()) ? Boolean.TRUE : null);
+            boolean autoApproved = membershipService.canAutoApprove(principal.getName());
+            post.setApproved(autoApproved ? Boolean.TRUE : null);
             forumPostRepository.save(post);
+            // Thông báo xác nhận cho CHÍNH tác giả (chủ bài đăng) kèm TRẠNG THÁI KIỂM DUYỆT.
+            // Publish trong giao dịch nghiệp vụ → listener chạy ở AFTER_COMMIT
+            // (xem ForumNotificationListener.onPostCreated).
+            applicationEventPublisher.publishEvent(new ForumPostCreatedEvent(
+                    post.getId(), principal.getName(), post.getTitle(), autoApproved));
             return toDto(post);
             
         } catch (Exception e) {

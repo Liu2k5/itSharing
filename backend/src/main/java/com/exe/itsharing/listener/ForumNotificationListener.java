@@ -6,6 +6,7 @@ import org.springframework.transaction.event.TransactionalEventListener;
 
 import com.exe.itsharing.enums.NotificationUrl;
 import com.exe.itsharing.event.forum.ForumCommentAddedEvent;
+import com.exe.itsharing.event.forum.ForumPostCreatedEvent;
 import com.exe.itsharing.service.notification.NotificationService;
 import com.exe.itsharing.util.SafeUtils;
 
@@ -46,6 +47,36 @@ public class ForumNotificationListener {
         } catch (Exception ex) {
             // Không để lỗi thông báo ảnh hưởng tới luồng bình luận
             log.warn("Không tạo được notification cho {}: {}", event.targetUsername(), ex.getMessage());
+        }
+    }
+
+    /**
+     * Thông báo xác nhận cho CHÍNH TÁC GIẢ (chủ bài đăng) ngay sau khi đăng bài diễn đàn thành công,
+     * kèm trạng thái kiểm duyệt: đang chờ Moderator duyệt (gói Free) hay đã hiển thị công khai
+     * (gói Bạc/Vàng, nhân viên).
+     */
+    @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
+    public void onPostCreated(ForumPostCreatedEvent event) {
+        if (event == null || event.postId() == null || event.authorUsername() == null) {
+            return;
+        }
+        String title = safeUtils.orGet(event.postTitle(), "").trim();
+        String name = title.isEmpty() ? "bài viết mới" : "\"" + title + "\"";
+        String content = event.approved()
+                ? "Bài viết " + name + " của bạn đã được đăng và hiển thị công khai."
+                : "Bài viết " + name + " của bạn đã được gửi thành công và đang chờ Moderator duyệt.";
+        try {
+            // Listener chạy ở AFTER_COMMIT → dùng giao dịch độc lập
+            notificationService.createInNewTransaction(
+                    event.authorUsername(),
+                    content,
+                    NotificationUrl.FORUM,
+                    String.valueOf(event.postId()));
+            log.info("Đã tạo notification xác nhận đăng bài cho {} (forumPostId={})",
+                    event.authorUsername(), event.postId());
+        } catch (Exception ex) {
+            // Không để lỗi thông báo ảnh hưởng tới luồng đăng bài
+            log.warn("Không tạo được notification cho {}: {}", event.authorUsername(), ex.getMessage());
         }
     }
 }

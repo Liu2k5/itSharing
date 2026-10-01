@@ -4,6 +4,7 @@ import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { adminNotificationsApi, notificationsApi } from '../../src/api';
+import { notifHref } from '../../src/notifHref';
 
 const sectionHeading = {
   fontSize: '1.4rem',
@@ -39,20 +40,6 @@ export default function DashboardNotifications() {
       .then(res => setAdminNotes(res.data || []))
       .catch(() => setAdminNotes([]));
   }, []);
-
-  // Tính đường dẫn mở từ url enum + relatedId (giống chuông thông báo trong AppShell)
-  const notifHref = (notif) => {
-    const url = notif.url || '';
-    if (notif.relatedId) {
-      if (url.includes('/forum')) return `/forum/${notif.relatedId}`;
-      if (url.includes('/project-tracking')) return `/project-tracking?projectId=${notif.relatedId}`;
-      if (url.includes('/project-task')) return `/project-task/${notif.relatedId}`;
-      if (url.includes('/conversation')) return `/conversation?id=${notif.relatedId}`;
-      if (url.includes('/trade-post')) return `/trade-post/detail?id=${notif.relatedId}`;
-      return `/trade-post/detail?id=${notif.relatedId}`;
-    }
-    return url || '/';
-  };
 
   const openPersonal = (n) => {
     if (!n.isRead) {
