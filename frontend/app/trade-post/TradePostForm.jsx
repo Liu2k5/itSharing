@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { resourcesApi, tradePostsApi } from '../../src/api';
 import TradePostFormOptions from './TradePostFormOptions';
 
@@ -176,9 +176,27 @@ export default function TradePostForm({
   const [projectId, setProjectId] = useState(null);
   const [projectTaskId, setProjectTaskId] = useState(initial?.projectTaskId || null);
   // ẢNH MINH HỌA (thay cho tệp đính kèm cũ của RESOURCE OFFER) — áp dụng cho MỌI loại bài,
-  // không bắt buộc. Upload ngay khi submit rồi gửi kèm imageId.
+  // không bắt buộc. Có 2 cách chọn: tải ảnh mới (imageFile) HOẶC chọn lại ảnh đã tải lên
+  // trước đó (pickedImageId). Một tệp có thể dùng cho nhiều bài đăng vì tệp nằm trong
+  // kho Resource dùng chung, không bị sao chép.
   const [imageFile, setImageFile] = useState(null);
+  const [pickedImageId, setPickedImageId] = useState(null);
+  const [existingImages, setExistingImages] = useState([]);
   const [saving, setSaving] = useState(false);
+
+  // Tải danh sách ảnh người dùng đã upload (mọi bucket) để đính kèm lại.
+  useEffect(() => {
+    if (!currentUser) return;
+    let alive = true;
+    resourcesApi.getMine()
+      .then((res) => {
+        if (!alive) return;
+        const list = Array.isArray(res.data) ? res.data : [];
+        setExistingImages(list.filter((r) => (r.mimeType || '').startsWith('image/')));
+      })
+      .catch(() => { /* không có ảnh cũ cũng không phải lỗi */ });
+    return () => { alive = false; };
+  }, [currentUser]);
 
   if (!cfg) {
     return <p style={{ color: '#ef4444' }}>Không hỗ trợ form cho {tradeType}/{postType}</p>;
@@ -211,6 +229,8 @@ export default function TradePostForm({
         if (imageFile) {
           const up = await resourcesApi.upload(imageFile, 'TRADE_POST');
           payload.imageId = up.data.id;
+        } else if (pickedImageId) {
+          payload.imageId = pickedImageId;
         }
         await tradePostsApi.update(initial.id, payload);
         window.__appPopup('Đã lưu. Bài đăng đang chờ Moderator duyệt lại.', 'success');
@@ -230,8 +250,9 @@ export default function TradePostForm({
     }
     setSaving(true);
     try {
-      // Ảnh minh họa (tùy chọn): upload lên kho itsharing-tradepost trước, gửi kèm imageId khi tạo bài
-      let imageId;
+      // Ảnh minh họa (tùy chọn): dùng lại ảnh đã có (imageId gửi thẳng) hoặc upload ảnh mới
+      // lên kho itsharing-tradepost trước rồi gửi kèm imageId khi tạo bài.
+      let imageId = pickedImageId || undefined;
       if (imageFile) {
         const uploadRes = await resourcesApi.upload(imageFile, 'TRADE_POST');
         imageId = uploadRes.data.id;
@@ -316,19 +337,38 @@ export default function TradePostForm({
           <input
             type="file"
             accept="image/*"
-            onChange={(e) => setImageFile(e.target.files?.[0] || null)}
+            onChange={(e) => { setImageFile(e.target.files?.[0] || null); setPickedImageId(null); }}
             style={{ ...inputStyle, padding: '8px' }}
           />
           {imageFile && (
-            <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)', marginTop: '6px' }}>🖼️ {imageFile.name}</div>
+            <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)', marginTop: '6px' }}>🖼️ Ảnh mới: {imageFile.name}</div>
           )}
-          {isEdit && initial?.imageId && !imageFile && (
+
+          {existingImages.length > 0 && (
+            <div style={{ marginTop: '12px', maxWidth: '420px' }}>
+              <label style={labelStyle}>Hoặc chọn ảnh đã tải lên trước đó</label>
+              <select
+                value={pickedImageId || ''}
+                onChange={(e) => { setPickedImageId(e.target.value ? Number(e.target.value) : null); setImageFile(null); }}
+                style={inputStyle}
+              >
+                <option value="">— Không dùng ảnh có sẵn —</option>
+                {existingImages.map((img) => (
+                  <option key={img.id} value={img.id}>
+                    #{img.id} · {img.name || '(chưa đặt tên)'}{img.size ? ` · ${Math.max(1, Math.round(img.size / 1024))} KB` : ''}
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
+
+          {isEdit && initial?.imageId && !imageFile && !pickedImageId && (
             <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)', marginTop: '6px' }}>
               🖼️ Bài đăng đang có ảnh minh họa (chọn ảnh mới để thay).
             </div>
           )}
           <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)', marginTop: '6px' }}>
-            Ảnh sẽ hiển thị ngay trên bài đăng để người xem dễ hình dung.
+            Ảnh sẽ hiển thị ngay trên bài đăng để người xem dễ hình dung. Một ảnh có thể dùng cho nhiều bài đăng — xoá ảnh trong “Nội dung của tôi” sẽ gỡ ảnh khỏi mọi bài đang dùng nó.
           </div>
         </div>
       </Panel>

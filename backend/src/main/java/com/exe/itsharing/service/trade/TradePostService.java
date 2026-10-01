@@ -84,7 +84,6 @@ public class TradePostService implements DtoMapping<TradePost, TradePostDto> {
     private final SafeUtils safeUtils;
     private final SanctionService sanctionService;
     private final ApplicationEventPublisher applicationEventPublisher;
-    private final com.exe.itsharing.service.payment.PaymentService paymentService;
     private final NotificationService notificationService;
     private final BillService billService;
     private final com.exe.itsharing.service.message.ConversationService conversationService;
@@ -119,7 +118,6 @@ public class TradePostService implements DtoMapping<TradePost, TradePostDto> {
 
         List<Skill> skills = entity.getSkill();
 
-        ResourceDto resourceDto = resourceService.toDto(entity.getResource());
         return TradePostDto.builder()
                 .id(entity.getId())
                 .postType(safeUtils.safe(() -> entity.getPostType()))
@@ -135,7 +133,6 @@ public class TradePostService implements DtoMapping<TradePost, TradePostDto> {
                 .deadline(entity.getDeadline())
                 .applicationLimit(entity.getApplicationLimit())
                 .price(entity.getPrice())
-                .resource(resourceDto)
                 .conversationId(safeUtils.safe(() -> entity.getConversation().getId()))
                 .approved(entity.getApproved())
                 .closed(entity.getClosed())
@@ -218,13 +215,8 @@ public class TradePostService implements DtoMapping<TradePost, TradePostDto> {
         ProjectTask projectTask = dto.getProjectTaskId() != null 
             ? projectTaskService.findById(dto.getProjectTaskId()) 
             : null;
-        Resource resource = dto.getResource() == null 
-                                ? null 
-                                : resourceService.toEntity(dto.getResource());
-        // Ảnh minh họa: FE upload trước rồi gửi imageId (xem TradePostForm)
-        Resource image = dto.getImageId() == null
-                                ? null
-                                : resourceService.findById(dto.getImageId());
+        // Ảnh minh họa: FE gửi imageId của tệp đã tải lên (có thể là tệp dùng lại từ trước)
+        Resource image = resolveImage(dto.getImageId());
 
         return TradePost.builder()
                 .postType(postType)
@@ -240,7 +232,6 @@ public class TradePostService implements DtoMapping<TradePost, TradePostDto> {
                 .deadline(dto.getDeadline())
                 .applicationLimit(dto.getApplicationLimit())
                 .price(dto.getPrice())
-                .resource(resource)
                 .image(image)
                 .approved(dto.getApproved())
                 .closed(dto.getClosed())
@@ -333,7 +324,6 @@ public class TradePostService implements DtoMapping<TradePost, TradePostDto> {
                     .approved(true)
                     .closed(true)
                     .projectTask(projectTask2)
-                    .resource(null)
                     .build();
 
             // ===== 3. SUPPORT =====
@@ -645,9 +635,9 @@ public class TradePostService implements DtoMapping<TradePost, TradePostDto> {
                     .toList();
             existing.setSkill(new java.util.ArrayList<>(updatedSkills));
         }
-        // Ảnh minh họa mới (FE upload rồi gửi imageId); không gửi ⇒ giữ ảnh cũ
+        // Ảnh minh họa mới (tệp đã tải lên trước đó hoặc vừa upload); không gửi ⇒ giữ ảnh cũ
         if (tradePostDto.getImageId() != null) {
-            existing.setImage(resourceService.findById(tradePostDto.getImageId()));
+            existing.setImage(resolveImage(tradePostDto.getImageId()));
         }
 
         // Cập nhật nội dung → quay lại trạng thái chờ duyệt
@@ -817,6 +807,25 @@ public class TradePostService implements DtoMapping<TradePost, TradePostDto> {
         return tradePostRepository.findById(tradePostId)
                 .map(TradePost::getImage)
                 .orElse(null);
+    }
+
+    /**
+     * Kiểm tra và trả về tài nguyên dùng làm ẢNH MINH HỌA của bài đăng.
+     *
+     * Tệp có thể là tệp người dùng vừa tải lên HOẶC tệp đã tải lên trước đó (một tệp có thể được
+     * đính kèm vào nhiều bài đăng) — chỉ cần tài nguyên tồn tại và là hình ảnh.
+     */
+    private Resource resolveImage(Long imageId) {
+        if (imageId == null) {
+            return null;
+        }
+        Resource image = validationUtils.checkNotNull(
+                resourceService.findById(imageId), "Không tìm thấy tệp #" + imageId);
+        String mime = image.getMimeType();
+        if (mime == null || !mime.startsWith("image/")) {
+            throw new IllegalArgumentException("Ảnh minh họa phải là tệp hình ảnh.");
+        }
+        return image;
     }
 
     @Transactional
@@ -994,44 +1003,6 @@ public class TradePostService implements DtoMapping<TradePost, TradePostDto> {
         } catch (Exception e) {
             throw new RuntimeException("Lỗi khi gỡ liên kết cuộc trò chuyện của bài đăng #" + tradePostId + ": " + e.getMessage(), e);
         }
-    }
-
-    @Transactional
-    public Resource downloadAttachment(Long tradePostId, Principal principal) {
-        validationUtils.checkPrincipal(principal);
-        TradePost tradePost = validationUtils.checkExists(
-                tradePostId, tradePostRepository, "Không tìm thấy bài đăng: " + tradePostId);
-        if (tradePost.getPostType() != TradePostType.OFFER || tradePost.getType() != TradeType.RESOURCE) {
-            throw new IllegalStateException("Bài đăng #" + tradePostId + " không phải là tài nguyên được cung cấp nên không thể tải tệp.");
-        }
-        validationUtils.checkNotNull(tradePost.getResource(), "Bài đăng #" + tradePostId + " không có tệp đính kèm để tải.");
-
-        String postUser = tradePost.getUser().getUsername();
-        String principalUsername = principal.getName();
-
-        boolean isOwnerOrAdmin = postUser.equals(principalUsername)
-                || validationUtils.isAdminOrModerator(principalUsername);
-        if (isOwnerOrAdmin) {
-            // Chủ bài đăng / admin / moderator được tải trực tiếp (xem lại file của chính mình).
-            return tradePost.getResource();
-        }
-
-        // Kể từ phiên bản "file = bằng chứng": giao dịch RESOURCE OFFER không còn được
-        // auto-complete khi bấm tải xuống nữa. Thay vào đó bên mua phải vào luồng
-        // ứng tuyển → duyệt → nộp bằng chứng → thanh toán → hoàn tất (COMPLETION + PAID)
-        // rồi mới được nhận file. Bên mua chỉ được tải tệp gốc nếu giao dịch đã COMPLETION
-        // (và đã PAID) — file giao thực tế thường được bên bán gửi qua bằng chứng.
-        Trade trade = tradeRepository.findByTradePost_IdAndFromUser_UsernameAndToUser_Username(
-                        tradePostId, principalUsername, postUser)
-                .orElse(null);
-        if (trade == null || trade.getBusinessStep() != TradeBusinessStep.COMPLETION
-                || !paymentService.isPaid(trade.getId())) {
-            throw new IllegalStateException(
-                    "Tài nguyên này được giao dịch qua luồng: bên mua gửi đơn ứng tuyển → chủ bài duyệt → "
-                    + "bên bán nộp tệp (bằng chứng) → bên mua thanh toán & xác nhận. Chỉ sau khi giao dịch "
-                    + "hoàn tất (COMPLETION + đã xác nhận nhận tiền) bạn mới tải được tệp của bài đăng này.");
-        }
-        return tradePost.getResource();
     }
 
     @Transactional

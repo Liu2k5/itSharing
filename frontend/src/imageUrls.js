@@ -15,10 +15,6 @@ export const avatarUrl = (username) =>
 export const bannerUrl = (username) =>
   username ? `/api/user/banner/${username}` : null;
 
-/** URL tải tệp Resource theo id (dùng cho các tệp đã có ResourceDto) */
-export const resourceDownloadUrl = (resource) =>
-  resource?.id ? `/api/resource/${resource.id}/download` : null;
-
 /** Ảnh đại diện mặc định (app/avatar.png) — dùng khi chưa có ảnh hoặc ảnh bị lỗi */
 export const DEFAULT_AVATAR = defaultAvatar?.src || defaultAvatar || null;
 

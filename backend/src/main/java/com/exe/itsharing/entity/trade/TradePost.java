@@ -22,7 +22,6 @@ import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToMany;
 import jakarta.persistence.ManyToOne;
-import jakarta.persistence.OneToOne;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 import lombok.experimental.SuperBuilder;
@@ -71,16 +70,13 @@ public class TradePost implements Serializable {
 
     private Long price;
 
-    @OneToOne
-    @JoinColumn(name = "resource_id")
-    private Resource resource;
-
     /**
      * Ảnh minh họa của bài đăng (mọi loại bài đều có thể đính kèm, KHÔNG bắt buộc).
-     * Khác `resource` (tệp đính kèm cũ của RESOURCE OFFER) — ảnh chỉ để hiển thị,
-     * phục vụ công khai qua {@code GET /api/trade-post/{id}/image}.
+     * Dùng MANY-TO-ONE (không phải OneToOne) để **một tệp ảnh có thể được đính kèm
+     * cho nhiều bài đăng** mà không bị nhân bản tệp trên kho lưu trữ.
+     * Ảnh chỉ để hiển thị, phục vụ công khai qua {@code GET /api/trade-post/{id}/image}.
      */
-    @OneToOne
+    @ManyToOne
     @JoinColumn(name = "image_resource_id")
     private Resource image;
 

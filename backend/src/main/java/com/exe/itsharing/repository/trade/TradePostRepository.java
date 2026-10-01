@@ -15,8 +15,8 @@ import com.exe.itsharing.enums.entity.TradeType;
 
 public interface TradePostRepository extends JpaRepository<TradePost, Long> {
 
-    /** Bài đăng trao đổi đang tham chiếu tới tài nguyên (để xử lí tham chiếu null khi xóa resource). */
-    List<TradePost> findByResource_Id(Long resourceId);
+    /** Bài đăng đang dùng tài nguyên này làm ẢNH MINH HỌA (để gỡ tham chiếu khi xóa tệp). */
+    List<TradePost> findByImage_Id(Long resourceId);
 
     List<TradePost> findByType(String typeCode);
 
@@ -32,12 +32,12 @@ public interface TradePostRepository extends JpaRepository<TradePost, Long> {
     Page<TradePost> findByPostTypeAndTypeAndApprovedTrue(TradePostType postTypeCode, TradeType typeCode, Pageable pageable);
 
     /**
-     * Như trên nhưng NẠP SẴN các quan hệ to-one (user/resource/projectTask/project/conversation)
+     * Như trên nhưng NẠP SẴN các quan hệ to-one (user/image/projectTask/project/conversation)
      * để tránh N+1 khi map DTO.
      * KHÔNG đưa `skill` (collection) vào EntityGraph vì sẽ khiến Hibernate phân trang trong bộ nhớ;
      * collection này được gộp bằng {@code hibernate.default_batch_fetch_size}.
      */
-    @EntityGraph(attributePaths = { "user", "resource", "image", "projectTask", "projectTask.project", "conversation" })
+    @EntityGraph(attributePaths = { "user", "image", "projectTask", "projectTask.project", "conversation" })
     @Query(value = """
             SELECT post
             FROM TradePost post

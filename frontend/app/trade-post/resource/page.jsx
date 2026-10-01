@@ -45,35 +45,6 @@ function ResourceView({ currentUser, addNotification, loadingUser }) {
   const handleFetchRequests = resourceRequestsState.refresh;
   const handleFetchOffers = resourceOffersState.refresh;
 
-  const formatFileSize = (bytes) => {
-    if (bytes === null || bytes === undefined) return '';
-    if (bytes < 1024) return bytes + ' B';
-    if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' KB';
-    return (bytes / (1024 * 1024)).toFixed(2) + ' MB';
-  };
-
-  // Tác giả tải TRỰC TIẾP tệp mình đã đăng (miễn phí) để xem lại.
-  // Người mua KHÔNG dùng đường này — tệp được nhận qua luồng giao dịch (TradePostActions).
-  const handleDownloadResource = async (res) => {
-    if (!window.confirm(`Bạn là tác giả. Tải xuống tài nguyên "${res.title}" miễn phí?`)) return;
-
-    try {
-      const response = await tradePostsApi.download(res.id);
-      const blob = response.data;
-      const url = URL.createObjectURL(blob);
-      const fileName = res.resource?.name || `resource_${res.id}`;
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = fileName;
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      URL.revokeObjectURL(url);
-    } catch (err) {
-      window.__appPopup('Lỗi khi tải tệp: ' + (err.response?.data?.message || err.message));
-    }
-  };
-
   const handleApplyRequest = (req) => {
     const fileSubmit = window.confirm(`Bạn muốn nộp tài nguyên để giải quyết yêu cầu "${req.title}"? Tài nguyên của bạn sẽ được tác giả đánh giá trước khi giải ngân ${req.price}đ.`);
     if (!fileSubmit) return;
@@ -291,8 +262,6 @@ function ResourceView({ currentUser, addNotification, loadingUser }) {
         <>
         <div className="trade-post-grid">
           {resourceOffers.map((dataset) => {
-            const isOwner = dataset.username === currentUser.username;
-
             return (
               <div key={dataset.id} className="glass-panel" style={{ padding: '24px', display: 'flex', flexDirection: 'column', minHeight: '280px' }}>
                 {/* 1. Badges */}
@@ -304,8 +273,6 @@ function ResourceView({ currentUser, addNotification, loadingUser }) {
                 {/* 2. Price + File info */}
                 <div style={{ display: 'flex', gap: '12px', alignItems: 'center', marginBottom: '10px', flexWrap: 'wrap' }}>
                   <span style={{ fontSize: '1rem', fontWeight: 'bold', color: 'var(--primary)' }}>{dataset.price}đ</span>
-                  {dataset.resource?.name && <span style={{ color: 'var(--text-muted)', fontSize: '0.8rem' }}>📦 {dataset.resource.name}</span>}
-                  {dataset.resource?.size != null && <span style={{ color: 'var(--text-muted)', fontSize: '0.8rem' }}>({formatFileSize(dataset.resource.size)})</span>}
                 </div>
                 <TradePostSkills skills={dataset.skillName} />
 
@@ -349,20 +316,9 @@ function ResourceView({ currentUser, addNotification, loadingUser }) {
                   {/*
                    * Hàng nút nghiệp vụ — dùng CHUNG TradePostActions như mọi thể loại bài giao dịch
                    * (ứng tuyển → chủ bài gửi bằng chứng → thanh toán → nhận tệp).
-                   * Tác giả vẫn có nút tải trực tiếp để xem lại tệp mình đã đăng.
                    */}
                   {currentUser && (
                     <>
-                      {/* Chỉ bài CŨ (còn tệp đính kèm) mới có nút tải lại tệp của tác giả */}
-                      {isOwner && dataset.resource && (
-                        <button
-                          className="btn btn-outline btn-sm"
-                          style={{ width: '100%' }}
-                          onClick={() => handleDownloadResource(dataset)}
-                        >
-                          Tải xuống để xem lại tệp
-                        </button>
-                      )}
                       <TradePostContactButton tradePost={dataset} currentUser={currentUser} onActionDone={handleFetchOffers} />
                       <TradePostActions tradePost={dataset} tradeId={dataset.myTradeId} currentUser={currentUser} onActionDone={handleFetchOffers} />
                     </>

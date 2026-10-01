@@ -323,8 +323,8 @@ public class ResourceService implements DtoMapping<Resource, ResourceDto> {
     /** Đặt null các @OneToOne/@ManyToOne và gỡ phần tử khỏi danh sách @OneToMany trỏ tới resource. */
     private void detachReferences(Long resourceId) {
         // Quan hệ một-một / nhiều-một: gán null
-        for (var tp : tradePostRepository.findByResource_Id(resourceId)) {
-            tp.setResource(null);
+        for (var tp : tradePostRepository.findByImage_Id(resourceId)) {
+            tp.setImage(null);
             tradePostRepository.save(tp);
         }
         for (var task : taskRepository.findByResource_Id(resourceId)) {

@@ -137,25 +137,6 @@ public class TradePostController {
         return tradePostService.getDetail(id, principal);
     }
 
-    @PostMapping("/{id}/download")
-    public ResponseEntity<Resource> download(@PathVariable Long id, Principal principal) throws Exception {
-        com.exe.itsharing.entity.resource.Resource resource = tradePostService.downloadAttachment(id, principal);
-        if (resource == null) {
-            return ResponseEntity.notFound().build();
-        }
-        String bucket = resource.getBucket().getName();
-        String key = resource.getKey();
-        ResponseInputStream<GetObjectResponse> s3Stream = fileStorageService.download(bucket, key);
-        byte[] data = s3Stream.readAllBytes();
-        ByteArrayResource body = new ByteArrayResource(data);
-        return ResponseEntity.ok()
-                .contentType(MediaType.parseMediaType(resource.getMimeType()))
-                .contentLength(data.length)
-                .header(HttpHeaders.CONTENT_DISPOSITION,
-                        "attachment; filename=\"" + resource.getName() + "\"")
-                .body(body);
-    }
-
     /**
      * GET /api/trade-post/{id}/image — ẢNH MINH HỌA của bài đăng.
      *

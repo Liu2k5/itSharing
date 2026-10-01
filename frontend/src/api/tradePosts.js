@@ -174,14 +174,7 @@ const tradePostsApi = {
   },
 
   /**
-   * POST /api/trade-post/{id}/download
-   * Tải xuống tệp đính kèm của bài đăng (RESOURCE OFFER)
-   */
-  download(id) {
-    return apiClient.post(`/trade-post/${id}/download`, null, { responseType: 'blob' });
-  },
 
-  /**
    * GET /api/trade-post/moderation/pending — danh sách bài đăng chờ duyệt (Moderator)
    */
   getPendingPosts() {
