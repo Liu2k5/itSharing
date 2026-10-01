@@ -75,6 +75,15 @@ public class TradePost implements Serializable {
     @JoinColumn(name = "resource_id")
     private Resource resource;
 
+    /**
+     * Ảnh minh họa của bài đăng (mọi loại bài đều có thể đính kèm, KHÔNG bắt buộc).
+     * Khác `resource` (tệp đính kèm cũ của RESOURCE OFFER) — ảnh chỉ để hiển thị,
+     * phục vụ công khai qua {@code GET /api/trade-post/{id}/image}.
+     */
+    @OneToOne
+    @JoinColumn(name = "image_resource_id")
+    private Resource image;
+
     @ManyToOne
     @JoinColumn(name = "conversation_id")
     private Conversation conversation;

@@ -10,6 +10,7 @@ import PaymentPanel from '../PaymentPanel';
 import EditPostModal from '../EditPostModal';
 import SendTaskForm from '../forms/SendTaskForm';
 import RelatedProject from '../RelatedProject';
+import PostImage from '../PostImage';
 import TradePostSkills from '../TradePostSkills';
 import OwnerName from '../OwnerName';
 import TradeReviewForm from '../TradeReviewForm';
@@ -138,6 +139,8 @@ function DetailView() {
         )}
 
         <h1 style={{ fontSize: '1.5rem', marginBottom: '8px' }}>{tradePost.title}</h1>
+
+        <PostImage tradePost={tradePost} height={280} radius={14} />
 
         <div style={{ display: 'flex', gap: '16px', flexWrap: 'wrap', marginBottom: '12px', fontSize: '0.9rem', color: 'var(--text-secondary)' }}>
           <span>💰 <strong>{tradePost.price}</strong>đ</span>

@@ -10,6 +10,7 @@ import RelatedProject from '../RelatedProject';
 import { TradePostLoadMore, useTradePostPagination } from '../TradePostPagination';
 import TradePostSkills from '../TradePostSkills';
 import OwnerName from '../OwnerName';
+import PostImage from '../PostImage';
 import SkillPriorityHint from '../SkillPriorityHint';
 
 export default function ConsultationPage() {
@@ -199,6 +200,9 @@ function ConsultationView({ currentUser, addNotification, loadingUser }) {
                   )}
                 </h3>
 
+                {/* Ảnh minh họa (chỉ hiện khi bài đăng có ảnh) */}
+                <PostImage tradePost={req} height={150} />
+
                 {/* 4. Project Info */}
                 <RelatedProject tradePost={req} expandable />
 
@@ -262,6 +266,9 @@ function ConsultationView({ currentUser, addNotification, loadingUser }) {
                     <span>{dev.title}</span>
                   )}
                 </h3>
+
+                {/* Ảnh minh họa (chỉ hiện khi bài đăng có ảnh) */}
+                <PostImage tradePost={dev} height={150} />
 
                 {/* 5. Project Info */}
                 <RelatedProject tradePost={dev} expandable />

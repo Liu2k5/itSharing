@@ -12,6 +12,7 @@ import RelatedProject from '../RelatedProject';
 import { TradePostLoadMore, useTradePostPagination } from '../TradePostPagination';
 import TradePostSkills from '../TradePostSkills';
 import OwnerName from '../OwnerName';
+import PostImage from '../PostImage';
 import SkillPriorityHint from '../SkillPriorityHint';
 
 export default function ResourcePage() {
@@ -253,6 +254,9 @@ function ResourceView({ currentUser, addNotification, loadingUser }) {
                   )}
                 </h3>
 
+                {/* Ảnh minh họa (chỉ hiện khi bài đăng có ảnh) */}
+                <PostImage tradePost={req} height={150} />
+
                 {/* 4. Project Info */}
                 <RelatedProject tradePost={req} expandable />
 
@@ -320,6 +324,9 @@ function ResourceView({ currentUser, addNotification, loadingUser }) {
                   )}
                 </h3>
 
+                {/* Ảnh minh họa (chỉ hiện khi bài đăng có ảnh) */}
+                <PostImage tradePost={dataset} height={150} />
+
                 {/* 4. Project Info */}
                 <RelatedProject tradePost={dataset} expandable />
 
@@ -346,7 +353,8 @@ function ResourceView({ currentUser, addNotification, loadingUser }) {
                    */}
                   {currentUser && (
                     <>
-                      {isOwner && (
+                      {/* Chỉ bài CŨ (còn tệp đính kèm) mới có nút tải lại tệp của tác giả */}
+                      {isOwner && dataset.resource && (
                         <button
                           className="btn btn-outline btn-sm"
                           style={{ width: '100%' }}

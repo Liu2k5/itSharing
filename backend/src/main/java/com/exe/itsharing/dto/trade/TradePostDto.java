@@ -36,6 +36,10 @@ public class TradePostDto {
     private Integer applicationLimit;
     private Long price;
     private ResourceDto resource;
+    /** Id tài nguyên ảnh minh họa (null nếu bài không có ảnh) — dùng để hiển thị/api/trade-post/{id}/image. */
+    private Long imageId;
+    /** Tên tệp ảnh minh họa (dùng làm alt text). */
+    private String imageName;
     private Long conversationId;
     private Boolean approved;
     private Boolean closed;

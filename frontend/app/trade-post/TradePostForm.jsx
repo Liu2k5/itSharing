@@ -103,7 +103,6 @@ const FORM_CONFIG = {
       contentPh: 'Mô tả nội dung, chất lượng, hướng dẫn sử dụng tài nguyên...',
       priceLabel: 'Giá tải xuống (đ)', priceMin: 0, priceStep: 50000, priceDefault: 100000,
       showLimit: true, limitLabel: 'Giới hạn số lượt tải', limitMin: 1, limitDefault: 10,
-      isFileOffer: true, fileLabel: 'Tệp tài nguyên',
       submitLabel: 'Chia sẻ Tài nguyên',
     },
   },
@@ -176,7 +175,9 @@ export default function TradePostForm({
   const [skillIds, setSkillIds] = useState(initial?.skillId || []);
   const [projectId, setProjectId] = useState(null);
   const [projectTaskId, setProjectTaskId] = useState(initial?.projectTaskId || null);
-  const [file, setFile] = useState(null);
+  // ẢNH MINH HỌA (thay cho tệp đính kèm cũ của RESOURCE OFFER) — áp dụng cho MỌI loại bài,
+  // không bắt buộc. Upload ngay khi submit rồi gửi kèm imageId.
+  const [imageFile, setImageFile] = useState(null);
   const [saving, setSaving] = useState(false);
 
   if (!cfg) {
@@ -207,6 +208,10 @@ export default function TradePostForm({
       if (cfg.showDeadline && deadline) payload.deadline = new Date(deadline).toISOString();
       setSaving(true);
       try {
+        if (imageFile) {
+          const up = await resourcesApi.upload(imageFile, 'TRADE_POST');
+          payload.imageId = up.data.id;
+        }
         await tradePostsApi.update(initial.id, payload);
         window.__appPopup('Đã lưu. Bài đăng đang chờ Moderator duyệt lại.', 'success');
         if (onSaved) onSaved();
@@ -219,16 +224,17 @@ export default function TradePostForm({
     }
 
     // ── CREATE ──
-    if (cfg.isFileOffer && !file) {
-      window.__appPopup('Vui lòng chọn tệp tài nguyên để tải lên.');
+    if (imageFile && !imageFile.type?.startsWith('image/')) {
+      window.__appPopup('Ảnh minh họa phải là tệp hình ảnh.');
       return;
     }
     setSaving(true);
     try {
-      let resourcePayload = undefined;
-      if (cfg.isFileOffer && file) {
-        const uploadRes = await resourcesApi.upload(file, 'OFFER');
-        resourcePayload = { id: uploadRes.data.id };
+      // Ảnh minh họa (tùy chọn): upload lên kho itsharing-tradepost trước, gửi kèm imageId khi tạo bài
+      let imageId;
+      if (imageFile) {
+        const uploadRes = await resourcesApi.upload(imageFile, 'TRADE_POST');
+        imageId = uploadRes.data.id;
       }
       const payload = {
         title: title.trim(),
@@ -245,7 +251,7 @@ export default function TradePostForm({
         ...(cfg.showMinutes ? { minutes: Number(minutes) || 0 } : {}),
         ...(tradeType === 'SURVEY' && !isOffer ? { applicationLimit: Number(qty) || 1 } : {}),
         ...(cfg.showDeadline && deadline ? { deadline: new Date(deadline).toISOString() } : {}),
-        ...(resourcePayload ? { resource: resourcePayload } : {}),
+        ...(imageId ? { imageId } : {}),
       };
       await tradePostsApi.create(payload);
       // Nội dung thông báo "đã đăng bài" do BACKEND tạo (xem TradePostService.buildCreatedNotificationContent)
@@ -297,30 +303,34 @@ export default function TradePostForm({
           </div>
         )}
 
-        {cfg.isFileOffer && (
-          <div style={{ marginTop: '16px' }}>
-            <label style={labelStyle}>{cfg.fileLabel} *</label>
-            <input
-              type="file"
-              onChange={(e) => setFile(e.target.files?.[0] || null)}
-              style={{ ...inputStyle, padding: '8px' }}
-              required={!isEdit}
-            />
-            {file && <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)', marginTop: '6px' }}>📦 {file.name}</div>}
-            {isEdit && initial?.resource?.name && (
-              <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)', marginTop: '6px' }}>
-                📎 Tệp hiện tại: {initial.resource.name} (giữ nguyên nếu không chọn tệp mới)
-              </div>
-            )}
-          </div>
-        )}
-
         {cfg.showLimit && (
           <div style={{ marginTop: '16px', maxWidth: '320px' }}>
             <label style={labelStyle}>{cfg.limitLabel} *</label>
             {num(limit, setLimit, { min: cfg.limitMin })}
           </div>
         )}
+
+        {/* ẢNH MINH HỌA — áp dụng cho MỌI loại bài đăng, không bắt buộc */}
+        <div style={{ marginTop: '16px' }}>
+          <label style={labelStyle}>Ảnh minh họa (không bắt buộc)</label>
+          <input
+            type="file"
+            accept="image/*"
+            onChange={(e) => setImageFile(e.target.files?.[0] || null)}
+            style={{ ...inputStyle, padding: '8px' }}
+          />
+          {imageFile && (
+            <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)', marginTop: '6px' }}>🖼️ {imageFile.name}</div>
+          )}
+          {isEdit && initial?.imageId && !imageFile && (
+            <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)', marginTop: '6px' }}>
+              🖼️ Bài đăng đang có ảnh minh họa (chọn ảnh mới để thay).
+            </div>
+          )}
+          <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)', marginTop: '6px' }}>
+            Ảnh sẽ hiển thị ngay trên bài đăng để người xem dễ hình dung.
+          </div>
+        </div>
       </Panel>
 
       {/* Mô tả chi tiết */}

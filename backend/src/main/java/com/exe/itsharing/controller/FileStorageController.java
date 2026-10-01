@@ -32,7 +32,8 @@ public class FileStorageController {
             Map.of("name", "EVIDENCE", "label", "Bằng chứng (Evidence)"),
             Map.of("name", "FORUM", "label", "Diễn đàn (Forum)"),
             Map.of("name", "PROFILE", "label", "Hồ sơ cá nhân (Profile)"),
-            Map.of("name", "MESSAGE", "label", "Tệp đính kèm tin nhắn (Message)")
+            Map.of("name", "MESSAGE", "label", "Tệp đính kèm tin nhắn (Message)"),
+            Map.of("name", "TRADE_POST", "label", "Ảnh minh họa bài đăng (Trade Post)")
         );
     }
 

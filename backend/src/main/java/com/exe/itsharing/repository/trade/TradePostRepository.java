@@ -37,7 +37,7 @@ public interface TradePostRepository extends JpaRepository<TradePost, Long> {
      * KHÔNG đưa `skill` (collection) vào EntityGraph vì sẽ khiến Hibernate phân trang trong bộ nhớ;
      * collection này được gộp bằng {@code hibernate.default_batch_fetch_size}.
      */
-    @EntityGraph(attributePaths = { "user", "resource", "projectTask", "projectTask.project", "conversation" })
+    @EntityGraph(attributePaths = { "user", "resource", "image", "projectTask", "projectTask.project", "conversation" })
     @Query(value = """
             SELECT post
             FROM TradePost post

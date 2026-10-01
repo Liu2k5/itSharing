@@ -155,6 +155,31 @@ public class TradePostController {
                         "attachment; filename=\"" + resource.getName() + "\"")
                 .body(body);
     }
-    
+
+    /**
+     * GET /api/trade-post/{id}/image — ẢNH MINH HỌA của bài đăng.
+     *
+     * Công khai (GET /api/trade-post/** đã permitAll) vì ảnh được nhúng qua thẻ
+     * {@code <img src>} — trình duyệt không gửi được header Authorization — và KHÔNG
+     * tính vào hạn mức "download/tháng" của gói (khác endpoint /download).
+     */
+    @GetMapping("/{id}/image")
+    public ResponseEntity<Resource> image(@PathVariable Long id) throws Exception {
+        com.exe.itsharing.entity.resource.Resource image = tradePostService.findImage(id);
+        if (image == null) {
+            return ResponseEntity.notFound().build();
+        }
+        ResponseInputStream<GetObjectResponse> s3Stream =
+                fileStorageService.download(image.getBucket().getName(), image.getKey());
+        byte[] data = s3Stream.readAllBytes();
+        ByteArrayResource body = new ByteArrayResource(data);
+        return ResponseEntity.ok()
+                .contentType(MediaType.parseMediaType(image.getMimeType() != null
+                        ? image.getMimeType() : "application/octet-stream"))
+                .contentLength(data.length)
+                // inline để trình duyệt hiển thị ảnh thay vì tải về
+                .header(HttpHeaders.CONTENT_DISPOSITION, "inline")
+                .body(body);
+    }
 
 }

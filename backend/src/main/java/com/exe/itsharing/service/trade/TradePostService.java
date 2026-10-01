@@ -152,6 +152,8 @@ public class TradePostService implements DtoMapping<TradePost, TradePostDto> {
                 .projectTaskStatus(safeUtils.safe(() -> entity.getProjectTask().getStatus()))
                 .applicationCount(applicationCount)
                 .myTradeId(myTradeId)
+                .imageId(safeUtils.safe(() -> entity.getImage().getId()))
+                .imageName(safeUtils.safe(() -> entity.getImage().getName()))
                 .build();
     }
 
@@ -219,9 +221,12 @@ public class TradePostService implements DtoMapping<TradePost, TradePostDto> {
         Resource resource = dto.getResource() == null 
                                 ? null 
                                 : resourceService.toEntity(dto.getResource());
+        // Ảnh minh họa: FE upload trước rồi gửi imageId (xem TradePostForm)
+        Resource image = dto.getImageId() == null
+                                ? null
+                                : resourceService.findById(dto.getImageId());
 
         return TradePost.builder()
-                .id(dto.getId())
                 .postType(postType)
                 .user(user)
                 .type(type)
@@ -236,6 +241,7 @@ public class TradePostService implements DtoMapping<TradePost, TradePostDto> {
                 .applicationLimit(dto.getApplicationLimit())
                 .price(dto.getPrice())
                 .resource(resource)
+                .image(image)
                 .approved(dto.getApproved())
                 .closed(dto.getClosed())
                 .createdAt(dto.getCreatedAt())
@@ -639,6 +645,10 @@ public class TradePostService implements DtoMapping<TradePost, TradePostDto> {
                     .toList();
             existing.setSkill(new java.util.ArrayList<>(updatedSkills));
         }
+        // Ảnh minh họa mới (FE upload rồi gửi imageId); không gửi ⇒ giữ ảnh cũ
+        if (tradePostDto.getImageId() != null) {
+            existing.setImage(resourceService.findById(tradePostDto.getImageId()));
+        }
 
         // Cập nhật nội dung → quay lại trạng thái chờ duyệt
         existing.setClosed(false);
@@ -796,6 +806,17 @@ public class TradePostService implements DtoMapping<TradePost, TradePostDto> {
     @Transactional
     public TradePost findById(Long postId) {
         return tradePostRepository.findById(postId).orElse(null);
+    }
+
+    /** Ảnh minh họa của bài đăng (null nếu bài không có ảnh hoặc không tồn tại). */
+    @Transactional
+    public Resource findImage(Long tradePostId) {
+        if (tradePostId == null) {
+            return null;
+        }
+        return tradePostRepository.findById(tradePostId)
+                .map(TradePost::getImage)
+                .orElse(null);
     }
 
     @Transactional

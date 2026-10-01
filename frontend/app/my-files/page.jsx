@@ -12,6 +12,7 @@ const BUCKET_META = [
   { bucket: 'FORUM', label: 'Diễn đàn (Forum)', icon: '💬' },
   { bucket: 'PROFILE', label: 'Hồ sơ cá nhân (Profile)', icon: '🖼️' },
   { bucket: 'MESSAGE', label: 'Tệp đính kèm tin nhắn (Message)', icon: '📎' },
+  { bucket: 'TRADE_POST', label: 'Ảnh minh họa bài đăng (Trade Post)', icon: '🖼️' },
 ];
 
 function formatSize(bytes) {

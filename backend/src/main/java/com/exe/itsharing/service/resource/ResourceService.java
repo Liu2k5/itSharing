@@ -226,11 +226,14 @@ public class ResourceService implements DtoMapping<Resource, ResourceDto> {
         if (bucketString == null || bucketString.isBlank()) {
             throw new IllegalArgumentException("Bucket không được để trống");
         }
-        try {
-            return StorageBucket.valueOf(bucketString.trim().toUpperCase());
-        } catch (IllegalArgumentException e) {
-            throw new IllegalArgumentException("Bucket không hợp lệ: " + bucketString);
+        String raw = bucketString.trim();
+        for (StorageBucket bucket : StorageBucket.values()) {
+            // Chấp nhận cả mã enum (OFFER) và tên bucket thật (itsharing-offer), không phân biệt hoa/thường
+            if (bucket.name().equalsIgnoreCase(raw) || bucket.getName().equalsIgnoreCase(raw)) {
+                return bucket;
+            }
         }
+        throw new IllegalArgumentException("Bucket không hợp lệ: " + bucketString);
     }
 
     /**

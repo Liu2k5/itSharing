@@ -6,7 +6,9 @@ public enum StorageBucket {
     EVIDENCE("itsharing-evidence"), 
     FORUM("itsharing-forum"), 
     PROFILE("itsharing-profile"),
-    MESSAGE("itsharing-message");
+    MESSAGE("itsharing-message"),
+    /** Ảnh minh họa cho bài đăng giao dịch (mọi loại bài — xem TradePostForm). */
+    TRADE_POST("itsharing-tradepost");
 
     private final String name;
     StorageBucket(String name) {
