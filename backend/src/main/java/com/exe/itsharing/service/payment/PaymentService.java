@@ -25,7 +25,8 @@ import lombok.extern.slf4j.Slf4j;
  * Quản lý thanh toán (Payment) của một giao dịch.
  * - Khi giao dịch hoàn thành (COMPLETION): tạo Payment PENDING kèm mã QR VietQR
  *   để bên trả (fromUser) chuyển khoản trực tiếp tới tài khoản ngân hàng của người nhận (toUser).
- * - Xác nhận thủ công (nút "Tôi đã chuyển khoản") hoặc webhook đối soát đưa Payment về PAID.
+ * - Bên trả báo đã chuyển khoản: transferConfirmed = false.
+ * - Bên nhận xác nhận thực tế (hoặc webhook đối soát): transferConfirmed = true và Payment PAID.
  *
  * PayOS hiện KHÔNG dùng cho thanh toán giao dịch (để dành cho gói thành viên sau này).
  */
@@ -60,6 +61,7 @@ public class PaymentService implements DtoMapping<Payment, PaymentDto> {
                 .checkoutUrl(entity.getCheckoutUrl())
                 .qrImageUrl(entity.getQrImageUrl())
                 .status(entity.getStatus())
+                .transferConfirmed(entity.getTransferConfirmed())
                 .createdAt(entity.getCreatedAt())
                 .paidAt(entity.getPaidAt())
                 .bankTransactionId(entity.getBankTransactionId())
@@ -87,6 +89,7 @@ public class PaymentService implements DtoMapping<Payment, PaymentDto> {
                 .checkoutUrl(dto.getCheckoutUrl())
                 .qrImageUrl(dto.getQrImageUrl())
                 .status(dto.getStatus())
+                .transferConfirmed(dto.getTransferConfirmed())
                 .createdAt(dto.getCreatedAt())
                 .paidAt(dto.getPaidAt())
                 .bankTransactionId(dto.getBankTransactionId())
@@ -150,7 +153,32 @@ public class PaymentService implements DtoMapping<Payment, PaymentDto> {
         if (!isReceiver && !validationUtils.isAdminOrModerator(principal.getName())) {
             throw new IllegalArgumentException("Chỉ người nhận tiền mới được xác nhận đã nhận chuyển khoản.");
         }
+        if (!Boolean.FALSE.equals(payment.getTransferConfirmed())) {
+            throw new IllegalArgumentException("Bên trả tiền chưa đánh dấu đã chuyển khoản.");
+        }
         return markPaid(tradeId, principal.getName());
+    }
+
+    /** Bên trả tiền báo đã chuyển khoản; chờ bên nhận xác nhận thực tế. */
+    @Transactional
+    public PaymentDto markTransferred(Long tradeId, Principal principal) {
+        validationUtils.checkPrincipal(principal);
+        Payment payment = findByTradeId(tradeId);
+        if (payment == null) {
+            throw new IllegalArgumentException("Chưa có yêu cầu thanh toán cho giao dịch này.");
+        }
+        if (!principal.getName().equals(payment.getFromUsername())) {
+            throw new IllegalArgumentException("Chỉ bên trả tiền mới được đánh dấu đã chuyển khoản.");
+        }
+        if (payment.getStatus() == PaymentStatus.PAID || Boolean.TRUE.equals(payment.getTransferConfirmed())) {
+            return toDto(payment);
+        }
+        payment.setTransferConfirmed(Boolean.FALSE);
+        try {
+            return toDto(paymentRepository.save(payment));
+        } catch (Exception e) {
+            throw new RuntimeException("Lỗi khi ghi nhận đã chuyển khoản cho giao dịch #" + tradeId + ": " + e.getMessage(), e);
+        }
     }
 
     /** Các khoản mình đang phải trả. */
@@ -246,10 +274,7 @@ public class PaymentService implements DtoMapping<Payment, PaymentDto> {
         }
     }
 
-    /**
-     * Người dùng xác nhận đã chuyển khoản (hoặc admin/moderator), hoặc được gọi bởi
-     * nút xác nhận khi chưa có callback tự động. Đưa Payment về PAID.
-     */
+    /** Bên nhận hoặc webhook xác nhận thanh toán thành công và đưa Payment về PAID. */
     @Transactional
     public PaymentDto markPaid(Long tradeId, String actorUsername) {
         Payment payment = findByTradeId(tradeId);
@@ -260,6 +285,7 @@ public class PaymentService implements DtoMapping<Payment, PaymentDto> {
             return toDto(payment);
         }
         payment.setStatus(PaymentStatus.PAID);
+        payment.setTransferConfirmed(Boolean.TRUE);
         payment.setPaidAt(LocalDateTime.now());
         try {
             paymentRepository.save(payment);

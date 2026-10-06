@@ -17,6 +17,11 @@ const paymentApi = {
     return apiClient.post(`/payment/by-trade/${tradeId}/confirm`);
   },
 
+  /** POST /api/payment/by-trade/{tradeId}/mark-transferred — bên trả báo đã chuyển khoản */
+  markTransferred(tradeId) {
+    return apiClient.post(`/payment/by-trade/${tradeId}/mark-transferred`);
+  },
+
   /** GET /api/payment/mine — Các khoản mình đang phải trả */
   getMine() {
     return apiClient.get('/payment/mine');

@@ -7,8 +7,8 @@ import { paymentApi } from '../../src/api';
  * PaymentPanel — Hiển thị mã QR chuyển khoản và trạng thái thanh toán của một trade.
  *
  * Payment được tạo SONG SONG khi trade vào COMPLETION_PENDING: bên trả (fromUser) quét QR
- * chuyển khoản trực tiếp tới NH người nhận (toUser). Chỉ khi NGƯỜI NHẬN bấm "Tôi đã nhận tiền"
- * (→ PAID) thì getPermittedActions mới cho phép chuyển trade sang COMPLETION.
+ * chuyển khoản trực tiếp tới NH người nhận (toUser). Luồng xác nhận:
+ * null → bên trả bấm "Tôi đã chuyển khoản" → false → bên nhận xác nhận → true/PAID.
  *
  * Props:
  *   tradeId   - number — id của trade cần hiển thị payment
@@ -33,16 +33,18 @@ export default function PaymentPanel({ tradeId, currentUser, onChanged }) {
   }, [tradeId]);
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     load();
   }, [load]);
 
   if (loading) return null;
   if (!payment) return null;
 
-  const { amount, qrImageUrl, fromUsername, toUsername, status, content, accountName, accountNumber, paidAt } = payment;
+  const { amount, qrImageUrl, fromUsername, toUsername, status, transferConfirmed, content, accountName, accountNumber, paidAt } = payment;
   const isReceiver = currentUser && currentUser.username === toUsername;
   const isPayer = currentUser && currentUser.username === fromUsername;
   const paid = status === 'PAID';
+  const transferMarked = transferConfirmed !== null && transferConfirmed !== undefined;
 
   const handleConfirm = async () => {
     if (!window.confirm('Bạn xác nhận đã nhận được tiền chuyển khoản?')) return;
@@ -52,6 +54,21 @@ export default function PaymentPanel({ tradeId, currentUser, onChanged }) {
       await load();
       if (onChanged) onChanged();
       window.__appPopup('Đã xác nhận nhận tiền. Giao dịch có thể hoàn tất.', 'success');
+    } catch (err) {
+      window.__appPopup('Lỗi: ' + (err.response?.data?.message || err.message));
+    } finally {
+      setConfirming(false);
+    }
+  };
+
+  const handleMarkTransferred = async () => {
+    if (!window.confirm('Bạn xác nhận đã chuyển khoản cho bên nhận?')) return;
+    setConfirming(true);
+    try {
+      await paymentApi.markTransferred(tradeId);
+      await load();
+      if (onChanged) onChanged();
+      window.__appPopup('Đã ghi nhận bạn chuyển khoản. Chờ bên nhận xác nhận.', 'success');
     } catch (err) {
       window.__appPopup('Lỗi: ' + (err.response?.data?.message || err.message));
     } finally {
@@ -72,7 +89,9 @@ export default function PaymentPanel({ tradeId, currentUser, onChanged }) {
         </span>
         {amount != null && <span style={{ color: 'var(--primary)', fontWeight: 700 }}>{amount.toLocaleString('vi-VN')}đ</span>}
         {paid && paidAt && <span style={{ color: 'var(--text-muted)', fontSize: '0.8rem' }}>({new Date(paidAt).toLocaleString('vi-VN')})</span>}
-        {!paid && <span className="badge" style={{ fontSize: '0.65rem', color: '#f59e0b' }}>chờ xác nhận từ bên nhận</span>}
+        {!paid && <span className="badge" style={{ fontSize: '0.65rem', color: '#f59e0b' }}>
+          {!transferMarked ? 'chưa báo chuyển khoản' : 'chờ bên nhận xác nhận'}
+        </span>}
       </div>
 
       {!paid && (
@@ -90,10 +109,22 @@ export default function PaymentPanel({ tradeId, currentUser, onChanged }) {
             {accountName && <div>🏦 Người nhận: <strong style={{ color: 'var(--text-primary)' }}>{accountName}</strong></div>}
             {accountNumber && <div>🔢 Số TK: <strong style={{ color: 'var(--text-primary)' }}>{accountNumber}</strong></div>}
             <div style={{ marginTop: '6px', fontSize: '0.8rem' }}>
-              {isPayer && 'Bạn là bên trả: hãy quét mã QR để chuyển khoản cho người nhận.'}
+              {isPayer && !transferMarked && 'Bạn là bên trả: hãy quét mã QR, sau đó đánh dấu đã chuyển khoản.'}
+              {isPayer && transferConfirmed === false && 'Bạn đã báo chuyển khoản. Chờ bên nhận xác nhận.'}
               {!isPayer && !isReceiver && 'Thanh toán được xác nhận bởi người nhận tiền.'}
+            {isPayer && transferConfirmed === null && (
+              <button
+                type="button"
+                className="btn btn-primary btn-sm"
+                style={{ marginTop: '10px' }}
+                onClick={handleMarkTransferred}
+                disabled={confirming}
+              >
+                {confirming ? 'Đang ghi nhận…' : 'Tôi đã chuyển khoản ✓'}
+              </button>
+            )}
             </div>
-            {isReceiver && !paid && (
+            {isReceiver && !paid && transferConfirmed === false && (
               <button
                 type="button"
                 className="btn btn-success btn-sm"

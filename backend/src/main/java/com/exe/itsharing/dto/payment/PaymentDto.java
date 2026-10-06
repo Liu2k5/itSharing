@@ -31,6 +31,7 @@ public class PaymentDto {
     private String checkoutUrl;
     private String qrImageUrl;
     private PaymentStatus status;
+    private Boolean transferConfirmed;
     private LocalDateTime createdAt;
     private LocalDateTime paidAt;
     private String bankTransactionId;

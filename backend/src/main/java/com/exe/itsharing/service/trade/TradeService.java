@@ -297,9 +297,8 @@ public class TradeService implements DtoMapping<Trade, TradeDto> {
         }
 
         // GATE thanh toán song song: nếu trade đang ở COMPLETION_PENDING và việc chuyển khoản
-        // chưa được bên nhận xác nhận (chưa PAID), ta KHÔNG cho phép hành động nào dẫn tới
-        // COMPLETION (như duyệt bằng chứng/task cuối cùng). Điều này khiến nút hoàn tất chỉ
-        // xuất hiện sau khi Payment đã PAID.
+        // chưa được bên nhận xác nhận (chưa PAID), ẩn toàn bộ nút xử lý bằng chứng để tránh
+        // hiểu nhầm rằng có thể từ chối bằng chứng trước khi hoàn tất thanh toán.
         if (tradeId != null) {
             Trade trade = tradeRepository.findById(tradeId).orElse(null);
             if (trade != null && trade.getBusinessStep() == TradeBusinessStep.COMPLETION_PENDING) {
@@ -314,12 +313,13 @@ public class TradeService implements DtoMapping<Trade, TradeDto> {
                     }
                 }
                 if (needPayment && !paymentService.isPaid(tradeId)) {
-                    actions.removeIf(action -> {
+                        actions.removeIf(action -> {
                         TradeBusinessStep step = tradeBusinessService.nextStepIfPresent(
-                                tradePost.getPostType(), tradePost.getType(),
-                                trade.getBusinessStep(), action);
-                        return step == TradeBusinessStep.COMPLETION;
-                    });
+                            tradePost.getPostType(), tradePost.getType(),
+                            trade.getBusinessStep(), action);
+                        return step == TradeBusinessStep.COMPLETION
+                            || action == TradeBusinessAction.REJECT_EVIDENCE;
+                        });
                 }
             }
         }

@@ -112,7 +112,15 @@ public class EvidenceService implements DtoMapping<Evidence, EvidenceDto> {
             evidenceDto.setApproved(null);
             evidenceDto.setSubmittedAt(LocalDateTime.now());
 
-            Evidence evidence = toEntity(evidenceDto);
+                Evidence evidence = evidenceRepository.findByTrade_Id(trade.getId())
+                    .filter(existing -> Boolean.FALSE.equals(existing.getApproved()))
+                    .orElseGet(() -> toEntity(evidenceDto));
+                evidence.setTrade(trade);
+                evidence.setDescription(evidenceDto.getDescription());
+                evidence.setResource(safeUtils.safe(() -> resourceService.findById(evidenceDto.getResourceId())));
+                evidence.setApproved(null);
+                evidence.setRejectedReason(null);
+                evidence.setSubmittedAt(evidenceDto.getSubmittedAt());
             evidenceRepository.save(evidence);
 
             tradeService.updateTradeBusinessStep(
@@ -163,11 +171,8 @@ public class EvidenceService implements DtoMapping<Evidence, EvidenceDto> {
                 } else {
                     evidence.setApproved(false);
                     evidence.setRejectedReason(rejectedReason);
-                    // Bằng chứng có thể không có tệp đính kèm → bỏ qua bước xóa tệp
-                    if (evidence.getResource() != null) {
-                        resourceService.delete(evidence.getResource().getId());
-                    }
-                    evidenceRepository.delete(evidence);
+                    // Giữ bằng chứng và tệp để hiển thị lịch sử từ chối và tái sử dụng.
+                    evidenceRepository.save(evidence);
                 }
             }
 

@@ -14,8 +14,8 @@ import org.springframework.stereotype.Service;
 
 import com.exe.itsharing.dto.resource.ResourceDto;
 import com.exe.itsharing.dto.task.TaskDto;
-import com.exe.itsharing.entity.resource.Resource;
 import com.exe.itsharing.entity.task.Task;
+import com.exe.itsharing.entity.resource.Resource;
 import com.exe.itsharing.entity.trade.Trade;
 import com.exe.itsharing.entity.trade.TradePost;
 import com.exe.itsharing.entity.user.User;
@@ -25,8 +25,6 @@ import com.exe.itsharing.enums.entity.Role;
 import com.exe.itsharing.event.OverdueTaskEvent;
 import com.exe.itsharing.interfaces.DtoMapping;
 import com.exe.itsharing.repository.task.ApplicationRepository;
-import com.exe.itsharing.repository.resource.ResourceRepository;
-import com.exe.itsharing.service.FileStorageService;
 import com.exe.itsharing.service.resource.ResourceService;
 import com.exe.itsharing.service.trade.TradePostService;
 import com.exe.itsharing.service.trade.TradeService;
@@ -52,8 +50,6 @@ public class TaskService implements DtoMapping<Task, TaskDto> {
     private final ValidationUtils validationUtils;
     private final TradeRepository tradeRepository;
     private final UserRepository userRepository;
-    private final FileStorageService fileStorageService;
-    private final ResourceRepository resourceRepository;
     private final TradePostRepository tradePostRepository;
     private final ApplicationEventPublisher applicationEventPublisher;
 
@@ -136,7 +132,16 @@ public class TaskService implements DtoMapping<Task, TaskDto> {
             taskDto.setApproved(null);
             taskDto.setCreatedAt(LocalDateTime.now());
             
-            Task task = toEntity(taskDto);
+                Task task = taskRepository.findByTrade_Id(trade.getId())
+                    .filter(existing -> Boolean.FALSE.equals(existing.getApproved()))
+                    .orElseGet(() -> toEntity(taskDto));
+                task.setTrade(trade);
+                task.setDescription(taskDto.getDescription());
+                task.setDeadline(taskDto.getDeadline());
+                task.setResource(resourceService.findById(safeUtils.safe(() -> taskDto.getResource().getId())));
+                task.setApproved(null);
+                task.setRejectedReason(null);
+                task.setCreatedAt(taskDto.getCreatedAt());
             taskRepository.save(task);
         
             tradeService.updateTradeBusinessStep(
@@ -174,17 +179,8 @@ public class TaskService implements DtoMapping<Task, TaskDto> {
                 task.setRejectedReason(null);
                 taskRepository.save(task);
             } else {
-                if (task.getResource() != null) {
-                    Resource resource = task.getResource();
-                    String bucket = resource.getBucket().getName();
-                    String key = resource.getKey();
-                    try {
-                        fileStorageService.delete(bucket, key);
-                    } catch (Exception ex) {
-                        log.warn("Could not delete resource {} from S3: {}", resource.getId(), ex.getMessage());
-                    }
-                    resourceRepository.delete(resource);
-                }
+                // Giữ lại công việc và tệp để người dùng xem lại lý do từ chối,
+                // đồng thời có thể tái sử dụng tệp cho lần gửi tiếp theo.
                 task.setApproved(false);
                 task.setRejectedReason(rejectedReason);
                 taskRepository.save(task);

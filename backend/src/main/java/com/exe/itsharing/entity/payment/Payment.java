@@ -78,6 +78,9 @@ public class Payment implements Serializable {
     @Enumerated(EnumType.STRING)
     private PaymentStatus status;
 
+    /** null = bên trả chưa báo chuyển khoản, false = đã báo, true = bên nhận đã xác nhận. */
+    private Boolean transferConfirmed;
+
     private LocalDateTime createdAt;
 
     private LocalDateTime paidAt;

@@ -2,10 +2,12 @@ package com.exe.itsharing.controller;
 
 import java.io.IOException;
 import java.security.Principal;
+import java.nio.charset.StandardCharsets;
 import java.util.List;
 
 import org.springframework.core.io.InputStreamResource;
 import org.springframework.http.HttpHeaders;
+import org.springframework.http.ContentDisposition;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -84,7 +86,10 @@ public class ResourceController {
                 .contentType(MediaType.parseMediaType(resource.getMimeType()))
                 .contentLength(s3Stream.response().contentLength())
                 .header(HttpHeaders.CONTENT_DISPOSITION,
-                        "attachment; filename=\"" + resource.getName() + "\"")
+                    ContentDisposition.attachment()
+                        .filename(resource.getName(), StandardCharsets.UTF_8)
+                        .build()
+                        .toString())
                 .body(body);
     }
 

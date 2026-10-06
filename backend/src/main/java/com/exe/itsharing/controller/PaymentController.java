@@ -38,6 +38,12 @@ public class PaymentController {
         return paymentService.confirmPaid(tradeId, principal);
     }
 
+    /** POST /api/payment/by-trade/{tradeId}/mark-transferred — bên trả báo đã chuyển khoản. */
+    @PostMapping("/by-trade/{tradeId}/mark-transferred")
+    public PaymentDto markTransferred(@PathVariable Long tradeId, Principal principal) {
+        return paymentService.markTransferred(tradeId, principal);
+    }
+
     /** GET /api/payment/mine — Các khoản mình đang phải trả. */
     @GetMapping("/mine")
     public List<PaymentDto> getMine(Principal principal) {
