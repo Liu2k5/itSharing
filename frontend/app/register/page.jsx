@@ -111,6 +111,10 @@ export default function RegisterPage() {
     display: 'block', fontSize: '0.85rem', fontWeight: 600,
     color: 'var(--text-secondary)', marginBottom: '8px',
   };
+  // Dấu hoa thị đánh dấu trường bắt buộc
+  const requiredMarkStyle = {
+    color: '#f87171', fontWeight: 700, marginLeft: '4px',
+  };
 
   return (
     <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '20px' }}>
@@ -126,13 +130,13 @@ export default function RegisterPage() {
 
         {!successMessage ? (
           <form onSubmit={handleRegister}>
-            <div style={{ marginBottom: '18px' }}><label style={labelStyle} htmlFor="register-username">Tên đăng nhập</label><input id="register-username" type="text" value={username} onChange={(e) => setUsername(e.target.value)} style={inputStyle} placeholder="Nhập tên đăng nhập..." disabled={loading} /></div>
-            <div style={{ marginBottom: '18px' }}><label style={labelStyle} htmlFor="register-fullname">Họ tên</label><input id="register-fullname" type="text" value={fullname} onChange={(e) => setFullname(e.target.value)} style={inputStyle} placeholder="Nhập họ tên đầy đủ..." disabled={loading} /></div>
-            <div style={{ marginBottom: '18px' }}><label style={labelStyle} htmlFor="register-email">Email</label><input id="register-email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} style={inputStyle} placeholder="example@example.com" disabled={loading} /></div>
-            <div style={{ marginBottom: '18px' }}><label style={labelStyle} htmlFor="register-password">Mật khẩu</label><PasswordInput id="register-password" value={password} onChange={(e) => setPassword(e.target.value)} inputStyle={inputStyle} placeholder="Nhập mật khẩu..." autoComplete="new-password" disabled={loading} /><p style={{ color: 'var(--text-muted)', fontSize: '0.75rem', marginTop: '6px' }}>Tối thiểu 8 ký tự</p></div>
-            <div style={{ marginBottom: '18px' }}><label style={labelStyle} htmlFor="register-confirm-password">Xác nhận mật khẩu</label><PasswordInput id="register-confirm-password" value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} inputStyle={inputStyle} placeholder="Nhập lại mật khẩu..." autoComplete="new-password" disabled={loading} /></div>
+            <div style={{ marginBottom: '18px' }}><label style={labelStyle} htmlFor="register-username">Tên đăng nhập <span style={requiredMarkStyle} aria-hidden="true">*</span></label><input id="register-username" type="text" value={username} onChange={(e) => setUsername(e.target.value)} style={inputStyle} placeholder="Nhập tên đăng nhập..." disabled={loading} /></div>
+            <div style={{ marginBottom: '18px' }}><label style={labelStyle} htmlFor="register-fullname">Họ tên <span style={requiredMarkStyle} aria-hidden="true">*</span></label><input id="register-fullname" type="text" value={fullname} onChange={(e) => setFullname(e.target.value)} style={inputStyle} placeholder="Nhập họ tên đầy đủ..." disabled={loading} /></div>
+            <div style={{ marginBottom: '18px' }}><label style={labelStyle} htmlFor="register-email">Email <span style={requiredMarkStyle} aria-hidden="true">*</span></label><input id="register-email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} style={inputStyle} placeholder="example@example.com" disabled={loading} /></div>
+            <div style={{ marginBottom: '18px' }}><label style={labelStyle} htmlFor="register-password">Mật khẩu <span style={requiredMarkStyle} aria-hidden="true">*</span></label><PasswordInput id="register-password" value={password} onChange={(e) => setPassword(e.target.value)} inputStyle={inputStyle} placeholder="Nhập mật khẩu..." autoComplete="new-password" disabled={loading} /><p style={{ color: 'var(--text-muted)', fontSize: '0.75rem', marginTop: '6px' }}>Tối thiểu 8 ký tự</p></div>
+            <div style={{ marginBottom: '18px' }}><label style={labelStyle} htmlFor="register-confirm-password">Xác nhận mật khẩu <span style={requiredMarkStyle} aria-hidden="true">*</span></label><PasswordInput id="register-confirm-password" value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} inputStyle={inputStyle} placeholder="Nhập lại mật khẩu..." autoComplete="new-password" disabled={loading} /></div>
             <div style={{ marginBottom: '18px' }}>
-              <label style={labelStyle} htmlFor="register-bank">Ngân hàng *</label>
+              <label style={labelStyle} htmlFor="register-bank">Ngân hàng <span style={requiredMarkStyle} aria-hidden="true">*</span></label>
               <div style={{ display: 'flex', gap: '10px', alignItems: 'center' }}>
                 {/* Logo ngân hàng: ảnh CDN VietQR, fallback chữ viết tắt khi không tải được */}
                 <div style={{ width: '42px', height: '42px', flexShrink: 0, borderRadius: '8px', background: '#fff', padding: '4px', border: '1px solid var(--border-subtle)', display: 'flex', alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
@@ -156,10 +160,13 @@ export default function RegisterPage() {
               </div>
             </div>
             <div style={{ marginBottom: '18px' }}>
-              <label style={labelStyle} htmlFor="register-account">Số tài khoản ngân hàng *</label>
+              <label style={labelStyle} htmlFor="register-account">Số tài khoản ngân hàng <span style={requiredMarkStyle} aria-hidden="true">*</span></label>
               <input id="register-account" type="text" value={accountNumber} onChange={(e) => setAccountNumber(e.target.value.replace(/\s+/g, ''))} style={inputStyle} placeholder="Nhập số tài khoản (8–20 chữ số)" disabled={loading} />
               <p style={{ color: 'var(--text-muted)', fontSize: '0.75rem', marginTop: '6px' }}>Dùng để nhận thanh toán khi có giao dịch hoàn thành.</p>
             </div>
+            <p style={{ color: 'var(--text-muted)', fontSize: '0.75rem', margin: '0 0 12px' }}>
+              <span style={{ color: '#f87171', fontWeight: 700 }}>*</span> Trường bắt buộc
+            </p>
             <button type="submit" disabled={loading} className="btn btn-primary" style={{ width: '100%', padding: '14px', fontSize: '1rem', fontWeight: 700 }}>{loading ? 'Đang đăng ký...' : 'Đăng ký'}</button>
           </form>
         ) : (
