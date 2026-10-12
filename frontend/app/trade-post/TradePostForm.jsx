@@ -18,7 +18,7 @@ const FORM_CONFIG = {
       showUrl: true, urlLabel: 'Link khảo sát', urlPh: 'Nhập link khảo sát (ví dụ: Google Form, Typeform, SurveyMonkey...)',
       showResultUrl: true, resultUrlLabel: 'Link kết quả khảo sát', resultUrlPh: 'Nhập link kết quả khảo sát...',
       showMinutes: true, minutesLabel: 'Thời gian ước lượng (phút)', minutesMin: 1,
-      priceLabel: 'Giá trả / mỗi phản hồi (đ)', priceMin: 10000, priceStep: 5000, priceDefault: 50000,
+      priceLabel: 'Giá trả / mỗi phản hồi (đ)', priceMin: 1000, priceStep: 1000, priceDefault: 50000,
       showQty: true, qtyLabel: 'Số lượng phản hồi cần', qtyMin: 5, qtyDefault: 50,
       submitLabel: 'Xác nhận & Đăng yêu cầu',
     },
