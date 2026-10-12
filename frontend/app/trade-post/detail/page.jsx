@@ -13,6 +13,7 @@ import RelatedProject from '../RelatedProject';
 import PostImage from '../PostImage';
 import TradePostSkills from '../TradePostSkills';
 import OwnerName from '../OwnerName';
+import SurveyResultButton from '../SurveyResultButton';
 import TradeReviewForm from '../TradeReviewForm';
 import { Stars } from '../../StarRating';
 import ReportButton from '../../report/ReportDialog';
@@ -194,6 +195,8 @@ function DetailView() {
                 </span>
               )}
             </span>
+            {/* Nút tới trang kết quả khảo sát — component tự ẩn nếu không phải chủ bài khảo sát */}
+            <SurveyResultButton tradePost={tradePost} currentUser={currentUser} isOwner={detail.isOwner} />
             <button type="button" className="btn btn-outline btn-sm" onClick={() => setShowEdit(true)}>
               ✏️ Chỉnh sửa
             </button>

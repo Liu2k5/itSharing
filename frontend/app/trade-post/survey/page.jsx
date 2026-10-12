@@ -6,6 +6,7 @@ import TradePostForm from '../TradePostForm';
 import MyPosts from '../MyPosts';
 import SearchBox, { useDebounced } from '../../SearchBox';
 import TradePostActions from '../TradePostActions';
+import SurveyResultButton from '../SurveyResultButton';
 import RelatedProject from '../RelatedProject';
 import { TradePostLoadMore, useTradePostPagination } from '../TradePostPagination';
 import TradePostSkills from '../TradePostSkills';
@@ -245,6 +246,14 @@ function SurveyView({ currentUser, addNotification, loadingUser }) {
                     {currentUser && (
                       <TradePostActions tradePost={survey} tradeId={survey.myTradeId} currentUser={currentUser} onActionDone={handleFetchSurveyRequests} />
                     )}
+
+                    {/* Nút tới trang kết quả khảo sát — CHỈ chủ bài khảo sát (SURVEY + REQUEST) thấy được */}
+                    <SurveyResultButton
+                      tradePost={survey}
+                      currentUser={currentUser}
+                      isOwner={isOwner}
+                      style={{ marginTop: '10px' }}
+                    />
                   </div>
                 </div>
               );
