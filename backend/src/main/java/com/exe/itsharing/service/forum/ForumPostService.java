@@ -108,14 +108,14 @@ public class ForumPostService implements DtoMapping<ForumPost, ForumPostDto> {
     }
 
     /**
-     * Danh sách bài diễn đàn HIỂN THỊ CÔNG KHAI: chỉ bài đã duyệt.
+     * Danh sách bài diễn đàn HIỂN THỊ CÔNG KHAI: chỉ bài đã duyệt, SẮP XẾP MỚI NHẤT TRƯỚC.
      * Gói Free có bài "chờ duyệt" → tác giả vẫn thấy bài của mình; Moderator/Admin thấy tất cả.
      */
     @Transactional
     public List<ForumPostDto> findAll(String q, Principal principal) {
         String username = principal == null ? null : principal.getName();
         boolean staff = username != null && safeUtils.safe(() -> validationUtils.isAdminOrModerator(username), false);
-        java.util.stream.Stream<ForumPost> stream = forumPostRepository.findAll().stream()
+        java.util.stream.Stream<ForumPost> stream = forumPostRepository.findAllByOrderByCreatedAtDescIdDesc().stream()
                 .filter(post -> Boolean.TRUE.equals(post.getApproved())
                         || staff
                         || (username != null && post.getAuthor() != null
