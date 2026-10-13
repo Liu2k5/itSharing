@@ -22,6 +22,8 @@ export default function RegisterPage() {
   const [error, setError] = useState('');
   const [successMessage, setSuccessMessage] = useState('');
   const [loading, setLoading] = useState(false);
+  // Đếm ngược (giây) sau khi đăng ký thành công: chờ đọc thông báo rồi mới cho sang trang đăng nhập
+  const [countdown, setCountdown] = useState(null);
   // Trạng thái tải logo ngân hàng (fallback sang chữ viết tắt nếu CDN lỗi)
   const [logoOk, setLogoOk] = useState(true);
 
@@ -31,6 +33,13 @@ export default function RegisterPage() {
       .catch(() => setBanks([]))
       .finally(() => setLoadingBanks(false));
   }, []);
+
+  // Đếm ngược từng giây; hết giờ thì mở khoá nút tới trang đăng nhập
+  useEffect(() => {
+    if (countdown == null || countdown <= 0) return;
+    const timer = setTimeout(() => setCountdown(c => c - 1), 1000);
+    return () => clearTimeout(timer);
+  }, [countdown]);
 
   const selectedBank = banks.find(b => b.bin === bankBin);
   const bankInitials = (selectedBank?.shortName || selectedBank?.code || '?')
@@ -94,6 +103,7 @@ export default function RegisterPage() {
     try {
       const response = await authApi.register(username, password, fullname, email, bankBin, accountNumber.trim().toUpperCase());
       setSuccessMessage(response?.data?.message || 'Đăng ký thành công. Vui lòng kiểm tra email để kích hoạt tài khoản.');
+      setCountdown(5); // cho người dùng đọc thông báo trước khi được sang trang đăng nhập
     } catch (err) {
       const errorMsg = err.response?.data?.error || err.message || 'Đăng ký thất bại';
       setError(errorMsg);
@@ -126,7 +136,16 @@ export default function RegisterPage() {
         </div>
 
         {error && <div style={{ background: 'rgba(244,63,94,0.12)', border: '1px solid rgba(244,63,94,0.3)', borderRadius: 'var(--radius-sm)', padding: '12px 16px', marginBottom: '20px', color: '#fca5a5', fontSize: '0.85rem', textAlign: 'center' }}>{error}</div>}
-        {successMessage && <div style={{ background: 'var(--success-glow)', border: '1px solid rgba(34,197,94,0.35)', borderRadius: 'var(--radius-sm)', padding: '12px 16px', marginBottom: '20px', color: '#86efac', fontSize: '0.85rem', textAlign: 'center' }}>{successMessage}</div>}
+        {successMessage && (
+          <div style={{ background: 'var(--success-glow)', border: '1px solid rgba(34,197,94,0.35)', borderRadius: 'var(--radius-sm)', padding: '12px 16px', marginBottom: '20px', color: '#86efac', fontSize: '0.85rem', textAlign: 'center' }}>
+            {successMessage}
+            {countdown != null && countdown > 0 && (
+              <div style={{ marginTop: '6px', color: 'var(--text-secondary)' }}>
+                Vui lòng đọc thông báo trên — nút tới trang đăng nhập sẽ mở sau {countdown}s…
+              </div>
+            )}
+          </div>
+        )}
 
         {!successMessage ? (
           <form onSubmit={handleRegister}>
@@ -170,7 +189,19 @@ export default function RegisterPage() {
             <button type="submit" disabled={loading} className="btn btn-primary" style={{ width: '100%', padding: '14px', fontSize: '1rem', fontWeight: 700 }}>{loading ? 'Đang đăng ký...' : 'Đăng ký'}</button>
           </form>
         ) : (
-          <button type="button" onClick={() => router.push('/login')} className="btn btn-primary" style={{ width: '100%', padding: '14px', fontSize: '1rem' }}>Đến trang đăng nhập</button>
+          <button
+            type="button"
+            onClick={() => router.push('/login')}
+            disabled={countdown != null && countdown > 0}
+            className="btn btn-primary"
+            style={{
+              width: '100%', padding: '14px', fontSize: '1rem',
+              // Trong lúc đếm ngược: làm mờ nút để thấy rõ là chưa bấm được
+              ...(countdown != null && countdown > 0 ? { opacity: 0.6, cursor: 'not-allowed' } : {}),
+            }}
+          >
+            {countdown != null && countdown > 0 ? `Đợi ${countdown}s để đọc thông báo…` : 'Đến trang đăng nhập'}
+          </button>
         )}
 
         {!successMessage && <div style={{ textAlign: 'center', marginTop: '24px', color: 'var(--text-muted)', fontSize: '0.85rem' }}>Đã có tài khoản? <Link href="/login" style={{ color: 'var(--primary)', fontWeight: 600 }}>Đăng nhập ngay</Link></div>}
