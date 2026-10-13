@@ -52,6 +52,7 @@ public class UserService implements UserDetailsService, DtoMapping<User, UserDto
     private final SafeUtils safeUtils;
     private final TradeRepository tradeRepository;
     private final ApplicationEventPublisher eventPublisher;
+    private final UserDeletionService userDeletionService;
 
     private ResourceDto toResourceDto(Resource resource) {
         if (resource == null) return null;
@@ -441,6 +442,10 @@ public class UserService implements UserDetailsService, DtoMapping<User, UserDto
 
     public void deleteForAdmin(String username, Principal principal) {
         validationUtils.checkAdminOrModerator(principal, USER_MANAGEMENT_FORBIDDEN);
+        // Không cho tự xóa tài khoản đang đăng nhập (tránh admin tự khóa mình)
+        if (principal != null && username.equals(principal.getName())) {
+            throw new IllegalArgumentException("Không thể xóa tài khoản đang đăng nhập. Hãy dùng một tài khoản quản trị khác.");
+        }
         delete(username);
     }
 
@@ -653,15 +658,21 @@ public class UserService implements UserDetailsService, DtoMapping<User, UserDto
         }
     }
 
+    /**
+     * Xóa người dùng cùng dữ liệu liên quan.
+     * Dữ liệu không thể tự dọn (bài đăng giao dịch, giao dịch) sẽ khiến thao tác bị chặn —
+     * xem {@link UserDeletionService}.
+     */
     @Transactional
     public void delete(String username) {
-        validationUtils.checkExists(
+        User user = validationUtils.checkExists(
                 username, userRepository, "Không tìm thấy người dùng: " + username);
-        try {
-            userRepository.deleteById(username);
-        } catch (Exception e) {
-            throw new RuntimeException("Lỗi khi xóa người dùng: " + e.getMessage(), e);
+        // Tài khoản ADMIN không xóa được qua API (tránh tự khóa hệ thống) — dùng "Vô hiệu hóa" nếu cần
+        if (user.getRole() != null && user.getRole().contains(Role.ADMIN)) {
+            throw new IllegalArgumentException("Không thể xóa tài khoản ADMIN: " + username
+                    + ". Hãy dùng chức năng \"Vô hiệu hóa\" nếu cần khóa tài khoản này.");
         }
+        userDeletionService.deleteUser(username);
     }
 
     @Transactional
