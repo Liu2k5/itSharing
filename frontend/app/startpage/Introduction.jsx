@@ -1,10 +1,30 @@
 'use client';
 
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
+import { publicStatsApi } from '../../src/api';
+
+/**
+ * 4 ô số liệu ở ĐẦU trang giới thiệu (khách chưa đăng nhập vẫn xem được).
+ * Dữ liệu lấy từ API công khai GET /api/public-stats; chưa tải xong thì hiển thị "—".
+ */
+const STAT_CARDS = [
+    { key: 'members', icon: '👥', label: 'Thành viên', field: 'totalMembers', color: '#06b6d4' },
+    { key: 'requests', icon: '📋', label: 'Bài yêu cầu', field: 'totalRequests', color: '#6366f1' },
+    { key: 'offers', icon: '🤝', label: 'Bài cung cấp dịch vụ', field: 'totalOffers', color: '#10b981' },
+    { key: 'completed', icon: '✅', label: 'Giao dịch hoàn thành', field: 'completedTrades', color: '#f59e0b' },
+];
 
 function Introduction() {
   const router = useRouter();
+  const [stats, setStats] = useState(null);
+
+  useEffect(() => {
+    publicStatsApi.get()
+      .then(res => setStats(res.data))
+      .catch(() => setStats(null));
+  }, []);
+
     return (
         <div className="introduction-view fade-in" style={{ padding: '0', minHeight: '100vh' }}>
 
@@ -29,13 +49,26 @@ function Introduction() {
                     <p style={{ fontSize: '1.2rem', color: 'var(--text-secondary)', marginBottom: '40px', lineHeight: '1.6' }}>
                         ITSharing là cộng đồng kết nối các nhà phát triển, sinh viên và chuyên gia IT. Cùng nhau trao đổi dữ liệu, làm khảo sát nhận thưởng, và tìm kiếm cơ hội hợp tác dự án ngay hôm nay!
                     </p>
-                    <div style={{ display: 'flex', gap: '16px', justifyContent: 'center' }}>
+                    <div style={{ display: 'flex', gap: '16px', justifyContent: 'center', flexWrap: 'wrap' }}>
                         <button className="btn btn-primary" style={{ padding: '12px 32px', fontSize: '1.1rem' }} onClick={() => router.push('/register')}>
                             Tham gia ngay
                         </button>
                         <button className="btn btn-outline" style={{ padding: '12px 32px', fontSize: '1.1rem' }} onClick={() => router.push('/login')}>
                             Đăng nhập
                         </button>
+                    </div>
+
+                    {/* Số liệu thống kê công khai — hiển thị ngay đầu trang giới thiệu */}
+                    <div className="grid-4" style={{ marginTop: '48px' }}>
+                        {STAT_CARDS.map((card) => (
+                            <div key={card.key} className="glass-panel" style={{ padding: '18px 14px' }}>
+                                <div style={{ fontSize: '1.5rem', lineHeight: 1 }}>{card.icon}</div>
+                                <div style={{ fontSize: '1.9rem', fontWeight: 800, lineHeight: 1.2, marginTop: '6px', color: card.color }}>
+                                    {stats?.[card.field] == null ? '—' : Number(stats[card.field]).toLocaleString('vi-VN')}
+                                </div>
+                                <div style={{ color: 'var(--text-secondary)', fontSize: '0.85rem', marginTop: '4px' }}>{card.label}</div>
+                            </div>
+                        ))}
                     </div>
                 </div>
             </div>

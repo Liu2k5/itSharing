@@ -33,6 +33,7 @@ public class SecurityConfig {
         Urls.API + Urls.BANK + "/**",
         Urls.API + Urls.CATEGORY_SKILL + "/**",
         Urls.API + Urls.FORUM + "/**",
+        Urls.API + Urls.PUBLIC_STATS + "/**",
     };
 
     private final String[] LOGGED_IN_ALLOWED = {

@@ -17,6 +17,7 @@ public class Urls {
     public static final String REPORT = "/report";
     public static final String SANCTION = "/sanction";
     public static final String STATS = "/stats";
+    public static final String PUBLIC_STATS = "/public-stats";
     public static final String USER_MANAGEMENT = "/user-management";
     public static final String MEMBERSHIP = "/membership";
     public static final String TRADE = "/trade";

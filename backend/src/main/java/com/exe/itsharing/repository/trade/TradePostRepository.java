@@ -99,6 +99,9 @@ public interface TradePostRepository extends JpaRepository<TradePost, Long> {
     /** Số bài đăng giao dịch của người dùng từ một mốc thời gian (dùng cho hạn mức theo tháng). */
     long countByUser_UsernameAndCreatedAtGreaterThanEqual(String username, java.time.LocalDateTime from);
 
+    /** Số bài đăng ĐÃ TẠO theo chiều giao dịch (REQUEST / OFFER) — dùng cho thống kê công khai. */
+    long countByPostType(TradePostType postType);
+
     /** Số bài đăng còn hiệu lực theo loại (đã duyệt và chưa đóng). */
     @Query("""
             SELECT COUNT(post)

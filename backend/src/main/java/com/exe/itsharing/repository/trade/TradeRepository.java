@@ -78,6 +78,9 @@ public interface TradeRepository extends JpaRepository<Trade, Long> {
     /** Số giao dịch đã HOÀN THÀNH mà người dùng là nhà cung cấp (bên nhận tiền). */
     long countByToUser_UsernameAndBusinessStep(String username, TradeBusinessStep step);
 
+    /** Số giao dịch đang ở một bước nghiệp vụ (dùng đếm giao dịch đã hoàn thành). */
+    long countByBusinessStep(TradeBusinessStep step);
+
     /**
      * True nếu người dùng đang có giao dịch ở bước nghiệp vụ chỉ định — dùng để chặn
      * thay đổi thông tin ngân hàng khi còn giao dịch đang chờ xử lý.
