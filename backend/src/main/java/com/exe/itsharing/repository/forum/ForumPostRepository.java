@@ -24,7 +24,7 @@ public interface ForumPostRepository extends JpaRepository<ForumPost, Long> {
     /** Bài viết diễn đàn đang chờ duyệt (chưa duyệt hoặc bị từ chối) — Moderator xử lý. */
     @org.springframework.data.jpa.repository.Query("""
             SELECT post FROM ForumPost post
-            WHERE post.approved IS NULL OR post.approved = false
+            WHERE post.approved IS NULL
             ORDER BY post.createdAt DESC, post.id DESC
             """)
     List<ForumPost> findPending();

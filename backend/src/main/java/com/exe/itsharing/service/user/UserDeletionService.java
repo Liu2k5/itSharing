@@ -109,6 +109,51 @@ public class UserDeletionService {
 
     private static final String DELETE_USER = "DELETE FROM users WHERE username = :username";
 
+    // ── Chuyển quyền / xóa hẳn nhóm chat & dự án mà người dùng đang làm chủ ──────────────
+    // Quy ước của app: chủ nhóm chat KHÔNG thể rời nhóm, chủ dự án KHÔNG thể tự xóa mình.
+    // Vì vậy khi xóa tài khoản: nếu còn người khác cùng tham gia → chuyển quyền chủ cho
+    // người đó (chọn theo thứ tự username cho kết quả xác định); nếu không còn ai → xóa hẳn.
+
+    /** Các nhóm chat mà người dùng làm chủ. */
+    private static final String OWNED_CONVERSATIONS =
+            "SELECT conversation_id FROM conversation_participant WHERE username = :username AND is_owner = true";
+    /** Thành viên khác đầu tiên của nhóm chat (người sẽ nhận quyền chủ). */
+    private static final String OTHER_CONVERSATION_MEMBER = """
+            SELECT username FROM conversation_participant
+            WHERE conversation_id = :conversationId AND username <> :username
+            ORDER BY username LIMIT 1
+            """;
+    private static final String PROMOTE_CONVERSATION_OWNER =
+            "UPDATE conversation_participant SET is_owner = true WHERE conversation_id = :conversationId AND username = :newOwner";
+
+    /** Xóa hẳn nhóm chat không còn ai khác (gỡ liên kết ở project/trade_post trước). */
+    private static final List<String> DELETE_CONVERSATION = List.of(
+            "UPDATE project SET conversation_id = NULL WHERE conversation_id = :conversationId",
+            "UPDATE trade_post SET conversation_id = NULL WHERE conversation_id = :conversationId",
+            "DELETE FROM message_resource WHERE message_id IN (SELECT id FROM message WHERE conversation_id = :conversationId)",
+            "DELETE FROM message WHERE conversation_id = :conversationId",
+            "DELETE FROM conversation_participant WHERE conversation_id = :conversationId",
+            "DELETE FROM conversation WHERE id = :conversationId");
+
+    /** Các dự án mà người dùng làm chủ. */
+    private static final String OWNED_PROJECTS =
+            "SELECT project_id FROM project_member WHERE username = :username AND is_owner = true";
+    /** Thành viên khác đầu tiên của dự án (người sẽ nhận quyền chủ). */
+    private static final String OTHER_PROJECT_MEMBER = """
+            SELECT username FROM project_member
+            WHERE project_id = :projectId AND username <> :username
+            ORDER BY username LIMIT 1
+            """;
+    private static final String PROMOTE_PROJECT_OWNER =
+            "UPDATE project_member SET is_owner = true WHERE project_id = :projectId AND username = :newOwner";
+
+    /** Xóa hẳn dự án không còn ai khác: xóa công việc của dự án + gỡ liên kết bài đăng trước. */
+    private static final List<String> DELETE_PROJECT = List.of(
+            "UPDATE trade_post SET project_task_id = NULL WHERE project_task_id IN (SELECT id FROM project_task WHERE project_id = :projectId)",
+            "DELETE FROM project_task WHERE project_id = :projectId",
+            "DELETE FROM project_member WHERE project_id = :projectId",
+            "DELETE FROM project WHERE id = :projectId");
+
     /** Bảng `reputation_score` còn sót từ phiên bản cũ (không còn entity nào map tới). */
     private static final String LEGACY_TABLE_EXISTS =
             "SELECT to_regclass('public.reputation_score') IS NOT NULL";
@@ -156,6 +201,10 @@ public class UserDeletionService {
             // Đảm bảo mọi thay đổi đang chờ được ghi xuống DB trước khi chạy SQL gốc
             entityManager.flush();
 
+            // Bước 1: chuyển quyền chủ nhóm chat / dự án (hoặc xóa hẳn nếu không còn ai khác)
+            handOverOwnership(username);
+
+            // Bước 2: dọn mọi tham chiếu còn lại tới người dùng
             for (String sql : CLEANUP_STATEMENTS) {
                 touched += entityManager.createNativeQuery(sql)
                         .setParameter(PARAM, username)
@@ -191,5 +240,89 @@ public class UserDeletionService {
     private boolean legacyReputationScoreTableExists() {
         Object value = entityManager.createNativeQuery(LEGACY_TABLE_EXISTS).getSingleResult();
         return Boolean.TRUE.equals(value);
+    }
+
+    /**
+     * Xử lý quyền chủ của người dùng sắp bị xóa:
+     * <ul>
+     * <li><b>Nhóm chat</b>: còn thành viên khác → chuyển quyền chủ cho người đầu tiên (theo username);
+     * không còn ai → xóa hẳn nhóm (kèm tin nhắn, thành viên và gỡ liên kết ở dự án/bài đăng).</li>
+     * <li><b>Dự án</b>: còn thành viên khác → chuyển quyền chủ; không còn ai → xóa hẳn dự án
+     * (kèm công việc của dự án và gỡ liên kết bài đăng đang trỏ tới công việc đó).</li>
+     * </ul>
+     * Phải chạy TRƯỚC bước dọn dẹp chung, vì bước đó xóa luôn dòng thành viên của người dùng.
+     */
+    private void handOverOwnership(String username) {
+        int transferredConversations = 0;
+        int deletedConversations = 0;
+        int transferredProjects = 0;
+        int deletedProjects = 0;
+
+        // ── Nhóm chat ─────────────────────────────────────────────────────────────
+        for (Object id : ownedIds(OWNED_CONVERSATIONS, username)) {
+            long conversationId = ((Number) id).longValue();
+            String newOwner = firstOtherMember(OTHER_CONVERSATION_MEMBER, "conversationId", conversationId, username);
+            if (newOwner != null) {
+                entityManager.createNativeQuery(PROMOTE_CONVERSATION_OWNER)
+                        .setParameter("conversationId", conversationId)
+                        .setParameter("newOwner", newOwner)
+                        .executeUpdate();
+                transferredConversations++;
+                log.info("Nhóm chat #{}: chuyển quyền chủ từ @{} sang @{}", conversationId, username, newOwner);
+            } else {
+                for (String sql : DELETE_CONVERSATION) {
+                    entityManager.createNativeQuery(sql)
+                            .setParameter("conversationId", conversationId)
+                            .executeUpdate();
+                }
+                deletedConversations++;
+                log.info("Nhóm chat #{}: không còn thành viên khác → đã xóa hẳn", conversationId);
+            }
+        }
+
+        // ── Dự án ─────────────────────────────────────────────────────────────────
+        for (Object id : ownedIds(OWNED_PROJECTS, username)) {
+            long projectId = ((Number) id).longValue();
+            String newOwner = firstOtherMember(OTHER_PROJECT_MEMBER, "projectId", projectId, username);
+            if (newOwner != null) {
+                entityManager.createNativeQuery(PROMOTE_PROJECT_OWNER)
+                        .setParameter("projectId", projectId)
+                        .setParameter("newOwner", newOwner)
+                        .executeUpdate();
+                transferredProjects++;
+                log.info("Dự án #{}: chuyển quyền chủ từ @{} sang @{}", projectId, username, newOwner);
+            } else {
+                for (String sql : DELETE_PROJECT) {
+                    entityManager.createNativeQuery(sql)
+                            .setParameter("projectId", projectId)
+                            .executeUpdate();
+                }
+                deletedProjects++;
+                log.info("Dự án #{}: không còn thành viên khác → đã xóa hẳn", projectId);
+            }
+        }
+
+        if (transferredConversations + deletedConversations + transferredProjects + deletedProjects > 0) {
+            log.info("Xử lý quyền chủ của @{}: {} nhóm chat chuyển quyền, {} nhóm chat xóa, "
+                    + "{} dự án chuyển quyền, {} dự án xóa",
+                    username, transferredConversations, deletedConversations,
+                    transferredProjects, deletedProjects);
+        }
+    }
+
+    /** Danh sách id (bigint) theo một câu truy vấn chỉ có tham số username. */
+    private List<?> ownedIds(String sql, String username) {
+        return entityManager.createNativeQuery(sql)
+                .setParameter(PARAM, username)
+                .getResultList();
+    }
+
+    /** Thành viên khác đầu tiên (theo username) của nhóm chat/dự án, null nếu không còn ai. */
+    private String firstOtherMember(String sql, String idParam, long id, String username) {
+        List<?> rows = entityManager.createNativeQuery(sql)
+                .setParameter(idParam, id)
+                .setParameter(PARAM, username)
+                .getResultList();
+        return rows.isEmpty() ? null : String.valueOf(rows.get(0));
     }
 }
