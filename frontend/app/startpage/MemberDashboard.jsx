@@ -47,7 +47,7 @@ function MemberDashboard({ currentUser, setTab }) {
         marginBottom: '30px',
         position: 'relative',
         overflow: 'hidden',
-        background: 'linear-gradient(135deg, rgba(14, 19, 38, 0.9) 0%, rgba(22, 30, 56, 0.7) 100%)',
+        background: 'var(--hero-gradient-soft)',
         borderRadius: 'var(--radius-lg)',
         border: '1px solid rgba(255, 255, 255, 0.08)'
       }}>

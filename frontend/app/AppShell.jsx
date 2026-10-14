@@ -7,6 +7,7 @@ import { authApi, notificationsApi } from '../src/api';
 import { avatarSrc, handleAvatarError } from '../src/imageUrls';
 import { notifHref } from '../src/notifHref';
 import Sidebar from './Sidebar';
+import ThemeToggle from './ThemeToggle';
 
 /* ─── Context ─────────────────────────────────────────── */
 const AppShellContext = createContext(null);
@@ -265,6 +266,7 @@ export default function AppShell({ children }) {
               <h2 className="header-title">{tabTitles[activeTab] || 'ITSharing'}</h2>
             </div>
             <div className="header-actions">
+              <ThemeToggle />
               {currentUser ? (
                 <HeaderActions
                   currentUser={currentUser}

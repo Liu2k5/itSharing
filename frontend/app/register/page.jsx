@@ -7,6 +7,7 @@ import banksApi from '@/src/api/banks';
 import Link from 'next/link';
 import Logo from '../Logo';
 import PasswordInput from '../PasswordInput';
+import ThemeToggle from '../ThemeToggle';
 
 export default function RegisterPage() {
   const router = useRouter();
@@ -128,6 +129,8 @@ export default function RegisterPage() {
 
   return (
     <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '20px' }}>
+      {/* Nút đổi giao diện: trang này không có AppShell nên dùng biến thể nổi */}
+      <ThemeToggle fixed />
       <div className="glass-panel fade-in" style={{ width: '100%', maxWidth: '520px', padding: '40px 36px' }}>
         <div style={{ textAlign: 'center', marginBottom: '30px' }}>
           <Logo width={200} height={58} style={{ margin: '0 auto 16px', display: 'flex' }} />

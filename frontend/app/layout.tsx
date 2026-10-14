@@ -49,9 +49,20 @@ export default function RootLayout({
   return (
     <html
       lang="vi"
+      suppressHydrationWarning
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
-      <body className="min-h-full flex flex-col">{children}</body>
+      <body className="min-h-full flex flex-col">
+        {/* Áp dụng giao diện đã lưu (localStorage) TRƯỚC khi trang vẽ để tránh nháy màu.
+            Giao diện tối là mặc định; chỉ đổi khi người dùng đã chọn "Sáng". */}
+        <script
+          dangerouslySetInnerHTML={{
+            __html:
+              "try{if(localStorage.getItem('itsharing_theme')==='light'){document.documentElement.dataset.theme='light';}}catch(e){}",
+          }}
+        />
+        {children}
+      </body>
     </html>
   );
 }

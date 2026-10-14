@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { authApi } from "../../src/api";
 import Logo from "../Logo";
+import ThemeToggle from "../ThemeToggle";
 import PasswordInput from "../PasswordInput";
 
 export default function Login() {
@@ -40,6 +41,8 @@ export default function Login() {
         padding: "20px",
       }}
     >
+      {/* Nút đổi giao diện: trang này không có AppShell nên dùng biến thể nổi */}
+      <ThemeToggle fixed />
       <div
         className="glass-panel fade-in"
         style={{

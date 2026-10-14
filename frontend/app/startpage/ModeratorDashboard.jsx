@@ -69,7 +69,7 @@ function ModeratorDashboard({ currentUser }) {
         marginBottom: '30px',
         position: 'relative',
         overflow: 'hidden',
-        background: 'linear-gradient(135deg, rgba(14, 19, 38, 0.9) 0%, rgba(60, 16, 40, 0.6) 100%)',
+        background: 'var(--hero-gradient-warm)',
         borderRadius: 'var(--radius-lg)',
         border: '1px solid rgba(255, 255, 255, 0.08)'
       }}>

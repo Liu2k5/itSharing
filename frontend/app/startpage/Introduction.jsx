@@ -32,7 +32,7 @@ function Introduction() {
             <div style={{
                 padding: '80px 30px',
                 textAlign: 'center',
-                background: 'linear-gradient(135deg, rgba(14, 19, 38, 0.95) 0%, rgba(22, 30, 56, 0.9) 100%)',
+                background: 'var(--hero-gradient)',
                 borderBottom: '1px solid var(--border-subtle)',
                 position: 'relative',
                 overflow: 'hidden'
@@ -174,7 +174,7 @@ function Introduction() {
             </div>
 
             {/* Loại bài đăng trao đổi dịch vụ Section */}
-            <div style={{ padding: '60px 30px', background: 'linear-gradient(180deg, transparent 0%, rgba(22,30,56,0.4) 100%)' }}>
+            <div style={{ padding: '60px 30px', background: 'var(--cta-gradient)' }}>
                 <div style={{ maxWidth: '1000px', margin: '0 auto' }}>
                     <div style={{ textAlign: 'center', marginBottom: '40px' }}>
                         <h2 style={{ fontSize: '2.5rem', fontWeight: '700' }}>🔄 Các loại bài đăng trao đổi dịch vụ</h2>
@@ -287,7 +287,7 @@ function Introduction() {
             </div>
 
             {/* CTA Footer */}
-            <div style={{ padding: '70px 30px', textAlign: 'center', background: 'linear-gradient(135deg, rgba(14,19,38,0.95) 0%, rgba(22,30,56,0.9) 100%)', borderTop: '1px solid var(--border-subtle)' }}>
+            <div style={{ padding: '70px 30px', textAlign: 'center', background: 'var(--hero-gradient)', borderTop: '1px solid var(--border-subtle)' }}>
                 <h2 style={{ fontSize: '2.2rem', fontWeight: '700', marginBottom: '16px' }}>
                     Sẵn sàng bắt đầu? <span className="gradient-text">Tham gia ITSharing.</span>
                 </h2>
