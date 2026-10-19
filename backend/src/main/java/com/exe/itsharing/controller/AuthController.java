@@ -109,9 +109,15 @@ public class AuthController {
         } catch (IllegalArgumentException e) {
             return ResponseEntity.badRequest()
                     .body(Map.of("error", e.getMessage()));
+        } catch (IllegalStateException e) {
+            // Lỗi hạ tầng gửi mail (SMTP chưa cấu hình, sai App Password, timeout...).
+            // Không trả chi tiết kỹ thuật ra ngoài; chi tiết đã được ghi ở EmailService.
+            return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)
+                    .body(Map.of("error", "Không gửi được email đặt lại mật khẩu. "
+                            + "Vui lòng thử lại sau ít phút hoặc liên hệ quản trị viên."));
         } catch (Exception e) {
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
-                    .body(Map.of("error", "Lỗi khi gửi email đặt lại mật khẩu: " + e.getMessage()));
+                    .body(Map.of("error", "Không thể gửi email đặt lại mật khẩu. Vui lòng thử lại sau."));
         }
     }
 

@@ -718,7 +718,10 @@ public class TradePostService implements DtoMapping<TradePost, TradePostDto> {
 
         try {
             Conversation conversation = conversationService.create(conversationName, List.of(postOwner), currentUser);
-            connectConversation(tradePostId, conversation.getId(), principal);
+            // Người bấm "Liên hệ" thường là người tham gia, không phải chủ bài.
+            // Không gọi connectConversation() ở đây vì hàm đó dành cho thao tác
+            // liên kết thủ công của chủ bài và có chốt quyền chủ bài đăng.
+            linkConversationToPost(post, conversation);
             return conversation;
         } catch (Exception e) {
             throw new RuntimeException("Lỗi khi tạo và liên kết cuộc trò chuyện cho bài đăng #" + tradePostId + ": " + e.getMessage(), e);
@@ -975,6 +978,11 @@ public class TradePostService implements DtoMapping<TradePost, TradePostDto> {
         validationUtils.checkTradePostOwner(tradePost, principal, "Chỉ chủ bài đăng mới được liên kết cuộc trò chuyện");
         Conversation conversation = validationUtils.checkExists(
                 conversationId, conversationRepository, "Không tìm thấy cuộc trò chuyện: " + conversationId);
+        return linkConversationToPost(tradePost, conversation);
+        }
+
+        /** Liên kết nội bộ sau khi caller đã hoàn tất kiểm tra quyền phù hợp. */
+        private Conversation linkConversationToPost(TradePost tradePost, Conversation conversation) {
         List<ConversationParticipant> conversationParticipants = conversationParticipantRepository.findByConversation_Id(conversation.getId());
         List<User> participants = conversationParticipants.stream()
                 .map(ConversationParticipant::getUser)
@@ -991,7 +999,7 @@ public class TradePostService implements DtoMapping<TradePost, TradePostDto> {
             tradePostRepository.save(tradePost);
             return conversation;
         } catch (Exception e) {
-            throw new RuntimeException("Lỗi khi liên kết cuộc trò chuyện vào bài đăng #" + tradePostId + ": " + e.getMessage(), e);
+            throw new RuntimeException("Lỗi khi liên kết cuộc trò chuyện vào bài đăng #" + tradePost.getId() + ": " + e.getMessage(), e);
         }
     }
 

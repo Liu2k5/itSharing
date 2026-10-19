@@ -235,6 +235,13 @@ public class UserService implements UserDetailsService, DtoMapping<User, UserDto
     @Value("${spring.mail.username}")
     private String systemEmail;
 
+    /**
+     * Chế độ dev/demo: khi không gửi được email đặt lại mật khẩu, vẫn giữ token và ghi liên kết
+     * vào log. Mặc định FALSE — không được bật trên production vì log sẽ chứa token.
+     */
+    @Value("${app.mail.log-reset-link-on-failure:false}")
+    private boolean logResetLinkOnFailure;
+
     public void initAdmin() {
         if (!userRepository.existsById(systemUsername)) {
             User admin = User.builder()
@@ -597,12 +604,21 @@ public class UserService implements UserDetailsService, DtoMapping<User, UserDto
         String resetToken = UUID.randomUUID().toString();
         user.setVerificationToken(resetToken);
         user.setVerificationTokenExpiresAt(LocalDateTime.now().plusHours(1));
+        userRepository.save(user);
 
         try {
-            userRepository.save(user);
             emailService.sendPasswordResetEmail(user.getEmail(), user.getUsername(), resetToken);
-        } catch (Exception e) {
-            throw new RuntimeException("Lỗi khi gửi email đặt lại mật khẩu: " + e.getMessage(), e);
+        } catch (RuntimeException e) {
+            if (!logResetLinkOnFailure) {
+                // Không gửi được email nghĩa là người dùng không thể hoàn tất đặt lại mật khẩu.
+                // Dùng IllegalStateException để controller trả về thông báo thân thiện (503)
+                // thay vì 500 kèm chi tiết SMTP.
+                throw new IllegalStateException("Không gửi được email đặt lại mật khẩu", e);
+            }
+            // Chế độ dev (app.mail.log-reset-link-on-failure=true): vẫn giữ token đã lưu
+            // và ghi liên kết vào log để test được luồng đặt lại khi chưa có SMTP.
+            log.warn("Không gửi được email đặt lại mật khẩu cho @{}. Liên kết (chỉ dùng khi dev): {}",
+                    user.getUsername(), emailService.buildResetLink(resetToken));
         }
     }
 

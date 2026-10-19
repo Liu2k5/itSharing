@@ -6,6 +6,7 @@ import org.springframework.mail.SimpleMailMessage;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.stereotype.Service;
 
+import jakarta.annotation.PostConstruct;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
@@ -20,6 +21,30 @@ public class EmailService {
 
     @Value("${spring.mail.username}")
     private String fromEmail;
+
+    /** Mật khẩu SMTP — chỉ dùng để cảnh báo sớm khi chưa cấu hình (xem {@link #warnIfMailNotConfigured()}). */
+    @Value("${spring.mail.password:}")
+    private String mailPassword;
+
+    /**
+     * Kiểm tra cấu hình mail ngay lúc khởi động. Khi thiếu username/password, Gmail sẽ từ chối
+     * xác thực (AUTHENTICATIONFAILED) làm cả email kích hoạt lẫn email đặt lại mật khẩu thất bại;
+     * cảnh báo rõ trong log để tránh mất thời gian dò lỗi.
+     */
+    @PostConstruct
+    void warnIfMailNotConfigured() {
+        if (fromEmail == null || fromEmail.isBlank() || mailPassword == null || mailPassword.isBlank()) {
+            log.warn("CẤU HÌNH EMAIL CHƯA ĐẦY ĐỦ (spring.mail.username / spring.mail.password đang trống): "
+                    + "email kích hoạt tài khoản và email đặt lại mật khẩu sẽ KHÔNG gửi được. "
+                    + "Hãy đặt SPRING_MAIL_USERNAME / SPRING_MAIL_PASSWORD trong .env "
+                    + "(Gmail yêu cầu App Password 16 ký tự, không phải mật khẩu đăng nhập).");
+        }
+    }
+
+    /** Liên kết đặt lại mật khẩu gửi cho người dùng (cũng dùng để ghi log khi môi trường dev chưa có SMTP). */
+    public String buildResetLink(String token) {
+        return frontendBaseUrl + "/reset-password?token=" + token;
+    }
 
     public void sendAccountActivationEmail(String toEmail, String username, String token) {
         if (toEmail == null || toEmail.isBlank()) {
@@ -53,7 +78,7 @@ public class EmailService {
             throw new IllegalArgumentException("Email không được để trống");
         }
 
-        String resetLink = frontendBaseUrl + "/reset-password?token=" + token;
+        String resetLink = buildResetLink(token);
         String subject = "Đặt lại mật khẩu ITSharing";
         String text = "Xin chào " + username + ",\n\n"
                 + "Bạn vừa yêu cầu đặt lại mật khẩu cho tài khoản ITSharing.\n"
