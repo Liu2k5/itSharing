@@ -11,9 +11,11 @@ import org.springframework.stereotype.Service;
 import com.exe.itsharing.dto.trade.TradeDto;
 import com.exe.itsharing.entity.trade.Trade;
 import com.exe.itsharing.entity.trade.TradePost;
+import com.exe.itsharing.entity.user.RolePermission;
 import com.exe.itsharing.entity.user.User;
 import com.exe.itsharing.enums.TradeBusinessAction;
 import com.exe.itsharing.enums.TradeBusinessStep;
+import com.exe.itsharing.enums.entity.Permission;
 import com.exe.itsharing.enums.entity.TradePostType;
 import com.exe.itsharing.enums.entity.TradeType;
 import com.exe.itsharing.event.trade.TradeBusinessStepChangedEvent;
@@ -22,6 +24,8 @@ import com.exe.itsharing.repository.trade.TradePostRepository;
 import com.exe.itsharing.repository.trade.TradeRepository;
 import com.exe.itsharing.repository.user.UserRepository;
 import com.exe.itsharing.service.payment.PaymentService;
+import com.exe.itsharing.service.user.MembershipService;
+import com.exe.itsharing.service.user.RolePermissionService;
 import com.exe.itsharing.service.user.UserService;
 import com.exe.itsharing.util.SafeUtils;
 import com.exe.itsharing.util.ValidationUtils;
@@ -44,7 +48,8 @@ public class TradeService implements DtoMapping<Trade, TradeDto> {
     private final ApplicationEventPublisher applicationEventPublisher;
     private final PaymentService paymentService;
     private final BillService billService;
-    private final com.exe.itsharing.service.user.MembershipService membershipService;
+    private final MembershipService membershipService;
+    private final RolePermissionService rolePermissionService;
 
     @Override
     @Transactional
@@ -265,6 +270,14 @@ public class TradeService implements DtoMapping<Trade, TradeDto> {
 
     public List<TradeBusinessAction> getPermittedActions(Long tradePostId, Long tradeId, Principal principal) {
         validationUtils.checkPrincipal(principal);
+        User currentUser = validationUtils.checkExists(
+                principal.getName(), userRepository, "Không tìm thấy người dùng: " + principal.getName());
+        List<Permission> permissions = currentUser.getRole().stream()
+                .map(role -> rolePermissionService.findByRole(role))
+                .flatMap(List::stream)
+                .map(rolePermission -> rolePermission.getPermission())
+                .toList();
+
         TradePost tradePost = validationUtils.checkExists(
                 tradePostId, tradePostRepository, "Không tìm thấy bài đăng: " + tradePostId);
         List<TradeBusinessAction> actions = new ArrayList<>(
@@ -282,6 +295,18 @@ public class TradeService implements DtoMapping<Trade, TradeDto> {
                         TradeBusinessStep.NEW, action);
                 return step != null;
             });
+        } else
+        if (!permissions.contains(Permission.APPLICATION)) {
+            actions.remove(TradeBusinessAction.SEND_APPLICATION);
+            actions.remove(TradeBusinessAction.APPROVE_APPLICATION);
+        } else
+        if (!permissions.contains(Permission.TASK)) {
+            actions.remove(TradeBusinessAction.SEND_TASK);
+            actions.remove(TradeBusinessAction.APPROVE_TASK);
+        } else
+        if (!permissions.contains(Permission.EVIDENCE)) {
+            actions.remove(TradeBusinessAction.SEND_EVIDENCE);
+            actions.remove(TradeBusinessAction.APPROVE_EVIDENCE);
         } else
         if (actions.contains(TradeBusinessAction.SEND_APPLICATION)) {
                 // người tương tác nộp đơn: Kiểm tra xem còn lượt ứng tuyển hay không

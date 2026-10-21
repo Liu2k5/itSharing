@@ -248,10 +248,7 @@ function ResourceView({ currentUser, addNotification, loadingUser }) {
                   </div>
 
                   {/* Action buttons row */}
-                  {currentUser &&
-                  (currentUser.permissions.includes('APPLICATION') || 
-                  currentUser.permissions.includes('TASK') || 
-                  currentUser.permissions.includes('EVIDENCE')) && (
+                  {currentUser && (
                     <TradePostActions tradePost={req} tradeId={req.myTradeId} currentUser={currentUser} onActionDone={handleFetchRequests} />
                   )}
                 </div>

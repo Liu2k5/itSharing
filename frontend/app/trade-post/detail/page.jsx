@@ -523,9 +523,6 @@ function ParticipantCard({ participant, tradePostId, tradePostUsername, postInfo
 
       {/* TradePostActions bên trong thẻ người tham gia — nút nghiệp vụ theo getAvailableActions,
           scope theo đúng trade của thẻ này (chủ bài có thể có nhiều hơn 1 trade) */}
-      (currentUser.permissions.includes('APPLICATION') || 
-      currentUser.permissions.includes('TASK') || 
-      currentUser.permissions.includes('EVIDENCE')) && (
       <TradePostActions
         tradePost={{ id: tradePostId, username: tradePostUsername, ...(postInfo || {}) }}
         currentUser={currentUser}
@@ -535,7 +532,6 @@ function ParticipantCard({ participant, tradePostId, tradePostUsername, postInfo
         tasks={tasks}
         evidence={evidences}
       />
-      )
 
       {/* PaymentPanel — hiển thị QR + xác nhận "đã nhận tiền" (bên nhận) khi trade đã vào
           COMPLETION_PENDING. Sau khi PAID, getAvailableActions mới trả về action hoàn tất. */}
