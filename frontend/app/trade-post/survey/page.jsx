@@ -14,6 +14,16 @@ import OwnerName from '../OwnerName';
 import PostImage from '../PostImage';
 import SkillPriorityHint from '../SkillPriorityHint';
 
+function getSurveyUrl(value) {
+  if (!value || typeof value !== 'string') return null;
+  try {
+    const url = new URL(value.trim());
+    return url.protocol === 'http:' || url.protocol === 'https:' ? url.href : null;
+  } catch {
+    return null;
+  }
+}
+
 export default function SurveyPage() {
   return (
     <AppShell>
@@ -184,6 +194,7 @@ function SurveyView({ currentUser, addNotification, loadingUser }) {
               const isFilled = completedSurveyIds.includes(survey.id);
               const progressPercent = Math.min(100, Math.round(((survey.applicationCount || 0) / (survey.applicationLimit || 1)) * 100));
               const parsedTime = survey.minutes || 5;
+              const surveyUrl = getSurveyUrl(survey.url);
 
               return (
                 <div key={survey.id} className="glass-panel" style={{ padding: '24px', display: 'flex', flexDirection: 'column', minHeight: '300px' }}>
@@ -228,6 +239,18 @@ function SurveyView({ currentUser, addNotification, loadingUser }) {
 
                   {/* 5. Content */}
                   <div style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', marginBottom: '12px', lineHeight: '1.5', flex: 1 }}>{survey.content.slice(0, limitedContentLength)}...</div>
+
+                  {surveyUrl && (
+                    <a
+                      href={surveyUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="btn btn-secondary"
+                      style={{ alignSelf: 'flex-start', marginBottom: '12px', textDecoration: 'none' }}
+                    >
+                      ↗ Mở khảo sát
+                    </a>
+                  )}
 
                   {/* 6. Footer */}
                   <div style={{ borderTop: '1px solid var(--border-subtle)', paddingTop: '12px', marginTop: 'auto' }}>
