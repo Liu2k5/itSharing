@@ -226,7 +226,10 @@ function SupportView({ currentUser, addNotification, loadingUser }) {
                   </div>
 
                   {/* Action buttons row */}
-                  {currentUser && (
+                  {currentUser &&
+                  (currentUser.permissions.includes('APPLICATION') || 
+                  currentUser.permissions.includes('TASK') || 
+                  currentUser.permissions.includes('EVIDENCE')) && (
                     <TradePostActions tradePost={req} tradeId={req.myTradeId} currentUser={currentUser} onActionDone={handleFetchRequests} />
                   )}
                 </div>

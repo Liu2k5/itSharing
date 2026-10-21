@@ -318,9 +318,9 @@ function SurveyView({ currentUser, addNotification, loadingUser }) {
 
                   {/* Action buttons row */}
                   {currentUser && 
-                  currentUser.permissions.includes('APPLICATION') && 
-                  currentUser.permissions.includes('TASK') && 
-                  currentUser.permissions.includes('EVIDENCE') && (
+                  (currentUser.permissions.includes('APPLICATION') || 
+                  currentUser.permissions.includes('TASK') || 
+                  currentUser.permissions.includes('EVIDENCE')) && (
                     <TradePostActions tradePost={prov} tradeId={prov.myTradeId} currentUser={currentUser} onActionDone={handleFetchOffers} />
                   )}
                 </div>
