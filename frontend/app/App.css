@@ -863,6 +863,18 @@ html[data-theme='light'] body {
   color: var(--text-primary);
 }
 
+/* Native dropdowns can inherit unreadable OS colors on some browsers/devices. */
+select {
+  color: var(--text-primary);
+  background-color: var(--bg-surface);
+  color-scheme: dark;
+}
+
+select option {
+  color: #f8fafc;
+  background-color: #111827;
+}
+
 /* ── Thẻ / panel ──────────────────────────────────────────────────────── */
 html[data-theme='light'] .glass-panel {
   background: rgba(255, 255, 255, 0.86);
@@ -956,14 +968,18 @@ html[data-theme='light'] textarea {
   color: var(--text-primary) !important;
 }
 
+html[data-theme='light'] select {
+  color-scheme: light;
+}
+
 html[data-theme='light'] input::placeholder,
 html[data-theme='light'] textarea::placeholder {
   color: #94a3b8;
 }
 
 html[data-theme='light'] select option {
-  background: #ffffff;
-  color: var(--text-primary);
+  background-color: #ffffff;
+  color: #0f172a;
 }
 
 /* ── Chữ màu pastel (dành cho nền tối) → tông đậm hơn cho nền sáng ──────── */
