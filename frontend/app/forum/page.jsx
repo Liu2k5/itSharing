@@ -8,6 +8,11 @@ import SearchBox from '../SearchBox';
 import LazyLoadMore, { useLazyList } from '../LazyList';
 import { forumApi, categorySkillsApi } from '../../src/api';
 
+/* Giới hạn độ dài — PHẢI khớp validation ở backend
+ * (ValidationUtils.POST_TITLE_MAX_LENGTH / POST_CONTENT_MAX_LENGTH). */
+const TITLE_MAX_LENGTH = 256;
+const CONTENT_MAX_LENGTH = 10000;
+
 export default function ForumPage() {
   return (
     <AppShell>
@@ -50,6 +55,15 @@ function ForumContent() {
   const handleCreate = async (e) => {
     e.preventDefault();
     if (!title.trim() || !content.trim()) return;
+    // Giới hạn PHẢI khớp backend (ValidationUtils.POST_TITLE_MAX_LENGTH / POST_CONTENT_MAX_LENGTH)
+    if (title.trim().length > TITLE_MAX_LENGTH) {
+      window.__appPopup(`Tiêu đề không được vượt quá ${TITLE_MAX_LENGTH} ký tự.`);
+      return;
+    }
+    if (content.trim().length > CONTENT_MAX_LENGTH) {
+      window.__appPopup(`Nội dung không được vượt quá ${CONTENT_MAX_LENGTH} ký tự.`);
+      return;
+    }
     setUploading(true);
     try {
       const res = await forumApi.create({
@@ -119,9 +133,17 @@ function ForumContent() {
       {showForm && (
         <form onSubmit={handleCreate} className="glass-panel" style={{ padding: '20px', marginBottom: '24px' }}>
           <input type="text" placeholder="Tiêu đề" value={title} onChange={e => setTitle(e.target.value)}
-            style={{ width: '100%', padding: '10px', marginBottom: '12px', borderRadius: '6px', border: '1px solid var(--border-light)', background: 'rgba(255,255,255,0.05)', color: 'var(--text-primary)' }} required />
+            maxLength={TITLE_MAX_LENGTH}
+            style={{ width: '100%', padding: '10px', marginBottom: '4px', borderRadius: '6px', border: '1px solid var(--border-light)', background: 'rgba(255,255,255,0.05)', color: 'var(--text-primary)' }} required />
+          <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)', marginBottom: '12px', textAlign: 'right' }}>
+            {title.trim().length}/{TITLE_MAX_LENGTH}
+          </div>
           <textarea placeholder="Nội dung" value={content} onChange={e => setContent(e.target.value)} rows={4}
-            style={{ width: '100%', padding: '10px', marginBottom: '12px', borderRadius: '6px', border: '1px solid var(--border-light)', background: 'rgba(255,255,255,0.05)', color: 'var(--text-primary)' }} required />
+            maxLength={CONTENT_MAX_LENGTH}
+            style={{ width: '100%', padding: '10px', marginBottom: '4px', borderRadius: '6px', border: '1px solid var(--border-light)', background: 'rgba(255,255,255,0.05)', color: 'var(--text-primary)' }} required />
+          <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)', marginBottom: '12px', textAlign: 'right' }}>
+            {content.trim().length}/{CONTENT_MAX_LENGTH}
+          </div>
 
           <div style={{ marginBottom: '12px' }}>
             <label style={{ display: 'block', fontSize: '0.85rem', color: 'var(--text-muted)', marginBottom: '6px' }}>

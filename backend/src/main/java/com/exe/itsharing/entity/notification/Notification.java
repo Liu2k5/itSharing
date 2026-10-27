@@ -6,6 +6,7 @@ import java.time.LocalDateTime;
 import com.exe.itsharing.entity.user.User;
 import com.exe.itsharing.enums.NotificationUrl;
 
+import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
@@ -36,6 +37,11 @@ public class Notification implements Serializable {
     @Enumerated(EnumType.STRING)
     private NotificationUrl url;
 
+    /**
+     * Nội dung thông báo — thường nhúng TIÊU ĐỀ bài đăng (tối đa 256 ký tự) kèm câu mô tả,
+     * nên phải rộng hơn mức mặc định 255 để không bị lỗi "value too long".
+     */
+    @Column(length = 1000)
     private String content;
 
     private String relatedId;

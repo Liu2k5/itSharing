@@ -48,10 +48,11 @@ public class TradePost implements Serializable {
     @ManyToMany
     private List<Skill> skill;
     
-    @Column(length = 100)
+    @Column(length = 256)
     private String title;
 
-    @Column(length = 1000)
+    /** Nội dung chi tiết của bài đăng (tối đa 10000 ký tự — xem ValidationUtils). */
+    @Column(length = 10000)
     private String content;
 
     private String url;

@@ -4,6 +4,11 @@ import React, { useEffect, useState } from 'react';
 import { resourcesApi, tradePostsApi } from '../../src/api';
 import TradePostFormOptions from './TradePostFormOptions';
 
+/* Giới hạn độ dài — PHẢI khớp validation ở backend
+ * (ValidationUtils.POST_TITLE_MAX_LENGTH / POST_CONTENT_MAX_LENGTH). */
+const TITLE_MAX_LENGTH = 256;
+const CONTENT_MAX_LENGTH = 10000;
+
 /* ─────────────────────────────────────────────────────────────
  * Cấu hình form theo từng loại giao dịch (TRADE TYPE) + chiều
  * REQUEST / OFFER. Dùng chung cho cả 5 trang tạo và modal sửa bài.
@@ -214,6 +219,18 @@ export default function TradePostForm({
       window.__appPopup('Tiêu đề không được để trống.');
       return;
     }
+    if (title.trim().length > TITLE_MAX_LENGTH) {
+      window.__appPopup(`Tiêu đề không được vượt quá ${TITLE_MAX_LENGTH} ký tự.`);
+      return;
+    }
+    if (!content.trim()) {
+      window.__appPopup('Nội dung không được để trống.');
+      return;
+    }
+    if (content.trim().length > CONTENT_MAX_LENGTH) {
+      window.__appPopup(`Nội dung không được vượt quá ${CONTENT_MAX_LENGTH} ký tự.`);
+      return;
+    }
 
     if (isEdit) {
       // Chỉ gửi các trường người dùng chỉnh sửa — backend sẽ merge & đưa bài về chờ duyệt
@@ -302,7 +319,10 @@ export default function TradePostForm({
         <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 2fr) minmax(180px, 1fr)', gap: '16px' }}>
           <div>
             <label style={labelStyle}>{cfg.titleLabel} *</label>
-            <input type="text" placeholder={cfg.titlePh} value={title} onChange={(e) => setTitle(e.target.value)} style={inputStyle} required />
+            <input type="text" placeholder={cfg.titlePh} value={title} onChange={(e) => setTitle(e.target.value)} style={inputStyle} maxLength={TITLE_MAX_LENGTH} required />
+            <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)', marginTop: '4px', textAlign: 'right' }}>
+              {title.trim().length}/{TITLE_MAX_LENGTH}
+            </div>
           </div>
           <div>
             <label style={labelStyle}>{cfg.priceLabel} *</label>
@@ -382,8 +402,12 @@ export default function TradePostForm({
           value={content}
           onChange={(e) => setContent(e.target.value)}
           style={{ ...inputStyle, resize: 'vertical' }}
+          maxLength={CONTENT_MAX_LENGTH}
           required
         />
+        <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)', marginTop: '4px', textAlign: 'right' }}>
+          {content.trim().length}/{CONTENT_MAX_LENGTH}
+        </div>
         {cfg.showUrl && (
           <div style={{ marginTop: '16px' }}>
             <label style={labelStyle}>{cfg.urlLabel} *</label>

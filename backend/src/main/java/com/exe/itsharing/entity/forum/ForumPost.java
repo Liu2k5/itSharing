@@ -45,6 +45,7 @@ public class ForumPost implements Serializable {
     @OneToMany(cascade = CascadeType.ALL, orphanRemoval = true)
     private List<Resource> resources;
 
+    @Column(length = 256)
     private String title;
 
     @Column(columnDefinition = "TEXT")

@@ -163,6 +163,9 @@ public class ForumPostService implements DtoMapping<ForumPost, ForumPostDto> {
         sanctionService.ensureAllowed(principal.getName(), ReportContentType.FORUM_POST);
         // Hạn mức theo gói người dùng (số bài diễn đàn / tháng)
         membershipService.checkForumPostQuota(principal.getName());
+        // Tiêu đề ≤ 256 ký tự, nội dung ≤ 10000 ký tự (dùng chung với bài đăng giao dịch)
+        validationUtils.checkPostTitle(dto.getTitle());
+        validationUtils.checkPostContent(dto.getContent());
 
         try {
             dto.setAuthorUsername(principal.getName());

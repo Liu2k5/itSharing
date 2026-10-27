@@ -486,6 +486,9 @@ public class TradePostService implements DtoMapping<TradePost, TradePostDto> {
         validationUtils.checkNotNull(tradePostDto, "Dữ liệu bài đăng không được để trống");
         validationUtils.checkNotNull(tradePostDto.getPostType(), "Loại bài đăng không được để trống");
         validationUtils.checkNotNull(tradePostDto.getTradeType(), "Loại giao dịch không được để trống");
+        // Tiêu đề ≤ 256 ký tự, nội dung ≤ 10000 ký tự (dùng chung với bài viết diễn đàn)
+        validationUtils.checkPostTitle(tradePostDto.getTitle());
+        validationUtils.checkPostContent(tradePostDto.getContent());
         if (tradePostDto.getUrl() != null || tradePostDto.getResultUrl() != null) {
             validationUtils.checkUrl(tradePostDto.getUrl(), "Đường dẫn URL không hợp lệ");
             validationUtils.checkUrl(tradePostDto.getResultUrl(), "Đường dẫn URL không hợp lệ");
@@ -610,9 +613,11 @@ public class TradePostService implements DtoMapping<TradePost, TradePostDto> {
 
         // Chỉ áp dụng những trường người dùng chỉnh sửa, giữ nguyên các trường còn lại
         if (tradePostDto.getTitle() != null) {
+            validationUtils.checkPostTitle(tradePostDto.getTitle());
             existing.setTitle(tradePostDto.getTitle());
         }
         if (tradePostDto.getContent() != null) {
+            validationUtils.checkPostContent(tradePostDto.getContent());
             existing.setContent(tradePostDto.getContent());
         }
         if (tradePostDto.getPrice() != null) {

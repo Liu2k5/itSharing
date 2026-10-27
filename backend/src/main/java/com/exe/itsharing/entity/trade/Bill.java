@@ -2,6 +2,7 @@ package com.exe.itsharing.entity.trade;
 
 import java.time.LocalDateTime;
 
+import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
@@ -26,6 +27,8 @@ public class Bill {
     @JoinColumn(name = "id")
     private Trade trade;
 
+    /** Tiêu đề bài đăng tại thời điểm hoàn tất giao dịch (tối đa 256 ký tự). */
+    @Column(length = 256)
     private String tradePostTitle;
 
     private Long amount;

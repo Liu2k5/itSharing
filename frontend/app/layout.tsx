@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 import "./App.css";
+import MetaPixel from "./MetaPixel";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -61,6 +62,8 @@ export default function RootLayout({
               "try{if(localStorage.getItem('itsharing_theme')==='light'){document.documentElement.dataset.theme='light';}}catch(e){}",
           }}
         />
+        {/* Meta Pixel: nạp một lần cho toàn site, tự bắn PageView khi đổi trang. */}
+        <MetaPixel />
         {children}
       </body>
     </html>

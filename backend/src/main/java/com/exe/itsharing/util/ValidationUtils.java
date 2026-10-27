@@ -243,4 +243,30 @@ public final class ValidationUtils {
             throw new IllegalArgumentException(message);
         }
     }
+
+    /** Độ dài tối đa của TIÊU ĐỀ bài đăng giao dịch & bài viết diễn đàn. */
+    public static final int POST_TITLE_MAX_LENGTH = 256;
+
+    /** Độ dài tối đa của NỘI DUNG bài đăng giao dịch & bài viết diễn đàn. */
+    public static final int POST_CONTENT_MAX_LENGTH = 10000;
+
+    /**
+     * Kiểm tra TIÊU ĐỀ của bài đăng giao dịch / bài viết diễn đàn:
+     * bắt buộc và không vượt quá {@value #POST_TITLE_MAX_LENGTH} ký tự.
+     */
+    public void checkPostTitle(String title) {
+        checkStringNotEmpty(title, "Tiêu đề không được để trống");
+        checkStringInRange(title.trim(), 1, POST_TITLE_MAX_LENGTH,
+                "Tiêu đề không được vượt quá " + POST_TITLE_MAX_LENGTH + " ký tự");
+    }
+
+    /**
+     * Kiểm tra NỘI DUNG của bài đăng giao dịch / bài viết diễn đàn:
+     * bắt buộc và không vượt quá {@value #POST_CONTENT_MAX_LENGTH} ký tự.
+     */
+    public void checkPostContent(String content) {
+        checkStringNotEmpty(content, "Nội dung không được để trống");
+        checkStringInRange(content.trim(), 1, POST_CONTENT_MAX_LENGTH,
+                "Nội dung không được vượt quá " + POST_CONTENT_MAX_LENGTH + " ký tự");
+    }
 }
