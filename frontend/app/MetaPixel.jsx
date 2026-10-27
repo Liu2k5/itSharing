@@ -1,32 +1,26 @@
 'use client';
 
-import Script from 'next/script';
 import { usePathname } from 'next/navigation';
 import { useEffect, useRef } from 'react';
 
-/** Meta (Facebook) Pixel ID của ITSharing. */
-const META_PIXEL_ID = '3626727650828792';
-
 /**
- * Meta Pixel — mã theo dõi chuyển đổi/quảng cáo của Meta.
+ * Theo dõi PageView khi điều hướng phía client.
  *
- * Vì sao tách thành component riêng thay vì chèn thẳng <script> vào layout:
- *  - App Router điều hướng phía client nên RootLayout KHÔNG được render lại;
- *    nếu chỉ đặt mã pixel một lần thì sự kiện PageView chỉ bắn ở lần tải đầu.
- *    Component này theo dõi `usePathname()` để bắn PageView cho mỗi trang mới.
- *  - `<Script>` của Next giúp nạp script bên thứ ba không chặn hiển thị trang
- *    (strategy="afterInteractive"): trang vẫn vẽ xong trước rồi mới tải pixel.
+ * MÃ CƠ SỞ Meta Pixel (init + PageView đầu tiên) nằm trong `app/layout.tsx` với
+ * `<Script strategy="beforeInteractive">` để Next.js chèn vào `<head>` của HTML
+ * server trả về — đúng yêu cầu của Meta ("dán mã vào giữa <head> và </head>"),
+ * và giúp Meta phát hiện pixel khi quét mã nguồn trang.
  *
- * Lưu ý: mã pixel chuẩn của Meta yêu cầu `id` khi là script nội tuyến để
- * Next.js theo dõi và tối ưu.
+ * Vì App Router KHÔNG render lại RootLayout khi đổi trang, nếu chỉ có mã cơ sở thì
+ * PageView chỉ được đếm ở lần tải đầu. Component này bắn thêm PageView cho mỗi
+ * trang mới (bỏ qua lần đầu để không đếm trùng).
  */
 export default function MetaPixel() {
   const pathname = usePathname();
   const lastTrackedPath = useRef(null);
 
   useEffect(() => {
-    // Lần tải đầu tiên đã được `fbq('track', 'PageView')` trong đoạn mã bên dưới
-    // ghi nhận, nên chỉ bắn cho các lần đổi trang tiếp theo để không đếm trùng.
+    // Lần tải đầu tiên đã được `fbq('track', 'PageView')` trong layout ghi nhận.
     if (lastTrackedPath.current === null) {
       lastTrackedPath.current = pathname;
       return;
@@ -39,31 +33,5 @@ export default function MetaPixel() {
     }
   }, [pathname]);
 
-  return (
-    <>
-      <Script id="meta-pixel" strategy="afterInteractive">
-        {`!function(f,b,e,v,n,t,s)
-{if(f.fbq)return;n=f.fbq=function(){n.callMethod?
-n.callMethod.apply(n,arguments):n.queue.push(arguments)};
-if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';
-n.queue=[];t=b.createElement(e);t.async=!0;
-t.src=v;s=b.getElementsByTagName(e)[0];
-s.parentNode.insertBefore(t,s)}(window, document,'script',
-'https://connect.facebook.net/en_US/fbevents.js');
-fbq('init', '${META_PIXEL_ID}');
-fbq('track', 'PageView');`}
-      </Script>
-      <noscript>
-        {/* Trình duyệt tắt JavaScript: Meta yêu cầu ảnh 1x1 để vẫn đếm PageView. */}
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img
-          height="1"
-          width="1"
-          style={{ display: 'none' }}
-          src={`https://www.facebook.com/tr?id=${META_PIXEL_ID}&ev=PageView&noscript=1`}
-          alt=""
-        />
-      </noscript>
-    </>
-  );
+  return null;
 }
