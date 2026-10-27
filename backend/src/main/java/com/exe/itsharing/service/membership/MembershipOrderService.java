@@ -252,10 +252,15 @@ public class MembershipOrderService {
         }
 
         try {
+            // Đã báo chuyển khoản trước đó ⇒ chỉ cập nhật ghi chú, KHÔNG gửi lại thông báo
+            // (tránh quản trị nhận trùng nhiều thông báo cho cùng một đơn khi bấm lại).
+            boolean firstClaim = order.getClaimedAt() == null;
             order.setClaimedAt(LocalDateTime.now());
             order.setClaimNote(note == null || note.isBlank() ? null : note.trim());
             MembershipOrder saved = orderRepository.save(order);
-            notifyStaff(saved);
+            if (firstClaim) {
+                notifyStaff(saved);
+            }
             return toDto(saved);
         } catch (Exception e) {
             throw new RuntimeException("Lỗi khi xác nhận đã chuyển khoản: " + e.getMessage(), e);

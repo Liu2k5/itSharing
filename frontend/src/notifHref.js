@@ -16,6 +16,9 @@ export function notifHref(notif) {
     if (url.includes('/project-tracking')) return `/project-tracking?projectId=${notif.relatedId}`;
     if (url.includes('/project-task')) return `/project-task/${notif.relatedId}`;
     if (url.includes('/conversation')) return `/conversation?id=${notif.relatedId}`;
+    // Thông báo gói thành viên: relatedId là ID ĐƠN MUA GÓI (không phải bài đăng giao dịch).
+    // Trang /membership tự mở modal đúng đơn khi có ?orderId=
+    if (url.includes('/membership')) return `/membership?orderId=${notif.relatedId}`;
     // Mặc định: thông báo gắn với một bài đăng giao dịch
     return `/trade-post/detail?id=${notif.relatedId}`;
   }

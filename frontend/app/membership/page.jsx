@@ -82,7 +82,7 @@ function MembershipView() {
 
   useEffect(() => { loadAll(); }, [loadAll]);
 
-  // Mở lại đơn khi quay về từ PayOS (?orderId=... sau khi thanh toán)
+  // Mở lại đơn khi quay về từ PayOS (?orderId=...) hoặc bấm thông báo gói thành viên
   useEffect(() => {
     const orderId = searchParams.get('orderId');
     if (!orderId || !currentUser) return;
@@ -90,6 +90,8 @@ function MembershipView() {
       .then(res => {
         const order = res.data;
         setActiveOrder(order);
+        // Mở đúng tab nền: quản trị → "Chờ xác nhận", người mua → "Đơn của tôi"
+        setTab(isStaff ? 'pending' : 'orders');
         if (order?.status === 'PAID') {
           window.__appPopup?.('Gói của bạn đã được kích hoạt. Cảm ơn bạn!', 'success');
         }
